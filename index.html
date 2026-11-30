@@ -2329,7 +2329,7 @@ button { cursor: pointer; }
                 </div>
 
                 <!-- 步驟 1：選擇房間或輸入自訂房號 + 選手名稱 -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                     <select id="select-lan-room" class="bg-slate-900 border-2 border-slate-600 rounded-full px-3 py-1.5 text-sm font-black text-white text-center focus:outline-none">
                         <option value="ROOM-1">第一組房間 (ROOM-1)</option>
                         <option value="ROOM-2">第二組房間 (ROOM-2)</option>
@@ -2338,6 +2338,7 @@ button { cursor: pointer; }
                         <option value="ROOM-5">第五組房間 (ROOM-5)</option>
                         <option value="ROOM-6">第六組房間 (ROOM-6)</option>
                     </select>
+                    <input id="input-custom-room-pin" type="text" maxlength="10" value="888" class="bg-slate-900 border-2 border-amber-400/70 rounded-full px-3 py-1.5 text-sm font-black text-amber-300 text-center focus:outline-none" placeholder="房間密碼(如:888)" title="兩台電腦請輸入相同的房間代碼/密碼即可配對連線" />
                     <input id="input-lan-name" type="text" maxlength="14" value="選手" class="bg-slate-900 border-2 border-slate-600 rounded-full px-3 py-1.5 text-sm font-black text-white text-center focus:outline-none" placeholder="輸入選手名稱" />
                     <button type="button" onclick="window.lanManager && window.lanManager.reconnectCurrentRoom(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-full py-1.5 px-4 transition shadow border border-emerald-400">
                         🔗 連線進入房間
@@ -10171,15 +10172,17 @@ button { cursor: pointer; }
                 soundEngine.init();
                 soundEngine.playBeep(780, 0.08);
                 const roomSelect = document.getElementById('select-lan-room');
+                const pinInput = document.getElementById('input-custom-room-pin');
                 const nameInput = document.getElementById('input-lan-name');
                 if (roomSelect) this.roomId = roomSelect.value;
+                this.roomPin = (pinInput && pinInput.value.trim()) ? pinInput.value.trim() : '888';
                 if (nameInput && nameInput.value.trim()) this.playerName = nameInput.value.trim();
 
                 if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
-                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId})`);
+                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId} #${this.roomPin})`);
                     this.send({
                         type: 'join_room',
-                        roomId: this.roomId,
+                        roomId: `${this.roomId}-${this.roomPin}`,
                         name: this.playerName,
                         hasGamepad: this.checkHasGamepad()
                     });
@@ -10187,13 +10190,21 @@ button { cursor: pointer; }
                     this.connectWebSocket();
                 }
                 if (showToast) {
-                    showRefereeBanner(`🔗 正在連線並同步房間【${this.roomId}】席位狀態...`);
+                    showRefereeBanner(`🔗 正在連線並同步房間【${this.roomId} (代碼 ${this.roomPin})】席位狀態...`);
                 }
             }
 
             connectWebSocket() {
-                // 若為純靜態檔案或雲端靜態空間 (GitHub Pages / Netlify)，先嘗試連 /ws，1.6 秒內失敗即自動切換為 WebRTC P2P 免後端模式！
-                if (!window.location.host || window.location.protocol === 'file:') {
+                // 若為純靜態檔案或雲端靜態空間 (GitHub Pages / Netlify / Vercel)，直接啟動 WebRTC P2P 免後端連線，不等待 /ws 超時！
+                const hostLower = (window.location.hostname || '').toLowerCase();
+                const isStaticCloudHost =
+                    !window.location.host ||
+                    window.location.protocol === 'file:' ||
+                    hostLower.endsWith('github.io') ||
+                    hostLower.endsWith('netlify.app') ||
+                    hostLower.endsWith('vercel.app') ||
+                    hostLower.endsWith('pages.dev');
+                if (isStaticCloudHost) {
                     this.connectP2PFallback();
                     return;
                 }
@@ -10213,17 +10224,19 @@ button { cursor: pointer; }
                         try { this.ws.close(); } catch (_) {}
                         this.connectP2PFallback();
                     }
-                }, 1600);
+                }, 1200);
 
                 this.ws.onopen = () => {
                     wsOpened = true;
                     clearTimeout(fallbackTimer);
                     this.transportMode = 'WS';
                     this.isConnected = true;
-                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId})`);
+                    const pinInput = document.getElementById('input-custom-room-pin');
+                    this.roomPin = (pinInput && pinInput.value.trim()) ? pinInput.value.trim() : '888';
+                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId} #${this.roomPin})`);
                     this.send({
                         type: 'join_room',
-                        roomId: this.roomId,
+                        roomId: `${this.roomId}-${this.roomPin}`,
                         name: this.playerName,
                         hasGamepad: this.checkHasGamepad()
                     });
@@ -10252,14 +10265,47 @@ button { cursor: pointer; }
             // 免後端 WebRTC P2P 自動連線引擎 (適用於 GitHub Pages / Netlify / Vercel 靜態部署)
             // =========================================================================
             getP2PRoomPeerId(roomId) {
+                const pinInput = document.getElementById('input-custom-room-pin');
+                this.roomPin = (pinInput && pinInput.value.trim()) ? pinInput.value.trim() : (this.roomPin || '888');
                 const cleanRoom = String(roomId || 'ROOM-1').toLowerCase().replace(/[^a-z0-9-]/g, '');
-                return `fai-f9a-2026-soccer-hub-${cleanRoom}`;
+                const cleanPin = String(this.roomPin).toLowerCase().replace(/[^a-z0-9]/g, '') || '888';
+                // 結合當前的網域名稱或路徑建立唯一房間 ID，徹底避免與全球其他使用者的預設 PeerID 衝突或殘留死鎖
+                const scopeHash = String(window.location.hostname || 'local').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'local';
+                return `f9a26-${scopeHash}-${cleanRoom}-pin${cleanPin}`;
+            }
+
+            getPeerJsOptions() {
+                return {
+                    debug: 1,
+                    config: {
+                        iceServers: [
+                            { urls: 'stun:stun.l.google.com:19302' },
+                            { urls: 'stun:stun1.l.google.com:19302' },
+                            { urls: 'stun:stun2.l.google.com:19302' },
+                            { urls: 'stun:global.stun.twilio.com:3478' },
+                            {
+                                urls: [
+                                    'turn:openrelay.metered.ca:80',
+                                    'turn:openrelay.metered.ca:443',
+                                    'turn:openrelay.metered.ca:443?transport=tcp'
+                                ],
+                                username: 'openrelayproject',
+                                credential: 'openrelayproject'
+                            }
+                        ]
+                    }
+                };
             }
 
             connectP2PFallback() {
                 if (typeof Peer === 'undefined') {
-                    this.updateConnectionUI(false, '離線單機模式 (無法載入雲端連線模組)');
+                    this.updateConnectionUI(false, '正在載入雲端連線模組，請稍候...');
+                    setTimeout(() => this.connectP2PFallback(), 1200);
                     return;
+                }
+                if (this.p2pHandshakeTimer) {
+                    clearTimeout(this.p2pHandshakeTimer);
+                    this.p2pHandshakeTimer = null;
                 }
                 if (this.peer) {
                     try { this.peer.destroy(); } catch (_) {}
@@ -10268,30 +10314,36 @@ button { cursor: pointer; }
                 this.p2pClientConns.clear();
                 this.p2pHostConn = null;
                 this.transportMode = 'P2P';
-                this.updateConnectionUI(false, `正在透過雲端 WebRTC 連接 ${this.roomId}...`);
 
                 const hubPeerId = this.getP2PRoomPeerId(this.roomId);
-                // 先嘗試註冊為該房間的房主 Hub (第一位進入該房間的電腦自動成為房主)
-                const tryHostPeer = new Peer(hubPeerId);
+                this.updateConnectionUI(false, `正在透過雲端配對房間 ${this.roomId} (密碼 ${this.roomPin})...`);
 
-                tryHostPeer.on('open', (id) => {
+                // 先嘗試註冊為該房間的房主 Hub (第一位進入該房號+密碼的電腦自動成為房主)
+                const tryHostPeer = new Peer(hubPeerId, this.getPeerJsOptions());
+
+                tryHostPeer.on('open', () => {
                     this.peer = tryHostPeer;
                     this.isP2PHub = true;
                     this.isConnected = true;
                     this.clientId = 'HOST_' + this.roomId;
                     this.hostClientId = this.clientId;
+                    const mpMode = window.selectedMultiplayerMode || 'MATCH';
+                    const defaultSeat = mpMode === 'MP_TIMED_SHOOTING' ? 'STRIKER_1' : 'RED_0';
                     this.seats = {
-                        RED_0: { clientId: this.clientId, name: this.playerName, hasGamepad: this.checkHasGamepad() },
-                        RED_1: null, RED_2: null, BLUE_0: null, BLUE_1: null, BLUE_2: null
+                        [defaultSeat]: { clientId: this.clientId, name: this.playerName, hasGamepad: this.checkHasGamepad() }
                     };
-                    this.mySeat = 'RED_0';
-                    this.updateConnectionUI(true, `🌐 雲端連線就緒 (${this.roomId} 房主)`);
+                    this.mySeat = defaultSeat;
+                    this.updateConnectionUI(true, `🌐 雲端房主就緒 (${this.roomId} 密碼:${this.roomPin}・等待對手連入)`);
                     this.renderSeatMatrixUI();
 
                     tryHostPeer.on('connection', (conn) => {
+                        const cid = conn.peer;
+                        this.p2pClientConns.set(cid, conn);
+
                         conn.on('open', () => {
-                            const cid = conn.peer;
                             this.p2pClientConns.set(cid, conn);
+                            // 房主一收到新連線開啟，立即主動推送一次當前房間狀態
+                            this.broadcastP2PRoomState();
                         });
                         conn.on('data', (data) => {
                             try {
@@ -10308,6 +10360,9 @@ button { cursor: pointer; }
                             }
                             this.broadcastP2PRoomState();
                         });
+                        conn.on('error', () => {
+                            this.p2pClientConns.delete(conn.peer);
+                        });
                     });
                 });
 
@@ -10317,24 +10372,35 @@ button { cursor: pointer; }
                         try { tryHostPeer.destroy(); } catch (_) {}
                         this.connectAsP2PClient(hubPeerId);
                     } else {
-                        this.updateConnectionUI(false, '雲端連線重試中...');
+                        this.updateConnectionUI(false, `雲端配對重試中 (${err && err.type ? err.type : '網路重連'})...`);
+                        setTimeout(() => this.connectP2PFallback(), 2200);
                     }
                 });
             }
 
             connectAsP2PClient(hubPeerId) {
                 this.isP2PHub = false;
-                const clientPeer = new Peer();
+                const clientPeer = new Peer(undefined, this.getPeerJsOptions());
                 this.peer = clientPeer;
+                let receivedRoomSync = false;
 
                 clientPeer.on('open', (myId) => {
                     this.clientId = myId;
-                    const conn = clientPeer.connect(hubPeerId, { reliable: false });
+                    this.updateConnectionUI(false, `已找到房主，正在建立加密通道 (${this.roomId} #${this.roomPin})...`);
+                    // 使用 reliable: true 確保跨網路握手與入座訊息 100% 不掉包
+                    const conn = clientPeer.connect(hubPeerId, { reliable: true, serialization: 'json' });
                     this.p2pHostConn = conn;
+
+                    // 若該房號為上一場關閉分頁殘留的幽靈 ID (5秒內無回應)，自動將房間密碼 +1 或提示重新連線
+                    this.p2pHandshakeTimer = setTimeout(() => {
+                        if (!receivedRoomSync && !this.isP2PHub) {
+                            this.updateConnectionUI(false, `⚠️ 此房號可能忙碌或被防火牆阻擋，請兩台電腦將「房間密碼」改為其他數字 (如 999) 後按「連線進入房間」`);
+                        }
+                    }, 5500);
 
                     conn.on('open', () => {
                         this.isConnected = true;
-                        this.updateConnectionUI(true, `🌐 已連入雲端房間 (${this.roomId})`);
+                        this.updateConnectionUI(true, `🌐 已連入房主房間 (${this.roomId} 密碼:${this.roomPin})`);
                         this.send({
                             type: 'join_room',
                             roomId: this.roomId,
@@ -10345,6 +10411,13 @@ button { cursor: pointer; }
 
                     conn.on('data', (data) => {
                         try {
+                            receivedRoomSync = true;
+                            if (this.p2pHandshakeTimer) {
+                                clearTimeout(this.p2pHandshakeTimer);
+                                this.p2pHandshakeTimer = null;
+                            }
+                            this.isConnected = true;
+                            this.updateConnectionUI(true, `🟢 已與房主連線同步 (${this.roomId} 密碼:${this.roomPin})`);
                             const msg = typeof data === 'string' ? JSON.parse(data) : data;
                             this.handleServerMessage(msg);
                         } catch (_) {}
@@ -10355,6 +10428,13 @@ button { cursor: pointer; }
                         this.updateConnectionUI(false, '房主連線中斷，重新連線中...');
                         setTimeout(() => this.connectP2PFallback(), 2000);
                     });
+                });
+
+                clientPeer.on('error', (err) => {
+                    if (err && err.type === 'peer-unavailable') {
+                        // 房主剛離開，立即重新嘗試註冊成為新房主
+                        setTimeout(() => this.connectP2PFallback(), 800);
+                    }
                 });
             }
 
@@ -11019,17 +11099,14 @@ button { cursor: pointer; }
                 if (roomSelect) {
                     roomSelect.addEventListener('change', e => {
                         this.roomId = e.target.value;
-                        if (this.transportMode === 'P2P') {
-                            this.connectP2PFallback();
-                        } else {
-                            this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId})`);
-                            this.send({
-                                type: 'join_room',
-                                roomId: this.roomId,
-                                name: this.playerName,
-                                hasGamepad: this.checkHasGamepad()
-                            });
-                        }
+                        this.reconnectCurrentRoom(true);
+                    });
+                }
+
+                const pinInput = document.getElementById('input-custom-room-pin');
+                if (pinInput) {
+                    pinInput.addEventListener('change', () => {
+                        this.reconnectCurrentRoom(true);
                     });
                 }
 
