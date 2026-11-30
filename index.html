@@ -1309,9 +1309,7 @@ button { cursor: pointer; }
         ::-webkit-scrollbar-track { background: rgba(226, 232, 240, 0.6); }
         ::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.5); border-radius: 3px; }
         .glass-panel {
-            background: rgba(15, 23, 42, 0.80);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            background: rgba(15, 23, 42, 0.92);
             border: 1px solid rgba(255, 255, 255, 0.18);
         }
         .glow-red { text-shadow: 0 0 10px rgba(239, 68, 68, 0.65); }
@@ -1476,7 +1474,7 @@ button { cursor: pointer; }
         .border-emerald-400\/60 { border-color: rgba(52, 211, 153, 0.6) !important; }
         .border-emerald-400\/80 { border-color: rgba(52, 211, 153, 0.8) !important; }
         .border-l { border-left-width: 1px !important; border-left-style: solid !important; }
-        .backdrop-blur-md { backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; }
+        .backdrop-blur-md { background-color: rgba(2, 6, 23, 0.90) !important; }
         #pilot-account-modal, #stage-complete-modal {
             z-index: 9999 !important;
             pointer-events: auto !important;
@@ -1892,7 +1890,7 @@ button { cursor: pointer; }
     <!-- ======================================================================
          極簡大標題電玩選單系統 (Clean Large-Title Pill Button Arcade Menus)
          ====================================================================== -->
-    <div id="home-lobby-overlay" class="fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 overflow-y-auto select-none">
+    <div id="home-lobby-overlay" class="fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-center p-4 overflow-y-auto select-none">
 
         <!-- 右上角常駐：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
         <div id="lobby-pilot-account-bar" class="fixed top-3.5 right-4 z-40 glass-panel rounded-full px-4 py-1.5 border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.28)] flex items-center gap-2.5">
@@ -6426,15 +6424,15 @@ button { cursor: pointer; }
                 }
             }
 
-            // 電腦教室 6 人連線模式：同步遠端真人選手球機位置，並發送本機球機狀態
+                // 電腦教室 6 人連線模式：同步遠端真人選手球機位置，並發送本機球機狀態
             const isLanActive = (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected);
             if (isLanActive) {
                 window.lanManager.applyRemoteDronesBeforeCollision(dt, allDrones);
             }
 
-            // AI 隊友與對手：單機模式或 LAN 房主且開啟 AI 補位時執行
+            // AI 隊友與對手：所有連線電腦在本地端以 60FPS 即時計算 AI 導航與平滑飛行，再由房主座標進行柔性微調同步！
             if (simParams.aiActive && matchState.hasTakenOff) {
-                if (!isLanActive || (window.lanManager.aiFill && window.lanManager.isHost())) {
+                if (!isLanActive || window.lanManager.aiFill) {
                     updateAIDrones(dt);
                 }
             }
@@ -10854,9 +10852,20 @@ button { cursor: pointer; }
 
                 if (msg.type === 'pilot_input') {
                     if (msg.seat && msg.droneState) {
+                        const prev = this.remoteDroneStates[msg.seat];
+                        const nowMs = performance.now();
+                        const dtPkt = prev ? Math.min(0.25, Math.max(0.015, (nowMs - prev.updatedAt) * 0.001)) : 0.033;
+                        const ax = prev ? THREE.MathUtils.clamp(((msg.droneState.vx || 0) - (prev.vx || 0)) / dtPkt, -18, 18) : 0;
+                        const ay = prev ? THREE.MathUtils.clamp(((msg.droneState.vy || 0) - (prev.vy || 0)) / dtPkt, -18, 18) : 0;
+                        const az = prev ? THREE.MathUtils.clamp(((msg.droneState.vz || 0) - (prev.vz || 0)) / dtPkt, -18, 18) : 0;
+                        const prevStyle = (prev && prev.style) ? prev.style : undefined;
                         this.remoteDroneStates[msg.seat] = {
                             ...msg.droneState,
-                            updatedAt: performance.now()
+                            style: msg.droneState.style || prevStyle,
+                            ax,
+                            ay,
+                            az,
+                            updatedAt: nowMs
                         };
                     }
                     return;
@@ -10868,7 +10877,7 @@ button { cursor: pointer; }
 
                     // 非房主同步比賽分數、時間與 Clear 旗標
                     if (!this.isHost()) {
-                        if (typeof st.timeRemaining === 'number') {
+                        if (typeof st.timeRemaining === 'number' && matchState.timeRemaining !== st.timeRemaining) {
                             matchState.timeRemaining = st.timeRemaining;
                             const mins = String(Math.floor(matchState.timeRemaining / 60)).padStart(2, '0');
                             const secs = String(matchState.timeRemaining % 60).padStart(2, '0');
@@ -10896,11 +10905,13 @@ button { cursor: pointer; }
 
                     // 儲存房主發送的 AI 球機狀態
                     if (st.aiDrones) {
+                        const nowMs = performance.now();
                         for (const [dId, dState] of Object.entries(st.aiDrones)) {
                             if (dId !== this.mySeat && !this.isSeatOccupiedByHuman(dId)) {
                                 this.remoteDroneStates[dId] = {
                                     ...dState,
-                                    updatedAt: performance.now()
+                                    isAISync: true,
+                                    updatedAt: nowMs
                                 };
                             }
                         }
@@ -11189,28 +11200,73 @@ button { cursor: pointer; }
                     }
 
                     const rem = this.remoteDroneStates[d.id];
-                    if (rem && (now - rem.updatedAt) < 1800) {
+                    if (rem && (now - rem.updatedAt) < 2200) {
                         d.prevPos.copy(d.pos);
-                        d.vel.set(rem.vx || 0, rem.vy || 0, rem.vz || 0);
-                        // 高精度 Dead-Reckoning 線性外插：將封包收到後的經過時間 (ageSec) 加上本幀位移外插，消除 18Hz 雲端封包間隔感！
-                        const ageSec = Math.min(0.12, Math.max(0, (now - rem.updatedAt) * 0.001));
-                        const predX = rem.x + d.vel.x * ageSec;
-                        const predY = rem.y + d.vel.y * ageSec;
-                        const predZ = rem.z + d.vel.z * ageSec;
-                        const targetPos = new THREE.Vector3(predX, predY, predZ);
+                        const ageSec = Math.min(0.18, Math.max(0, (now - rem.updatedAt) * 0.001));
 
-                        d.pos.addScaledVector(d.vel, dt);
-                        if (d.pos.distanceTo(targetPos) > 2.2) {
-                            d.pos.copy(targetPos);
-                        } else {
-                            d.pos.lerp(targetPos, Math.min(1, dt * 16));
-                        }
-                        d.euler.set(rem.ex || 0, rem.ey || 0, rem.ez || 0, 'YXZ');
-                        d.quat.setFromEuler(d.euler);
-                        d.currentThrottle = rem.thr || 0;
-                        d.collisionStunTimer = rem.stun || 0;
-                        if (rem.style) {
-                            d.applyCustomAppearance(rem.style);
+                        if (isHumanSeat) {
+                            // =========================================================================
+                            // 🎯 遠端真人對手 60FPS 二階運動學平滑引擎 (Cubic Hermite / 速度+加速度連續積分)
+                            //    每一幀 (60FPS) 先以遠端球機的即時速度與加速度連續推進 d.pos，
+                            //    再以無抖動阻尼柔性對齊網路預測點，徹底消除「一頓一頓跳格」現象！
+                            // =========================================================================
+                            const curVx = (rem.vx || 0) + (rem.ax || 0) * ageSec * 0.45;
+                            const curVy = (rem.vy || 0) + (rem.ay || 0) * ageSec * 0.45;
+                            const curVz = (rem.vz || 0) + (rem.az || 0) * ageSec * 0.45;
+                            d.vel.lerp(new THREE.Vector3(curVx, curVy, curVz), Math.min(1, dt * 22));
+
+                            // 1. 本幀連續物理位移 (保證在兩個網路封包之間的每一幀都 100% 絲滑移動)
+                            d.pos.addScaledVector(d.vel, dt);
+
+                            // 2. 計算遠端封包根據經過時間 ageSec 外插後的理想座標
+                            const predX = rem.x + (rem.vx || 0) * ageSec + 0.5 * (rem.ax || 0) * ageSec * ageSec * 0.35;
+                            const predY = rem.y + (rem.vy || 0) * ageSec + 0.5 * (rem.ay || 0) * ageSec * ageSec * 0.35;
+                            const predZ = rem.z + (rem.vz || 0) * ageSec + 0.5 * (rem.az || 0) * ageSec * ageSec * 0.35;
+                            const targetPos = new THREE.Vector3(predX, predY, predZ);
+
+                            // 3. 柔性彈簧誤差修正 (避免封包抵達瞬間把球機硬拉造成頓挫)
+                            const errDist = d.pos.distanceTo(targetPos);
+                            if (errDist > 3.0) {
+                                d.pos.copy(targetPos);
+                            } else {
+                                const blendRate = errDist > 0.7 ? 14.0 : 8.5;
+                                d.pos.lerp(targetPos, Math.min(1, dt * blendRate));
+                            }
+
+                            // 4. 姿態角平滑插值
+                            d.euler.x = THREE.MathUtils.lerp(d.euler.x, rem.ex || 0, Math.min(1, dt * 16));
+                            d.euler.z = THREE.MathUtils.lerp(d.euler.z, rem.ez || 0, Math.min(1, dt * 16));
+                            // Yaw 角度考慮 ±PI 跨界平滑
+                            let dyaw = ((rem.ey || 0) - d.euler.y);
+                            while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+                            while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+                            d.euler.y += dyaw * Math.min(1, dt * 16);
+                            d.quat.setFromEuler(d.euler);
+
+                            d.currentThrottle = THREE.MathUtils.lerp(d.currentThrottle || 0, rem.thr || 0, Math.min(1, dt * 15));
+                            d.collisionStunTimer = rem.stun || 0;
+                            if (rem.style) {
+                                d.applyCustomAppearance(rem.style);
+                            }
+                        } else if (this.aiFill) {
+                            // =========================================================================
+                            // 🤖 隊員畫面中的 AI 球機：已由隊員本地 updateAIDrones(dt) 以 60FPS 原生演算！
+                            //    這裡僅用房主的權威座標做極柔和的微調同步 (Soft Authority Drift Correction)，
+                            //    讓隊員看到的 4 台 AI 與房主看到的 100% 一樣流暢！
+                            // =========================================================================
+                            const predPos = new THREE.Vector3(
+                                rem.x + (rem.vx || 0) * ageSec,
+                                rem.y + (rem.vy || 0) * ageSec,
+                                rem.z + (rem.vz || 0) * ageSec
+                            );
+                            const aiErr = d.pos.distanceTo(predPos);
+                            if (aiErr > 2.8) {
+                                d.pos.copy(predPos);
+                                d.vel.set(rem.vx || 0, rem.vy || 0, rem.vz || 0);
+                            } else if (aiErr > 0.08) {
+                                d.pos.lerp(predPos, Math.min(1, dt * 5.5));
+                                d.vel.lerp(new THREE.Vector3(rem.vx || 0, rem.vy || 0, rem.vz || 0), Math.min(1, dt * 6.0));
+                            }
                         }
                     } else if (!isHumanSeat && !this.aiFill && d.homeSpawnPos) {
                         d.pos.copy(d.homeSpawnPos);
@@ -11223,10 +11279,10 @@ button { cursor: pointer; }
             syncFrameAfterPhysics(dt, controls, drones) {
                 const now = performance.now();
                 const isCloud = (this.transportMode === 'CLOUD_RELAY');
-                const inputIntervalMs = isCloud ? 55 : 28; // 雲端中繼 18Hz 極致輕量封包，區域網路 35Hz
-                const worldIntervalMs = isCloud ? 85 : 40; // 雲端中繼 12Hz AI/賽況同步，區域網路 25Hz
+                const inputIntervalMs = isCloud ? 33 : 25; // 雲端中繼 30Hz 高頻順暢同步，區域網路 40Hz
+                const worldIntervalMs = isCloud ? 110 : 45; // AI 已在雙端本地 60FPS 同步模擬，房主每 110ms (9Hz) 發送權威校正即可
 
-                // 1. 發送本機選手控制的球機狀態 (僅在外觀變更時才附帶 style，大幅縮小封包體積 70%)
+                // 1. 發送本機選手控制的球機狀態 (僅在外觀變更時才附帶 style)
                 if (this.mySeat !== 'SPECTATOR' && playerDrone && (now - this.lastInputSentAt) >= inputIntervalMs) {
                     this.lastInputSentAt = now;
                     const curStyleSig = `${playerCustomAppearance.cageShape}|${playerCustomAppearance.shellSkin}|${playerCustomAppearance.tailPattern}|${playerCustomAppearance.tailColor}`;
@@ -11234,9 +11290,9 @@ button { cursor: pointer; }
                     if (needSendStyle) this._lastSentStyleSig = curStyleSig;
 
                     const droneState = {
-                        x: Number(playerDrone.pos.x.toFixed(2)),
-                        y: Number(playerDrone.pos.y.toFixed(2)),
-                        z: Number(playerDrone.pos.z.toFixed(2)),
+                        x: Number(playerDrone.pos.x.toFixed(3)),
+                        y: Number(playerDrone.pos.y.toFixed(3)),
+                        z: Number(playerDrone.pos.z.toFixed(3)),
                         vx: Number(playerDrone.vel.x.toFixed(2)),
                         vy: Number(playerDrone.vel.y.toFixed(2)),
                         vz: Number(playerDrone.vel.z.toFixed(2)),
@@ -11257,7 +11313,7 @@ button { cursor: pointer; }
                     });
                 }
 
-                // 2. 房主定期廣播賽況與 AI 補位球機座標
+                // 2. 房主定期廣播賽況與 AI 補位球機權威校正座標
                 if (this.isHost() && (now - this.lastWorldSentAt) >= worldIntervalMs) {
                     this.lastWorldSentAt = now;
                     const aiDrones = {};
@@ -11270,12 +11326,7 @@ button { cursor: pointer; }
                                     z: Number(d.pos.z.toFixed(2)),
                                     vx: Number(d.vel.x.toFixed(2)),
                                     vy: Number(d.vel.y.toFixed(2)),
-                                    vz: Number(d.vel.z.toFixed(2)),
-                                    ex: Number(d.euler.x.toFixed(2)),
-                                    ey: Number(d.euler.y.toFixed(2)),
-                                    ez: Number(d.euler.z.toFixed(2)),
-                                    thr: Number(d.currentThrottle.toFixed(2)),
-                                    stun: Number((d.collisionStunTimer || 0).toFixed(2))
+                                    vz: Number(d.vel.z.toFixed(2))
                                 };
                             }
                         });
@@ -11536,7 +11587,7 @@ button { cursor: pointer; }
                     if (subKey === 'garage') {
                         lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/15 flex flex-col items-center justify-center p-4 overflow-y-auto select-none';
                     } else {
-                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 overflow-y-auto select-none';
+                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-center p-4 overflow-y-auto select-none';
                     }
                 }
 
