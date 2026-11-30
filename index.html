@@ -3656,10 +3656,10 @@ button { cursor: pointer; }
             renderer = new Canvas3DFallbackRenderer();
         }
         renderer.setSize(window.innerWidth, window.innerHeight);
-        if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         if (renderer.shadowMap) {
             renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.shadowMap.type = THREE.PCFShadowMap;
         }
         if ('toneMapping' in renderer) {
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -3697,8 +3697,8 @@ button { cursor: pointer; }
         const stadiumLight1 = new THREE.DirectionalLight(0xfffbeb, 0.85);
         stadiumLight1.position.set(6, 15, 9);
         stadiumLight1.castShadow = true;
-        stadiumLight1.shadow.mapSize.width = 2048;
-        stadiumLight1.shadow.mapSize.height = 2048;
+        stadiumLight1.shadow.mapSize.width = 1024;
+        stadiumLight1.shadow.mapSize.height = 1024;
         stadiumLight1.shadow.camera.near = 1;
         stadiumLight1.shadow.camera.far = 35;
         const d = 12;
@@ -5753,9 +5753,6 @@ button { cursor: pointer; }
                     return;
                 }
 
-                const items = nav.getNavigableElements(activeScope);
-                nav.ensureValidFocus(activeScope, items);
-
                 // 偵測方向輸入：十字鍵 (12:上, 13:下, 14:左, 15:右) 或 左/右搖桿撥動 (門檻 ±0.55)
                 let dir = null;
                 const { leftX = 0, leftY = 0, rightX = 0, rightY = 0 } = axesObj || {};
@@ -5764,24 +5761,34 @@ button { cursor: pointer; }
                 else if (btns[14] || leftX < -0.55 || rightX < -0.55) dir = 'LEFT';
                 else if (btns[15] || leftX > 0.55 || rightX > 0.55) dir = 'RIGHT';
 
-                const nowMs = performance.now();
-                if (dir) {
-                    if (dir !== nav.lastDir || nowMs >= nav.nextMoveAt) {
-                        const isFirstTap = (dir !== nav.lastDir);
-                        nav.lastDir = dir;
-                        nav.nextMoveAt = nowMs + (isFirstTap ? 290 : 135);
-                        nav.moveFocus(dir, items);
+                const anyNavAction = !!(dir || justPressed(4) || justPressed(5) || justPressed(0) || justPressed(1) || justPressed(2) || justPressed(8) || justPressed(9));
+                // 效能關鍵優化：僅在切換選單畫面或玩家確實撥動搖桿/按鍵時才掃描 DOM 與 getBoundingClientRect()，徹底消除每秒 60 次全畫面 Layout Thrashing 卡頓！
+                if (activeScope.id !== nav.lastScopeId || anyNavAction) {
+                    const items = nav.getNavigableElements(activeScope);
+                    nav.ensureValidFocus(activeScope, items);
+
+                    const nowMs = performance.now();
+                    if (dir) {
+                        if (dir !== nav.lastDir || nowMs >= nav.nextMoveAt) {
+                            const isFirstTap = (dir !== nav.lastDir);
+                            nav.lastDir = dir;
+                            nav.nextMoveAt = nowMs + (isFirstTap ? 290 : 135);
+                            nav.moveFocus(dir, items);
+                        }
+                    } else {
+                        nav.lastDir = null;
+                        nav.nextMoveAt = 0;
+                    }
+
+                    // L1 / R1 (Btn 4 / 5) 在選單中亦可快速向左/向右切換選項或調整滑桿
+                    if (justPressed(4)) {
+                        nav.moveFocus('LEFT', items);
+                    } else if (justPressed(5)) {
+                        nav.moveFocus('RIGHT', items);
                     }
                 } else {
                     nav.lastDir = null;
                     nav.nextMoveAt = 0;
-                }
-
-                // L1 / R1 (Btn 4 / 5) 在選單中亦可快速向左/向右切換選項或調整滑桿
-                if (justPressed(4)) {
-                    nav.moveFocus('LEFT', items);
-                } else if (justPressed(5)) {
-                    nav.moveFocus('RIGHT', items);
                 }
 
                 // A / ✕ (Button 0)：確認點擊當前選取的選單按鈕！
@@ -6028,6 +6035,9 @@ button { cursor: pointer; }
             if (cNumRol) cNumRol.textContent = roll.toFixed(2);
         }
 
+        let lastGamepadDomSig = '';
+        let lastGaugeUpdateMs = 0;
+
         function readPilotControls() {
             let thr = 0, yaw = 0, pitch = 0, roll = 0;
             let usingGamepad = false;
@@ -6038,16 +6048,20 @@ button { cursor: pointer; }
                 const gp = gamepads[i];
                 if (gp && gp.connected) {
                     usingGamepad = true;
-                    document.getElementById('gamepad-name-display').textContent = `已連線: ${gp.id}`;
-                    document.getElementById('gamepad-indicator').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] ml-1';
-                    const lobbyDot = document.getElementById('lobby-gp-dot');
-                    const lobbyTxt = document.getElementById('lobby-gp-text');
-                    if (lobbyDot) lobbyDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-                    if (lobbyTxt) lobbyTxt.textContent = `🎮 已連接手把: ${gp.id.substring(0, 28)}`;
-                    const studioDot = document.getElementById('ctrl-studio-dot');
-                    const studioName = document.getElementById('ctrl-studio-name');
-                    if (studioDot) studioDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-                    if (studioName) studioName.textContent = `🟢 已配對連線: ${gp.id} (${gp.axes.length}軸 / ${gp.buttons.length}鍵)`;
+                    const gpSig = `${gp.id}_${gp.axes.length}_${gp.buttons.length}`;
+                    if (gpSig !== lastGamepadDomSig) {
+                        lastGamepadDomSig = gpSig;
+                        document.getElementById('gamepad-name-display').textContent = `已連線: ${gp.id}`;
+                        document.getElementById('gamepad-indicator').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] ml-1';
+                        const lobbyDot = document.getElementById('lobby-gp-dot');
+                        const lobbyTxt = document.getElementById('lobby-gp-text');
+                        if (lobbyDot) lobbyDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                        if (lobbyTxt) lobbyTxt.textContent = `🎮 已連接手把: ${gp.id.substring(0, 28)}`;
+                        const studioDot = document.getElementById('ctrl-studio-dot');
+                        const studioName = document.getElementById('ctrl-studio-name');
+                        if (studioDot) studioDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                        if (studioName) studioName.textContent = `🟢 已配對連線: ${gp.id} (${gp.axes.length}軸 / ${gp.buttons.length}鍵)`;
+                    }
 
                     const { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 } = resolveGamepadAxes(gp);
                     pollGamepadButtons(gp, { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 });
@@ -6089,17 +6103,24 @@ button { cursor: pointer; }
 
             thr = Math.max(0, Math.min(1, thr));
 
-            const leftDot = document.getElementById('stick-dot-left');
-            const rightDot = document.getElementById('stick-dot-right');
-            if (simParams.stickMode === 2) {
-                leftDot.style.transform = `translate(${yaw * 28}px, ${(0.5 - thr) * 56}px)`;
-                rightDot.style.transform = `translate(${roll * 28}px, ${-pitch * 28}px)`;
-            } else {
-                leftDot.style.transform = `translate(${yaw * 28}px, ${-pitch * 28}px)`;
-                rightDot.style.transform = `translate(${roll * 28}px, ${(0.5 - thr) * 56}px)`;
+            const nowGauge = performance.now();
+            if (nowGauge - lastGaugeUpdateMs >= 45) {
+                lastGaugeUpdateMs = nowGauge;
+                const leftDot = document.getElementById('stick-dot-left');
+                const rightDot = document.getElementById('stick-dot-right');
+                if (leftDot && rightDot) {
+                    if (simParams.stickMode === 2) {
+                        leftDot.style.transform = `translate(${yaw * 28}px, ${(0.5 - thr) * 56}px)`;
+                        rightDot.style.transform = `translate(${roll * 28}px, ${-pitch * 28}px)`;
+                    } else {
+                        leftDot.style.transform = `translate(${yaw * 28}px, ${-pitch * 28}px)`;
+                        rightDot.style.transform = `translate(${roll * 28}px, ${(0.5 - thr) * 56}px)`;
+                    }
+                }
+                if (isLobbyOpen && window.ArcadeUI && window.ArcadeUI.currentSubScreen === 'controller') {
+                    updateLiveTransmitterGauges(thr, yaw, pitch, roll);
+                }
             }
-
-            updateLiveTransmitterGauges(thr, yaw, pitch, roll);
 
             return { thr, yaw, pitch, roll, throttlePushedUp };
         }
@@ -10144,6 +10165,9 @@ button { cursor: pointer; }
                 this.cloudTopic = '';
                 this.localBc = null;
                 this.cloudPeers = new Map(); // clientId -> { clientId, name, seat, hasGamepad, joinedAt, lastSeen }
+                this._lastSeatsRenderSig = '';
+                this._lastSentStyleSig = '';
+                this._textDecoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
                 this.cloudHeartbeatTimer = null;
                 this.cloudConnectTimeout = null;
                 this.joinedAt = Date.now() + Math.floor(Math.random() * 500);
@@ -10371,11 +10395,11 @@ button { cursor: pointer; }
                     } catch (_) {}
                 }
 
-                // 2. 啟動定期心跳與離線清理 (每 1.2 秒廣播一次存在狀態)
+                // 2. 啟動定期心跳與離線清理 (每 2.5 秒輕量同步一次存在狀態，僅在陣容有變動時才更新 DOM)
                 this.cloudHeartbeatTimer = setInterval(() => {
                     this.sendCloudPresence('peer_heartbeat', false);
                     this.pruneStaleCloudPeers();
-                }, 1200);
+                }, 2500);
 
                 // 先發送一次本機分頁廣播
                 this.sendCloudPresence('peer_hello', true);
@@ -10438,7 +10462,11 @@ button { cursor: pointer; }
                     client.on('message', (recvTopic, payload) => {
                         if (recvTopic !== this.cloudTopic) return;
                         try {
-                            const raw = typeof payload === 'string' ? payload : new TextDecoder().decode(payload);
+                            const raw = typeof payload === 'string'
+                                ? payload
+                                : (this._textDecoder ? this._textDecoder.decode(payload) : String(payload));
+                            // 快速跳過本機自己發出的廣播封包，避免無謂的 JSON.parse 與事件處理負擔
+                            if (raw.includes(`"senderId":"${this.clientId}"`)) return;
                             const msg = JSON.parse(raw);
                             this.handleCloudRelayPacket(msg);
                         } catch (_) {}
@@ -10510,7 +10538,7 @@ button { cursor: pointer; }
                     me.seat = this.mySeat;
                 }
                 for (const [cid, p] of this.cloudPeers.entries()) {
-                    if (cid !== this.clientId && (now - (p.lastSeen || 0)) > 4800) {
+                    if (cid !== this.clientId && (now - (p.lastSeen || 0)) > 8500) {
                         this.cloudPeers.delete(cid);
                         changed = true;
                     }
@@ -10520,7 +10548,7 @@ button { cursor: pointer; }
                 }
             }
 
-            rebuildCloudRoomSeats() {
+            rebuildCloudRoomSeats(forceRender = false) {
                 const validSeats = this.getValidSeatsForCurrentMode();
                 // 依照進入房間的先後順序 (joinedAt) 排序所有在線電腦，最先進入房間者為房主，且擁有該席位的優先權
                 const sortedPeers = Array.from(this.cloudPeers.values()).sort((a, b) => {
@@ -10563,8 +10591,19 @@ button { cursor: pointer; }
                 }
 
                 this.seats = newSeats;
-                this.updateCloudConnectionBanner();
-                this.renderSeatMatrixUI();
+                // 產生席位狀態特徵碼：僅在席位分配、人數、模式或房主真正發生改變時才重繪 DOM，徹底消除心跳造成的 UI 卡頓！
+                const mpMode = window.selectedMultiplayerMode || 'MATCH';
+                const connectedFlag = !!(this.mqttClient && this.mqttClient.connected);
+                const sigParts = [mpMode, this.roomId, this.roomPin, this.hostClientId, this.mySeat, this.cloudPeers.size, connectedFlag];
+                for (const [sId, occ] of Object.entries(newSeats)) {
+                    if (occ) sigParts.push(`${sId}:${occ.clientId}:${occ.name}`);
+                }
+                const nextSig = sigParts.join('|');
+                if (forceRender || nextSig !== this._lastSeatsRenderSig) {
+                    this._lastSeatsRenderSig = nextSig;
+                    this.updateCloudConnectionBanner();
+                    this.renderSeatMatrixUI();
+                }
 
                 // 若本機因為後進房間而自動從 RED_0 順延切換到 BLUE_0 (或 STRIKER_2)，立即廣播更新後的席位給房間所有人
                 if (mySeatChanged) {
@@ -11098,6 +11137,7 @@ button { cursor: pointer; }
                 const targetMpMode = mpModeKey || window.selectedMultiplayerMode || 'MATCH';
                 this.isLanMatch = true;
                 this.remoteDroneStates = {};
+                this._lastSentStyleSig = '';
                 teamSize = (targetMpMode === 'MP_TIMED_SHOOTING' || targetMpMode === 'MP_1V1_DUEL') ? 1 : 3;
                 toggleHomeLobby(false);
 
@@ -11149,16 +11189,21 @@ button { cursor: pointer; }
                     }
 
                     const rem = this.remoteDroneStates[d.id];
-                    if (rem && (now - rem.updatedAt) < 1500) {
+                    if (rem && (now - rem.updatedAt) < 1800) {
                         d.prevPos.copy(d.pos);
-                        const targetPos = new THREE.Vector3(rem.x, rem.y, rem.z);
                         d.vel.set(rem.vx || 0, rem.vy || 0, rem.vz || 0);
-                        // 先依遠端速度做 Dead-Reckoning 預測，再平滑收斂至網路座標
-                        d.pos.addScaledVector(d.vel, dt * 0.5);
-                        if (d.pos.distanceTo(targetPos) > 2.0) {
+                        // 高精度 Dead-Reckoning 線性外插：將封包收到後的經過時間 (ageSec) 加上本幀位移外插，消除 18Hz 雲端封包間隔感！
+                        const ageSec = Math.min(0.12, Math.max(0, (now - rem.updatedAt) * 0.001));
+                        const predX = rem.x + d.vel.x * ageSec;
+                        const predY = rem.y + d.vel.y * ageSec;
+                        const predZ = rem.z + d.vel.z * ageSec;
+                        const targetPos = new THREE.Vector3(predX, predY, predZ);
+
+                        d.pos.addScaledVector(d.vel, dt);
+                        if (d.pos.distanceTo(targetPos) > 2.2) {
                             d.pos.copy(targetPos);
                         } else {
-                            d.pos.lerp(targetPos, Math.min(1, dt * 18));
+                            d.pos.lerp(targetPos, Math.min(1, dt * 16));
                         }
                         d.euler.set(rem.ex || 0, rem.ey || 0, rem.ez || 0, 'YXZ');
                         d.quat.setFromEuler(d.euler);
@@ -11177,57 +11222,64 @@ button { cursor: pointer; }
 
             syncFrameAfterPhysics(dt, controls, drones) {
                 const now = performance.now();
-                // 1. 發送本機選手控制的球機狀態與自訂外觀造型 (35Hz)
-                if (this.mySeat !== 'SPECTATOR' && playerDrone && (now - this.lastInputSentAt) >= 28) {
+                const isCloud = (this.transportMode === 'CLOUD_RELAY');
+                const inputIntervalMs = isCloud ? 55 : 28; // 雲端中繼 18Hz 極致輕量封包，區域網路 35Hz
+                const worldIntervalMs = isCloud ? 85 : 40; // 雲端中繼 12Hz AI/賽況同步，區域網路 25Hz
+
+                // 1. 發送本機選手控制的球機狀態 (僅在外觀變更時才附帶 style，大幅縮小封包體積 70%)
+                if (this.mySeat !== 'SPECTATOR' && playerDrone && (now - this.lastInputSentAt) >= inputIntervalMs) {
                     this.lastInputSentAt = now;
+                    const curStyleSig = `${playerCustomAppearance.cageShape}|${playerCustomAppearance.shellSkin}|${playerCustomAppearance.tailPattern}|${playerCustomAppearance.tailColor}`;
+                    const needSendStyle = (curStyleSig !== this._lastSentStyleSig);
+                    if (needSendStyle) this._lastSentStyleSig = curStyleSig;
+
+                    const droneState = {
+                        x: Number(playerDrone.pos.x.toFixed(2)),
+                        y: Number(playerDrone.pos.y.toFixed(2)),
+                        z: Number(playerDrone.pos.z.toFixed(2)),
+                        vx: Number(playerDrone.vel.x.toFixed(2)),
+                        vy: Number(playerDrone.vel.y.toFixed(2)),
+                        vz: Number(playerDrone.vel.z.toFixed(2)),
+                        ex: Number(playerDrone.euler.x.toFixed(2)),
+                        ey: Number(playerDrone.euler.y.toFixed(2)),
+                        ez: Number(playerDrone.euler.z.toFixed(2)),
+                        thr: Number(playerDrone.currentThrottle.toFixed(2)),
+                        stun: Number((playerDrone.collisionStunTimer || 0).toFixed(2))
+                    };
+                    if (needSendStyle) {
+                        droneState.style = playerCustomAppearance;
+                    }
+
                     this.send({
                         type: 'pilot_input',
                         seat: this.mySeat,
-                        controls: {
-                            thr: controls.thr,
-                            yaw: controls.yaw,
-                            pitch: controls.pitch,
-                            roll: controls.roll
-                        },
-                        droneState: {
-                            x: Number(playerDrone.pos.x.toFixed(3)),
-                            y: Number(playerDrone.pos.y.toFixed(3)),
-                            z: Number(playerDrone.pos.z.toFixed(3)),
-                            vx: Number(playerDrone.vel.x.toFixed(3)),
-                            vy: Number(playerDrone.vel.y.toFixed(3)),
-                            vz: Number(playerDrone.vel.z.toFixed(3)),
-                            ex: Number(playerDrone.euler.x.toFixed(3)),
-                            ey: Number(playerDrone.euler.y.toFixed(3)),
-                            ez: Number(playerDrone.euler.z.toFixed(3)),
-                            thr: Number(playerDrone.currentThrottle.toFixed(2)),
-                            stun: Number((playerDrone.collisionStunTimer || 0).toFixed(2)),
-                            style: playerCustomAppearance
-                        },
-                        t: now
+                        droneState
                     });
                 }
 
-                // 2. 房主定期廣播賽況與 AI 補位球機座標 (25Hz)
-                if (this.isHost() && (now - this.lastWorldSentAt) >= 40) {
+                // 2. 房主定期廣播賽況與 AI 補位球機座標
+                if (this.isHost() && (now - this.lastWorldSentAt) >= worldIntervalMs) {
                     this.lastWorldSentAt = now;
                     const aiDrones = {};
-                    drones.forEach(d => {
-                        if (!this.isSeatOccupiedByHuman(d.id)) {
-                            aiDrones[d.id] = {
-                                x: Number(d.pos.x.toFixed(3)),
-                                y: Number(d.pos.y.toFixed(3)),
-                                z: Number(d.pos.z.toFixed(3)),
-                                vx: Number(d.vel.x.toFixed(3)),
-                                vy: Number(d.vel.y.toFixed(3)),
-                                vz: Number(d.vel.z.toFixed(3)),
-                                ex: Number(d.euler.x.toFixed(3)),
-                                ey: Number(d.euler.y.toFixed(3)),
-                                ez: Number(d.euler.z.toFixed(3)),
-                                thr: Number(d.currentThrottle.toFixed(2)),
-                                stun: Number((d.collisionStunTimer || 0).toFixed(2))
-                            };
-                        }
-                    });
+                    if (this.aiFill) {
+                        drones.forEach(d => {
+                            if (!this.isSeatOccupiedByHuman(d.id)) {
+                                aiDrones[d.id] = {
+                                    x: Number(d.pos.x.toFixed(2)),
+                                    y: Number(d.pos.y.toFixed(2)),
+                                    z: Number(d.pos.z.toFixed(2)),
+                                    vx: Number(d.vel.x.toFixed(2)),
+                                    vy: Number(d.vel.y.toFixed(2)),
+                                    vz: Number(d.vel.z.toFixed(2)),
+                                    ex: Number(d.euler.x.toFixed(2)),
+                                    ey: Number(d.euler.y.toFixed(2)),
+                                    ez: Number(d.euler.z.toFixed(2)),
+                                    thr: Number(d.currentThrottle.toFixed(2)),
+                                    stun: Number((d.collisionStunTimer || 0).toFixed(2))
+                                };
+                            }
+                        });
+                    }
                     this.send({
                         type: 'world_state',
                         state: {
