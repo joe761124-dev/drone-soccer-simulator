@@ -2324,18 +2324,32 @@ button { cursor: pointer; }
             <!-- 清楚直覺的多人連線步驟說明與配對面板 -->
             <div class="glass-panel w-full rounded-3xl p-4 border-2 border-slate-600/80 space-y-2.5">
                 <!-- 連線狀態即時顯示列 -->
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 px-3.5 py-2 rounded-2xl border border-slate-700">
-                    <div class="flex items-center gap-2">
-                        <span id="mp-conn-dot" class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                        <span id="mp-conn-status-text" class="text-xs sm:text-sm font-black text-emerald-300">連線狀態：準備連線...</span>
+                <!-- 連線狀態列 & 伺服器網址 / 區域網路直連提示 -->
+                <div class="bg-slate-950/90 px-3.5 py-2 rounded-2xl border border-slate-700 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="mp-conn-dot" class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                            <span id="mp-conn-status-text" class="text-xs sm:text-sm font-black text-emerald-300">連線狀態：準備連線...</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal(window.selectedMultiplayerMode === 'MP_1V1_DUEL' ? 'MP_1V1_DUEL' : 'MP_TIMED_SHOOTING')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full transition shadow">
+                                🏆 競賽排名榜
+                            </button>
+                            <button type="button" onclick="window.lanManager && window.lanManager.reconnectCurrentRoom(true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-black px-3 py-1 rounded-full transition shadow">
+                                🔄 重新連線
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal(window.selectedMultiplayerMode === 'MP_1V1_DUEL' ? 'MP_1V1_DUEL' : 'MP_TIMED_SHOOTING')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full transition shadow">
-                            🏆 競賽排名榜
-                        </button>
-                        <button type="button" onclick="window.lanManager && window.lanManager.reconnectCurrentRoom()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-black px-3 py-1 rounded-full transition shadow">
-                            🔄 重新連線
-                        </button>
+                    <!-- 專用極速伺服器直連設定列 (支援同網路 LAN 1ms 零延遲伺服器 或 專屬雲端 WebSocket 伺服器) -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800 text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-sky-300 font-black">⚡ 0延遲專用伺服器 (選填)：</span>
+                            <input id="input-custom-ws-server" type="text" placeholder="如 192.168.1.100:8080 (留空則用免費雲端中繼)" class="bg-slate-900 border border-slate-600 rounded-full px-3 py-0.5 text-xs font-bold text-emerald-300 mono w-64 focus:outline-none" title="若在主機點擊「一鍵啟動零延遲多人連線伺服器.bat」，請輸入主機 IP:8080 即可享受 1ms 零延遲電競同步！" />
+                            <button type="button" onclick="window.lanManager && window.lanManager.applyCustomWsServer()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-black px-2.5 py-0.5 rounded-full transition">
+                                套用直連
+                            </button>
+                        </div>
+                        <span id="mp-lan-url-display" class="text-[11px] font-bold text-amber-300 mono truncate">💡 同網路零延遲建議：執行資料夾內「一鍵啟動零延遲多人連線伺服器.bat」</span>
                     </div>
                 </div>
 
@@ -10185,13 +10199,43 @@ button { cursor: pointer; }
                 this.remoteDroneStates = {}; // droneId -> { x,y,z, vx,vy,vz, ex,ey,ez, thr, stun, updatedAt }
                 this.lastInputSentAt = 0;
                 this.lastWorldSentAt = 0;
+                this.customWsEndpoint = '';
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const wsParam = urlParams.get('ws') || localStorage.getItem('fai_f9a_custom_ws_endpoint') || '';
+                    if (wsParam) {
+                        this.customWsEndpoint = wsParam.trim();
+                    }
+                } catch (_) {}
 
                 const nameInput = document.getElementById('input-lan-name');
                 if (nameInput) nameInput.value = this.playerName;
+                const customWsInput = document.getElementById('input-custom-ws-server');
+                if (customWsInput && this.customWsEndpoint) customWsInput.value = this.customWsEndpoint;
 
                 this.fetchLanServerInfo();
                 this.connectWebSocket();
                 this.bindUI();
+            }
+
+            applyCustomWsServer() {
+                soundEngine.init();
+                soundEngine.playBeep(840, 0.08);
+                const inp = document.getElementById('input-custom-ws-server');
+                const val = (inp && inp.value) ? inp.value.trim() : '';
+                this.customWsEndpoint = val;
+                try {
+                    if (val) localStorage.setItem('fai_f9a_custom_ws_endpoint', val);
+                    else localStorage.removeItem('fai_f9a_custom_ws_endpoint');
+                } catch (_) {}
+                if (this.ws) {
+                    try { this.ws.close(); } catch (_) {}
+                    this.ws = null;
+                }
+                this.connectWebSocket();
+                showRefereeBanner(val
+                    ? `⚡ 正在直連零延遲專用伺服器：【${val}】...`
+                    : '🌐 已切回免設定雲端 WebSocket 中繼模式');
             }
 
             async fetchLanServerInfo() {
@@ -10203,14 +10247,14 @@ button { cursor: pointer; }
                         const data = await res.json();
                         if (data.urls && data.urls.length > 0) {
                             if (urlCodeEl) urlCodeEl.textContent = data.urls[0];
-                            if (mpUrlEl) mpUrlEl.textContent = data.urls[0];
+                            if (mpUrlEl) mpUrlEl.textContent = `⚡ 零延遲教室伺服器已啟動！請另一台電腦打開網址：${data.urls[0]}`;
                             return;
                         }
                     }
                 } catch (_) {}
                 const fallbackUrl = window.location.protocol === 'file:'
-                    ? '免伺服器雲端直連模式 (直接選相同房號+密碼即可跨電腦連線)'
-                    : window.location.href.split('#')[0];
+                    ? '💡 同網路零延遲建議：雙擊資料夾內「一鍵啟動零延遲多人連線伺服器.bat」'
+                    : `💡 同網路 1ms 零延遲建議：在主機執行「一鍵啟動零延遲多人連線伺服器.bat」`;
                 if (urlCodeEl) urlCodeEl.textContent = fallbackUrl;
                 if (mpUrlEl) mpUrlEl.textContent = fallbackUrl;
             }
@@ -10231,40 +10275,60 @@ button { cursor: pointer; }
                 this.mySeat = mpMode === 'MP_TIMED_SHOOTING' ? 'STRIKER_1' : 'RED_0';
 
                 if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
-                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId} #${this.roomPin})`);
+                    this.updateConnectionUI(true, `⚡ 已連線至零延遲專用伺服器 (${this.roomId} #${this.roomPin})`);
                     this.send({
                         type: 'join_room',
                         roomId: `${this.roomId}-${this.roomPin}`,
                         name: this.playerName,
                         hasGamepad: this.checkHasGamepad()
                     });
+                } else if (this.customWsEndpoint) {
+                    this.connectWebSocket();
                 } else {
                     this.connectCloudRelayFallback();
                 }
                 if (showToast) {
-                    showRefereeBanner(`🔗 正在同步房間【${this.roomId} (密碼 ${this.roomPin})】雲端連線與席位狀態...`);
+                    showRefereeBanner(`🔗 正在同步房間【${this.roomId} (密碼 ${this.roomPin})】連線與席位狀態...`);
                 }
             }
 
             connectWebSocket() {
-                // 若為純靜態檔案或雲端靜態空間 (GitHub Pages / Netlify / Vercel)，直接啟動 100% 穿牆的 WebSocket Cloud Relay (MQTT over WSS)！
-                const hostLower = (window.location.hostname || '').toLowerCase();
-                const isStaticCloudHost =
-                    !window.location.host ||
-                    window.location.protocol === 'file:' ||
-                    hostLower.endsWith('github.io') ||
-                    hostLower.endsWith('netlify.app') ||
-                    hostLower.endsWith('vercel.app') ||
-                    hostLower.endsWith('pages.dev');
-                if (isStaticCloudHost) {
-                    this.connectCloudRelayFallback();
-                    return;
+                // 若玩家手動指定了專用 WebSocket 伺服器 (如 192.168.1.100:8080 或 wss://my-f9a.onrender.com/ws)，優先直連該伺服器！
+                let wsUrl = '';
+                if (this.customWsEndpoint) {
+                    let ep = this.customWsEndpoint;
+                    if (!ep.startsWith('ws://') && !ep.startsWith('wss://')) {
+                        const proto = (window.location.protocol === 'https:' && !ep.startsWith('192.168.') && !ep.startsWith('10.') && !ep.startsWith('172.') && !ep.startsWith('localhost') && !ep.startsWith('127.'))
+                            ? 'wss://'
+                            : 'ws://';
+                        ep = proto + ep;
+                    }
+                    if (!ep.endsWith('/ws')) {
+                        ep = ep.replace(/\/$/, '') + '/ws';
+                    }
+                    wsUrl = ep;
+                } else {
+                    const hostLower = (window.location.hostname || '').toLowerCase();
+                    const isStaticCloudHost =
+                        !window.location.host ||
+                        window.location.protocol === 'file:' ||
+                        hostLower.endsWith('github.io') ||
+                        hostLower.endsWith('netlify.app') ||
+                        hostLower.endsWith('vercel.app') ||
+                        hostLower.endsWith('pages.dev');
+                    if (isStaticCloudHost) {
+                        this.connectCloudRelayFallback();
+                        return;
+                    }
+                    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                    wsUrl = `${wsProto}//${window.location.host}/ws`;
                 }
-                const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-                const wsUrl = `${wsProto}//${window.location.host}/ws`;
 
                 let wsOpened = false;
                 try {
+                    if (this.ws) {
+                        try { this.ws.close(); } catch (_) {}
+                    }
                     this.ws = new WebSocket(wsUrl);
                 } catch (_) {
                     this.connectCloudRelayFallback();
@@ -10276,16 +10340,25 @@ button { cursor: pointer; }
                         try { this.ws.close(); } catch (_) {}
                         this.connectCloudRelayFallback();
                     }
-                }, 1000);
+                }, 1500);
 
                 this.ws.onopen = () => {
                     wsOpened = true;
                     clearTimeout(fallbackTimer);
+                    // 停用雲端 MQTT 輪詢，專注使用 1ms 零延遲專用 WebSocket 伺服器
+                    if (this.cloudHeartbeatTimer) {
+                        clearInterval(this.cloudHeartbeatTimer);
+                        this.cloudHeartbeatTimer = null;
+                    }
+                    if (this.mqttClient) {
+                        try { this.mqttClient.end(true); } catch (_) {}
+                        this.mqttClient = null;
+                    }
                     this.transportMode = 'WS';
                     this.isConnected = true;
                     const pinInput = document.getElementById('input-custom-room-pin');
                     this.roomPin = (pinInput && pinInput.value.trim()) ? pinInput.value.trim() : '888';
-                    this.updateConnectionUI(true, `🟢 已連線至教室伺服器 (${this.roomId} #${this.roomPin})`);
+                    this.updateConnectionUI(true, `⚡ 零延遲專用伺服器已連線 (${this.roomId} #${this.roomPin})`);
                     this.send({
                         type: 'join_room',
                         roomId: `${this.roomId}-${this.roomPin}`,
@@ -11279,8 +11352,8 @@ button { cursor: pointer; }
             syncFrameAfterPhysics(dt, controls, drones) {
                 const now = performance.now();
                 const isCloud = (this.transportMode === 'CLOUD_RELAY');
-                const inputIntervalMs = isCloud ? 33 : 25; // 雲端中繼 30Hz 高頻順暢同步，區域網路 40Hz
-                const worldIntervalMs = isCloud ? 110 : 45; // AI 已在雙端本地 60FPS 同步模擬，房主每 110ms (9Hz) 發送權威校正即可
+                const inputIntervalMs = isCloud ? 33 : 16; // 專用伺服器 (WS) 60Hz (16ms) 零延遲同步，雲端中繼 30Hz (33ms)
+                const worldIntervalMs = isCloud ? 110 : 33; // 專用伺服器 (WS) 30Hz 權威同步，雲端中繼 9Hz
 
                 // 1. 發送本機選手控制的球機狀態 (僅在外觀變更時才附帶 style)
                 if (this.mySeat !== 'SPECTATOR' && playerDrone && (now - this.lastInputSentAt) >= inputIntervalMs) {
