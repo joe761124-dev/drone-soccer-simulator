@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import dgram from 'dgram';
+import zlib from 'zlib';
 import { exec } from 'child_process';
 import { fileURLToPath } from 'url';
 import os from 'os';
@@ -1005,6 +1006,10 @@ function setupWebSocketUpgrade(server) {
   }, 3000);
 }
 
+const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.gltf']);
+const STATIC_CACHE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB safety cap per cached file
+const staticFileCache = new Map(); // filePath -> { mtimeMs, size, etag, raw, gzip }
+
 function serveStatic(req, res) {
   let reqUrl = req.url.split('?')[0];
 
@@ -1074,14 +1079,88 @@ function serveStatic(req, res) {
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const etag = `W/"${stats.size}-${Math.floor(stats.mtimeMs)}"`;
+    const isVendorAsset = filePath.replace(/\\/g, '/').includes('/vendor/');
+    const cacheControl = isVendorAsset ? 'public, max-age=86400' : 'public, no-cache';
+    const isCompressible = COMPRESSIBLE_EXTS.has(ext);
+    const acceptsGzip = isCompressible && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+
+    // 智慧快取：檔案未更動直接回傳 304 (幾乎 0 流量、瞬間開啟)
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, {
+        'ETag': etag,
+        'Cache-Control': cacheControl,
+        'Vary': 'Accept-Encoding',
+        'Access-Control-Allow-Origin': '*'
+      });
+      res.end();
+      return;
+    }
+
+    const sendBufferResponse = (entry) => {
+      const useGzip = acceptsGzip && entry.gzip;
+      const body = useGzip ? entry.gzip : entry.raw;
+      const headers = {
+        'Content-Type': contentType,
+        'Content-Length': body.length,
+        'ETag': entry.etag,
+        'Cache-Control': cacheControl,
+        'Vary': 'Accept-Encoding',
+        'X-UA-Compatible': 'IE=edge',
+        'Access-Control-Allow-Origin': '*'
+      };
+      if (useGzip) {
+        headers['Content-Encoding'] = 'gzip';
+      }
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') {
+        res.end();
+      } else {
+        res.end(body);
+      }
+    };
+
+    if (stats.size <= STATIC_CACHE_MAX_BYTES) {
+      const cached = staticFileCache.get(filePath);
+      if (cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
+        sendBufferResponse(cached);
+        return;
+      }
+      fs.readFile(filePath, (readErr, raw) => {
+        if (readErr) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=UTF-8' });
+          res.end('500 Internal Server Error');
+          return;
+        }
+        let gzipped = null;
+        if (isCompressible) {
+          try {
+            gzipped = zlib.gzipSync(raw, { level: 6 });
+          } catch (_) {
+            gzipped = null;
+          }
+        }
+        if (staticFileCache.size >= 64) {
+          staticFileCache.clear();
+        }
+        const entry = { mtimeMs: stats.mtimeMs, size: stats.size, etag, raw, gzip: gzipped };
+        staticFileCache.set(filePath, entry);
+        sendBufferResponse(entry);
+      });
+      return;
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'ETag': etag,
+      'Cache-Control': cacheControl,
       'X-UA-Compatible': 'IE=edge',
       'Access-Control-Allow-Origin': '*'
     });
-
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     const stream = fs.createReadStream(filePath);
     stream.pipe(res);
   });
