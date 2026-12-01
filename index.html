@@ -1877,12 +1877,12 @@ button { cursor: pointer; }
     <div class="ingame-hud-layer fixed top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none w-full max-w-3xl px-4">
         <!-- (A) 足球對戰計分膠囊 (僅在足球比賽/射門/防守/多人穿環/1v1攻守模式顯示) -->
         <div id="hud-soccer-scoreboard" class="glass-panel rounded-full px-6 py-2 shadow-2xl flex items-center justify-between gap-5 pointer-events-auto border border-slate-500/40">
-            <!-- 紅隊比分 + 犯規數 -->
+            <!-- 紅隊比分 + 進攻/防守犯規數 -->
             <div class="flex items-center space-x-3">
                 <div class="w-3.5 h-8 bg-red-500 rounded-full shadow-[0_0_12px_#ef4444]"></div>
                 <div class="flex flex-col items-start">
                     <span id="hud-red-team-label" class="text-base font-black tracking-widest text-red-400 leading-tight">紅 隊</span>
-                    <span id="foul-red-pill" class="text-[10px] font-black mono text-amber-300 leading-tight">🚩 犯規 0</span>
+                    <span id="foul-red-pill" class="text-[10px] font-black mono text-amber-300 leading-tight">🚩 攻犯0 · 守犯0</span>
                 </div>
                 <div id="score-red" class="text-4xl font-black mono glow-red pl-1">0</div>
             </div>
@@ -1891,15 +1891,15 @@ button { cursor: pointer; }
             <div id="hud-timer-box" class="flex flex-col items-center px-5 border-x border-slate-600/70">
                 <div id="hud-round-sub-label" class="hidden text-[10px] font-black text-amber-300 tracking-wider uppercase mb-0.5">第一場 (1/2)：紅攻藍守</div>
                 <div id="match-timer" class="text-4xl font-black mono tracking-wider text-white leading-none">03:00</div>
-                <div id="hud-foul-mode-badge" class="text-[10px] font-black text-sky-300 tracking-wider mt-0.5">⚖️ FAI F9A 犯規罰球制</div>
+                <div id="hud-foul-mode-badge" class="text-[10px] font-black text-sky-300 tracking-wider mt-0.5">⚖️ 犯規罰球模式 (F9A.9.1)</div>
             </div>
 
-            <!-- 藍隊比分 + 犯規數 -->
-            <div class="flex items-center space-x-3">
+            <!-- 藍隊比分 + 進攻/防守犯規數 -->
+            <div id="hud-blue-score-group" class="flex items-center space-x-3">
                 <div id="score-blue" class="text-4xl font-black mono glow-blue pr-1">0</div>
                 <div class="flex flex-col items-end">
                     <span id="hud-blue-team-label" class="text-base font-black tracking-widest text-blue-400 leading-tight">藍 隊</span>
-                    <span id="foul-blue-pill" class="text-[10px] font-black mono text-amber-300 leading-tight">🚩 犯規 0</span>
+                    <span id="foul-blue-pill" class="text-[10px] font-black mono text-amber-300 leading-tight">🚩 攻犯0 · 守犯0</span>
                 </div>
                 <div class="w-3.5 h-8 bg-blue-500 rounded-full shadow-[0_0_12px_#3b82f6]"></div>
             </div>
@@ -2100,16 +2100,24 @@ button { cursor: pointer; }
                 <p id="mp-sum-rule-subtitle" class="text-xs font-bold text-sky-300 mt-1">規格：20cm 小球機 (F9A-B) ｜ 犯規賽制：紀錄犯規後罰球 (F9A.9.1)</p>
             </div>
 
-            <!-- 紅藍雙方最終比分與犯規次數對照卡 -->
+            <!-- 紅藍雙方最終總成績、進攻犯規與防守犯規對照卡 -->
             <div class="w-full grid grid-cols-2 gap-3">
                 <div class="rounded-2xl p-4 border-2 border-rose-500/70 flex flex-col items-center text-center" style="background:rgba(136,19,55,0.35);">
                     <div class="text-sm font-black text-rose-300 tracking-widest">🔴 紅 隊 (RED)</div>
                     <div id="mp-sum-red-score" class="text-6xl font-black mono glow-red my-1 leading-none">0</div>
-                    <div class="text-[11px] font-bold text-slate-300 mb-2">最終得分 (GOALS)</div>
-                    <div class="w-full py-1.5 px-3 rounded-xl border border-amber-400/60 flex items-center justify-between text-xs font-black" style="background:rgba(15,23,42,0.8);">
-                        <span class="text-amber-300">🚩 犯規次數</span>
-                        <span id="mp-sum-red-fouls" class="mono text-base text-white">0 次</span>
+                    <div class="text-[11px] font-bold text-slate-200 mb-1">最終總成績 (FINAL SCORE)</div>
+                    <div id="mp-sum-red-calc" class="text-[11px] font-black mono text-sky-200 mb-2">原始進球 0 球</div>
+                    <div class="w-full grid grid-cols-2 gap-1.5 text-xs font-black">
+                        <div class="py-1.5 px-2 rounded-xl border border-amber-400/60 flex flex-col items-center" style="background:rgba(15,23,42,0.82);">
+                            <span class="text-[10px] text-amber-300">⚔️ 進攻犯規</span>
+                            <span id="mp-sum-red-off-fouls" class="mono text-base text-white">0 次</span>
+                        </div>
+                        <div class="py-1.5 px-2 rounded-xl border border-rose-400/60 flex flex-col items-center" style="background:rgba(15,23,42,0.82);">
+                            <span class="text-[10px] text-rose-300">🛡️ 防守犯規</span>
+                            <span id="mp-sum-red-def-fouls" class="mono text-base text-white">0 次</span>
+                        </div>
                     </div>
+                    <span id="mp-sum-red-fouls" class="hidden">0 次</span>
                     <div id="mp-sum-red-log" class="w-full mt-2 text-[11px] font-bold text-slate-300 text-left leading-snug min-h-[28px]">
                         ✅ 零犯規・運動家精神
                     </div>
@@ -2118,11 +2126,19 @@ button { cursor: pointer; }
                 <div class="rounded-2xl p-4 border-2 border-sky-500/70 flex flex-col items-center text-center" style="background:rgba(12,74,110,0.35);">
                     <div class="text-sm font-black text-sky-300 tracking-widest">🔵 藍 隊 (BLUE)</div>
                     <div id="mp-sum-blue-score" class="text-6xl font-black mono glow-blue my-1 leading-none">0</div>
-                    <div class="text-[11px] font-bold text-slate-300 mb-2">最終得分 (GOALS)</div>
-                    <div class="w-full py-1.5 px-3 rounded-xl border border-amber-400/60 flex items-center justify-between text-xs font-black" style="background:rgba(15,23,42,0.8);">
-                        <span class="text-amber-300">🚩 犯規次數</span>
-                        <span id="mp-sum-blue-fouls" class="mono text-base text-white">0 次</span>
+                    <div class="text-[11px] font-bold text-slate-200 mb-1">最終總成績 (FINAL SCORE)</div>
+                    <div id="mp-sum-blue-calc" class="text-[11px] font-black mono text-sky-200 mb-2">原始進球 0 球</div>
+                    <div class="w-full grid grid-cols-2 gap-1.5 text-xs font-black">
+                        <div class="py-1.5 px-2 rounded-xl border border-amber-400/60 flex flex-col items-center" style="background:rgba(15,23,42,0.82);">
+                            <span class="text-[10px] text-amber-300">⚔️ 進攻犯規</span>
+                            <span id="mp-sum-blue-off-fouls" class="mono text-base text-white">0 次</span>
+                        </div>
+                        <div class="py-1.5 px-2 rounded-xl border border-rose-400/60 flex flex-col items-center" style="background:rgba(15,23,42,0.82);">
+                            <span class="text-[10px] text-rose-300">🛡️ 防守犯規</span>
+                            <span id="mp-sum-blue-def-fouls" class="mono text-base text-white">0 次</span>
+                        </div>
                     </div>
+                    <span id="mp-sum-blue-fouls" class="hidden">0 次</span>
                     <div id="mp-sum-blue-log" class="w-full mt-2 text-[11px] font-bold text-slate-300 text-left leading-snug min-h-[28px]">
                         ✅ 零犯規・運動家精神
                     </div>
@@ -2138,6 +2154,39 @@ button { cursor: pointer; }
                     🔄 再 戰 一 場
                 </button>
                 <button type="button" id="btn-mp-sum-return" onclick="window.MatchSummaryUI && window.MatchSummaryUI.returnToRoom()" class="w-full py-3 px-5 rounded-full font-black text-base text-white border-2 border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
+                    📋 返回多人連線房間
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         🏆 多人 1 分鐘穿環競賽 — 全房最終分數排名 Modal (#mp-timed-ranking-modal)
+         (比賽進行時各自獨立球場不干擾，僅於結束統計分數時呈現完整排名)
+         ====================================================================== -->
+    <div id="mp-timed-ranking-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 select-none" style="background:rgba(2,6,23,0.86);">
+        <div class="glass-panel w-full max-w-xl rounded-3xl p-6 border-2 border-amber-400/85 shadow-[0_0_55px_rgba(245,158,11,0.35)] flex flex-col items-center space-y-4">
+            <div class="flex flex-col items-center text-center">
+                <span id="timed-rank-badge" class="text-[11px] font-black tracking-widest uppercase px-3.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">
+                    1-MINUTE SOLO ARENA SHOOTING — FINAL RANKING
+                </span>
+                <h2 class="text-3xl font-black text-white mt-1.5 tracking-wider">🏆 1 分鐘穿環競賽最終排名</h2>
+                <p id="timed-rank-subtitle" class="text-xs font-bold text-sky-300 mt-1">獨立球場計分統計完畢</p>
+            </div>
+
+            <!-- 全房參賽選手排名清單 (支援 1~40 人捲動顯示) -->
+            <div id="timed-rank-list" class="w-full space-y-2 overflow-y-auto pr-1" style="max-height: 310px;">
+            </div>
+
+            <div id="timed-rank-status-note" class="w-full text-center text-xs font-bold text-amber-200 px-3 py-1.5 rounded-xl border border-slate-700" style="background:rgba(15,23,42,0.85);">
+                ✅ 已完成全體參賽選手進球統計
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button type="button" id="btn-timed-rank-rematch" onclick="window.TimedRankingUI && window.TimedRankingUI.rematch()" class="w-full py-3 px-5 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                    🔄 再 戰 一 場
+                </button>
+                <button type="button" id="btn-timed-rank-return" onclick="window.TimedRankingUI && window.TimedRankingUI.returnToRoom()" class="w-full py-3 px-5 rounded-full font-black text-base text-white border-2 border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
                     📋 返回多人連線房間
                 </button>
             </div>
@@ -2620,7 +2669,7 @@ button { cursor: pointer; }
                                 <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950">房主開房</span>
                             </div>
                             <p class="text-xs font-bold text-emerald-200 mt-1.5 leading-relaxed">
-                                自訂房名、20cm / 40cm、足球賽 / 穿環 / 1v1 攻守、無罰球或罰球模式，並可選擇是否設定密碼。
+                                自訂房名、20cm / 40cm、足球賽 / 穿環 / 1v1 攻守、犯規罰球模式或犯規扣分模式，並可設定密碼。
                             </p>
                         </button>
 
@@ -2708,18 +2757,17 @@ button { cursor: pointer; }
                     </div>
                 </div>
 
-                <!-- 4. 犯規與罰球規則 (3v3 足球賽顯示) -->
+                <!-- 4. 犯規處罰模式 (僅保留：犯規罰球模式 / 犯規扣分模式) -->
                 <div id="create-foul-mode-section" class="space-y-1">
-                    <div class="text-xs font-black text-amber-300">⚖️ 犯規與罰球模式 (FAI F9A)：</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <button type="button" id="btn-create-foul-none" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateFoulMode('NO_FOUL')" class="mp-opt-btn active-emerald">
-                            🟢 無罰球
+                    <div class="text-xs font-black text-amber-300">⚖️ FAI F9A 犯規規則模式（完整紀錄進攻犯規與防守犯規）：</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-create-foul-penalty" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateFoulMode('PENALTY_SHOOTOUT')" class="mp-opt-btn active-amber text-left">
+                            <div>🎯 犯規罰球模式 (FAI F9A.9.1)</div>
+                            <div class="text-[10px] font-bold text-amber-200 mt-0.5">紀錄進攻/防守犯規，比賽結束執行 10 秒 1v1 罰球</div>
                         </button>
-                        <button type="button" id="btn-create-foul-penalty" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateFoulMode('PENALTY_SHOOTOUT')" class="mp-opt-btn">
-                            🎯 罰球模式 (F9A.9.1)
-                        </button>
-                        <button type="button" id="btn-create-foul-deduct" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateFoulMode('DEDUCT_POINT')" class="mp-opt-btn">
-                            ➖ 犯規直接扣分 (-1分)
+                        <button type="button" id="btn-create-foul-deduct" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateFoulMode('DEDUCT_POINT')" class="mp-opt-btn text-left">
+                            <div>➖ 犯規扣分模式 (賽後扣分結算)</div>
+                            <div class="text-[10px] font-bold text-slate-300 mt-0.5">紀錄進攻/防守犯規，結束比賽後依犯規扣分結算總成績</div>
                         </button>
                     </div>
                 </div>
@@ -3900,9 +3948,13 @@ button { cursor: pointer; }
             blueScore: 0,
             redFouls: 0,
             blueFouls: 0,
+            redOffenseFouls: 0,
+            redDefenseFouls: 0,
+            blueOffenseFouls: 0,
+            blueDefenseFouls: 0,
             redFoulLog: [],
             blueFoulLog: [],
-            foulMode: 'PENALTY_SHOOTOUT', // 'DEDUCT_POINT' (犯規直接扣分) | 'PENALTY_SHOOTOUT' (FAI F9A.9.1 紀錄犯規後罰球)
+            foulMode: 'PENALTY_SHOOTOUT', // 'PENALTY_SHOOTOUT' (犯規罰球模式) | 'DEDUCT_POINT' (犯規扣分模式：賽後扣分結算)
             penaltyQueue: [],
             activePenalty: null,
             penaltyGoalsRed: 0,
@@ -5556,35 +5608,13 @@ button { cursor: pointer; }
             }
 
             if (mode === 'MP_TIMED_SHOOTING') {
-                // 多人 1 分鐘穿環競速賽：全房間僅有攻擊手 (STRIKER_1 ~ STRIKER_40)，無任何防守員！
+                // 多人 1 分鐘穿環競賽：每位選手皆在「完全獨立的專屬球場」作戰，場內只有自己 1 架攻擊手球機（無其他選手與 AI 干擾），僅於結束統計分數時顯示全房排名！
                 const mySeat = (window.lanManager && window.lanManager.mySeat) ? window.lanManager.mySeat : 'STRIKER_1';
                 const pId = String(mySeat).startsWith('STRIKER_') ? mySeat : 'STRIKER_1';
-                const redStriker = new DroneBall(pId, 'RED', 'STRIKER', new THREE.Vector3(-startX, R, -0.45), currentSpec, playerCustomAppearance);
-                redStriker.homeSpawnPos = redStriker.pos.clone();
-                allDrones.push(redStriker);
-                playerDrone = redStriker;
-
-                // 若同房間有其他已加入的攻擊手席位，生成對應攻擊手球機；否則生成 1 架 AI 競速攻擊手同場比拼進球數
-                const remoteSeats = [];
-                if (window.lanManager && window.lanManager.seats) {
-                    for (const [sId, occ] of Object.entries(window.lanManager.seats)) {
-                        if (occ && sId !== pId && String(sId).startsWith('STRIKER_')) {
-                            remoteSeats.push(sId);
-                        }
-                    }
-                }
-                if (remoteSeats.length > 0) {
-                    remoteSeats.forEach((sId, idx) => {
-                        const zOff = 0.45 + (idx % 5) * (currentSpec.ballDiameter * 1.15) * (idx % 2 === 0 ? 1 : -1);
-                        const oppStriker = new DroneBall(sId, 'BLUE', 'STRIKER', new THREE.Vector3(startX, R, THREE.MathUtils.clamp(zOff, -currentSpec.width * 0.38, currentSpec.width * 0.38)), currentSpec);
-                        oppStriker.homeSpawnPos = oppStriker.pos.clone();
-                        allDrones.push(oppStriker);
-                    });
-                } else {
-                    const aiStriker = new DroneBall('BLUE_0', 'BLUE', 'STRIKER', new THREE.Vector3(startX, R, 0.45), currentSpec);
-                    aiStriker.homeSpawnPos = aiStriker.pos.clone();
-                    allDrones.push(aiStriker);
-                }
+                const soloStriker = new DroneBall(pId, 'RED', 'STRIKER', new THREE.Vector3(-startX, R, 0), currentSpec, playerCustomAppearance);
+                soloStriker.homeSpawnPos = soloStriker.pos.clone();
+                allDrones.push(soloStriker);
+                playerDrone = soloStriker;
                 return;
             }
 
@@ -5896,6 +5926,10 @@ button { cursor: pointer; }
                 if (pauseModal && !pauseModal.classList.contains('hidden')) {
                     return { id: 'ingame-pause-modal', root: pauseModal, type: 'PAUSE_MODAL' };
                 }
+                const timedRankModal = document.getElementById('mp-timed-ranking-modal');
+                if (timedRankModal && !timedRankModal.classList.contains('hidden')) {
+                    return { id: 'mp-timed-ranking-modal', root: timedRankModal, type: 'TIMED_RANK_MODAL' };
+                }
                 const mpSumModal = document.getElementById('mp-match-summary-modal');
                 if (mpSumModal && !mpSumModal.classList.contains('hidden')) {
                     return { id: 'mp-match-summary-modal', root: mpSumModal, type: 'MP_SUMMARY_MODAL' };
@@ -6163,6 +6197,10 @@ button { cursor: pointer; }
                 }
                 if (scope.type === 'PAUSE_MODAL' && window.PauseMenuUI) {
                     window.PauseMenuUI.resume();
+                    return;
+                }
+                if (scope.type === 'TIMED_RANK_MODAL' && window.TimedRankingUI) {
+                    window.TimedRankingUI.returnToRoom();
                     return;
                 }
                 if (scope.type === 'MP_SUMMARY_MODAL' && window.MatchSummaryUI) {
@@ -6822,14 +6860,15 @@ button { cursor: pointer; }
             // (B) 開局 5-4-3-2-1 倒數階段 (倒數期間所有球機於起飛區怠速預熱，鳴笛瞬間統一升空開始！)
             if (matchState.phase === 'ARMING_COUNTDOWN') {
                 const goalX = currentSpec.length / 2 - currentSpec.goalDistFromBack;
-                // FAI F9A.8.2 搶跑偵測：3v3 正式賽 (非無罰球模式) 倒數 4~1 秒期間提前推滿油門起飛即判搶跑犯規！
+                // FAI F9A.8.2 搶跑偵測：3v3 正式賽倒數 4~1 秒期間提前推滿油門起飛即判搶跑犯規！
                 const curModeCd = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
-                if (curModeCd === 'MATCH' && matchState.foulMode !== 'NO_FOUL' && !matchState.falseStartTriggeredInCountdown && matchState.countdownValue >= 1 && matchState.countdownValue <= 4 && playerDrone && !matchState.isPaused) {
+                if (curModeCd === 'MATCH' && !matchState.falseStartTriggeredInCountdown && matchState.countdownValue >= 1 && matchState.countdownValue <= 4 && playerDrone && !matchState.isPaused) {
                     const isLanSpecCd = (window.lanManager && window.lanManager.isLanMatch && window.lanManager.mySeat === 'SPECTATOR');
                     if (!isLanSpecCd && (controls.thr > 0.72 || keyState['KeyW'])) {
                         matchState.falseStartTriggeredInCountdown = true;
+                        const falseStartCat = (playerDrone.role === 'STRIKER') ? 'OFFENSE' : 'DEFENSE';
                         if (typeof recordFAIFoul === 'function') {
-                            recordFAIFoul(playerDrone.team, '搶跑 (F9A.8.2)', '倒數尚未鳴笛即提前推油門搶跑 (FAI F9A.8.2)', { forceBroadcast: true });
+                            recordFAIFoul(playerDrone.team, falseStartCat, '搶跑 (F9A.8.2)', '倒數尚未鳴笛即提前推油門搶跑 (FAI F9A.8.2)', { forceBroadcast: true });
                         }
                     }
                 }
@@ -7019,14 +7058,17 @@ button { cursor: pointer; }
                 });
             }
 
-                // 電腦教室 6 人連線模式：同步遠端真人選手球機位置，並發送本機球機狀態
+            // 電腦教室 6 人連線模式：同步遠端真人選手球機位置，並發送本機球機狀態
+            // (註：MP_TIMED_SHOOTING 每位選手皆為獨立球場，不同步其他球機也不跑 AI，0 頻寬消耗且無任何干擾！)
+            const curModePhys = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+            const isSoloTimedRace = (curModePhys === 'MP_TIMED_SHOOTING');
             const isLanActive = (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected);
-            if (isLanActive) {
+            if (isLanActive && !isSoloTimedRace) {
                 window.lanManager.applyRemoteDronesBeforeCollision(dt, allDrones);
             }
 
-            // AI 隊友與對手：所有連線電腦在本地端以 60FPS 即時計算 AI 導航與平滑飛行，再由房主座標進行柔性微調同步！
-            if (simParams.aiActive && matchState.hasTakenOff) {
+            // AI 隊友與對手：獨立球場穿環競賽不生成 AI；其餘模式本地端 60FPS 模擬
+            if (!isSoloTimedRace && simParams.aiActive && matchState.hasTakenOff) {
                 if (!isLanActive || window.lanManager.aiFill) {
                     updateAIDrones(dt);
                 }
@@ -7038,11 +7080,11 @@ button { cursor: pointer; }
 
             handleCollisions(dt);
 
-            if (!isLanActive || window.lanManager.isHost()) {
+            if (isSoloTimedRace || !isLanActive || window.lanManager.isHost()) {
                 checkFAIScoringAndRules();
             }
 
-            if (isLanActive) {
+            if (isLanActive && !isSoloTimedRace) {
                 window.lanManager.syncFrameAfterPhysics(dt, controls, allDrones);
             }
 
@@ -10078,14 +10120,17 @@ button { cursor: pointer; }
             const modeEl = document.getElementById('hud-foul-mode-badge');
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
             const showFoulUI = (curMode === 'MATCH');
-            const isNoFoul = (matchState.foulMode === 'NO_FOUL');
+            const rOff = matchState.redOffenseFouls || 0;
+            const rDef = matchState.redDefenseFouls || 0;
+            const bOff = matchState.blueOffenseFouls || 0;
+            const bDef = matchState.blueDefenseFouls || 0;
             if (rEl) {
-                rEl.textContent = `🚩 犯規 ${matchState.redFouls || 0}`;
-                rEl.classList.toggle('hidden', !showFoulUI || isNoFoul);
+                rEl.textContent = `🚩 攻犯${rOff} · 守犯${rDef}`;
+                rEl.classList.toggle('hidden', !showFoulUI);
             }
             if (bEl) {
-                bEl.textContent = `🚩 犯規 ${matchState.blueFouls || 0}`;
-                bEl.classList.toggle('hidden', !showFoulUI || isNoFoul);
+                bEl.textContent = `🚩 攻犯${bOff} · 守犯${bDef}`;
+                bEl.classList.toggle('hidden', !showFoulUI);
             }
             if (modeEl) {
                 if (!showFoulUI) {
@@ -10097,14 +10142,11 @@ button { cursor: pointer; }
                         const shooterTxt = ap.shooterTeam === 'RED' ? '紅隊罰球' : '藍隊罰球';
                         modeEl.textContent = `⚡ FAI F9A.9.1 賽後罰球 (${ap.index}/${ap.total})：${shooterTxt}`;
                         modeEl.className = 'text-[10px] font-black text-amber-300 tracking-wider mt-0.5 animate-pulse';
-                    } else if (isNoFoul) {
-                        modeEl.textContent = '🟢 無罰球自由賽';
-                        modeEl.className = 'text-[10px] font-black text-emerald-300 tracking-wider mt-0.5';
                     } else if (matchState.foulMode === 'DEDUCT_POINT') {
-                        modeEl.textContent = '⚖️ 犯規直接扣分制 (-1分/次)';
+                        modeEl.textContent = '⚖️ 犯規扣分模式 (賽後每犯-1分)';
                         modeEl.className = 'text-[10px] font-black text-rose-300 tracking-wider mt-0.5';
                     } else {
-                        modeEl.textContent = '⚖️ FAI F9A 罰球模式';
+                        modeEl.textContent = '⚖️ 犯規罰球模式 (FAI F9A.9.1)';
                         modeEl.className = 'text-[10px] font-black text-sky-300 tracking-wider mt-0.5';
                     }
                 }
@@ -10112,43 +10154,38 @@ button { cursor: pointer; }
         }
         window.syncFoulHudCounters = syncFoulHudCounters;
 
-        function recordFAIFoul(team, foulCode, reasonText, options = {}) {
-            const curModeCheck = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
-            if (curModeCheck === 'MATCH' && matchState.foulMode === 'NO_FOUL') {
-                return false;
-            }
+        function getGoalPlaneCrossRadial(prevPos, pos, planeX, goalY) {
+            const dx = pos.x - prevPos.x;
+            if (Math.abs(dx) < 1e-5) return Math.hypot(pos.y - goalY, pos.z);
+            const t = THREE.MathUtils.clamp((planeX - prevPos.x) / dx, 0, 1);
+            const cy = prevPos.y + (pos.y - prevPos.y) * t;
+            const cz = prevPos.z + (pos.z - prevPos.z) * t;
+            return Math.hypot(cy - goalY, cz);
+        }
+
+        function recordFAIFoul(team, foulCategory, foulCode, reasonText, options = {}) {
             const isRed = (team === 'RED');
+            const category = (foulCategory === 'DEFENSE') ? 'DEFENSE' : 'OFFENSE';
             const nowMs = performance.now();
-            const cdKey = `_lastFoulAt_${team}_${foulCode}`;
-            if (!options.skipCooldown && matchState[cdKey] && (nowMs - matchState[cdKey]) < 2600) {
+            const cdKey = `_lastFoulAt_${team}_${category}_${foulCode}`;
+            if (!options.skipCooldown && matchState[cdKey] && (nowMs - matchState[cdKey]) < 2200) {
                 return false;
             }
             matchState[cdKey] = nowMs;
 
+            const logTag = (category === 'OFFENSE' ? '[進攻]' : '[防守]') + foulCode;
             if (isRed) {
                 matchState.redFouls = (matchState.redFouls || 0) + 1;
+                if (category === 'OFFENSE') matchState.redOffenseFouls = (matchState.redOffenseFouls || 0) + 1;
+                else matchState.redDefenseFouls = (matchState.redDefenseFouls || 0) + 1;
                 if (!Array.isArray(matchState.redFoulLog)) matchState.redFoulLog = [];
-                matchState.redFoulLog.push(foulCode);
+                matchState.redFoulLog.push(logTag);
             } else {
                 matchState.blueFouls = (matchState.blueFouls || 0) + 1;
+                if (category === 'OFFENSE') matchState.blueOffenseFouls = (matchState.blueOffenseFouls || 0) + 1;
+                else matchState.blueDefenseFouls = (matchState.blueDefenseFouls || 0) + 1;
                 if (!Array.isArray(matchState.blueFoulLog)) matchState.blueFoulLog = [];
-                matchState.blueFoulLog.push(foulCode);
-            }
-
-            const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
-            let deducted = false;
-            if (curMode === 'MATCH' && matchState.foulMode === 'DEDUCT_POINT' && !options.alreadyDeducted) {
-                if (isRed) {
-                    matchState.redScore = Math.max(0, (matchState.redScore || 0) - 1);
-                    const sr = document.getElementById('score-red');
-                    if (sr) sr.textContent = matchState.redScore;
-                } else {
-                    matchState.blueScore = Math.max(0, (matchState.blueScore || 0) - 1);
-                    const sb = document.getElementById('score-blue');
-                    if (sb) sb.textContent = matchState.blueScore;
-                }
-                syncGoalScoreboardDisplays();
-                deducted = true;
+                matchState.blueFoulLog.push(logTag);
             }
 
             syncFoulHudCounters();
@@ -10156,33 +10193,50 @@ button { cursor: pointer; }
             soundEngine.playBeep(210, 0.28);
             setTimeout(() => soundEngine.playBeep(165, 0.36), 140);
 
+            const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
             const teamLabel = isRed ? '紅隊' : '藍隊';
+            const catLabel = category === 'OFFENSE' ? '進攻犯規' : '防守犯規';
             const totalFouls = isRed ? matchState.redFouls : matchState.blueFouls;
             let bannerMsg = '';
             if (options.customBanner) {
                 bannerMsg = options.customBanner;
             } else if (curMode === 'MATCH' && matchState.foulMode === 'DEDUCT_POINT') {
-                bannerMsg = `🚩 ${teamLabel}犯規【${reasonText}】！依扣分制立即扣 1 分（累計犯規 ${totalFouls} 次）`;
+                bannerMsg = `🚩 ${teamLabel}【${catLabel}】${reasonText}（累計犯規 ${totalFouls} 次，賽後將扣 ${totalFouls} 分結算！）`;
             } else if (curMode === 'MATCH') {
-                bannerMsg = `🚩 ${teamLabel}犯規【${reasonText}】！已紀錄犯規（累計 ${totalFouls} 次），單局結束對手獲 10 秒 1v1 罰球！`;
+                bannerMsg = `🚩 ${teamLabel}【${catLabel}】${reasonText}（累計犯規 ${totalFouls} 次，賽後對手將獲 10 秒 1v1 罰球！）`;
             } else {
-                bannerMsg = `🚩 ${teamLabel}犯規【${reasonText}】！`;
+                bannerMsg = `🚩 ${teamLabel}【${catLabel}】${reasonText}！`;
             }
             showRefereeBanner(bannerMsg);
+
+            if (curMode === 'MP_TIMED_SHOOTING') {
+                if (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected) {
+                    window.lanManager.send({
+                        type: 'timed_score_update',
+                        goals: matchState.redScore || 0,
+                        fouls: matchState.redFouls || 0
+                    });
+                }
+                return true;
+            }
 
             if ((options.forceBroadcast || !options.fromNetwork) && window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected) {
                 window.lanManager.sendMatchEvent({
                     kind: 'FAI_FOUL_EVENT',
                     team,
-                    foulCode,
+                    foulCategory: category,
+                    foulCode: logTag,
                     reasonText,
                     bannerMsg,
                     redScore: matchState.redScore,
                     blueScore: matchState.blueScore,
                     redFouls: matchState.redFouls,
                     blueFouls: matchState.blueFouls,
-                    foulMode: matchState.foulMode,
-                    deducted
+                    redOffenseFouls: matchState.redOffenseFouls,
+                    redDefenseFouls: matchState.redDefenseFouls,
+                    blueOffenseFouls: matchState.blueOffenseFouls,
+                    blueDefenseFouls: matchState.blueDefenseFouls,
+                    foulMode: matchState.foulMode
                 });
             }
             return true;
@@ -10318,26 +10372,69 @@ button { cursor: pointer; }
             }, 1600);
         }
 
+        function buildOfficialMatchSummary(reason = 'TIME_UP') {
+            const fMode = (matchState.foulMode === 'DEDUCT_POINT') ? 'DEDUCT_POINT' : 'PENALTY_SHOOTOUT';
+            const rOff = matchState.redOffenseFouls || 0;
+            const rDef = matchState.redDefenseFouls || 0;
+            const bOff = matchState.blueOffenseFouls || 0;
+            const bDef = matchState.blueDefenseFouls || 0;
+            const rTotalFouls = Math.max(matchState.redFouls || 0, rOff + rDef);
+            const bTotalFouls = Math.max(matchState.blueFouls || 0, bOff + bDef);
+            const penR = matchState.penaltyGoalsRed || 0;
+            const penB = matchState.penaltyGoalsBlue || 0;
+
+            let rRawGoals = matchState.redScore || 0;
+            let bRawGoals = matchState.blueScore || 0;
+            let rDeduct = 0;
+            let bDeduct = 0;
+            let rFinal = rRawGoals;
+            let bFinal = bRawGoals;
+
+            if (fMode === 'DEDUCT_POINT') {
+                // 犯規扣分模式：結束比賽後依總犯規次數扣分 (每犯規 1 次扣 1 分，最低 0 分) 再結算最終總成績
+                rDeduct = rTotalFouls;
+                bDeduct = bTotalFouls;
+                rFinal = Math.max(0, rRawGoals - rDeduct);
+                bFinal = Math.max(0, bRawGoals - bDeduct);
+            } else {
+                // 犯規罰球模式：matchState.redScore 已包含正規賽進球 + 罰球進球
+                rRawGoals = Math.max(0, (matchState.redScore || 0) - penR);
+                bRawGoals = Math.max(0, (matchState.blueScore || 0) - penB);
+                rFinal = matchState.redScore || 0;
+                bFinal = matchState.blueScore || 0;
+            }
+
+            return {
+                redScore: rFinal,
+                blueScore: bFinal,
+                redRawGoals: rRawGoals,
+                blueRawGoals: bRawGoals,
+                redDeduct: rDeduct,
+                blueDeduct: bDeduct,
+                redFouls: rTotalFouls,
+                blueFouls: bTotalFouls,
+                redOffenseFouls: rOff,
+                redDefenseFouls: rDef,
+                blueOffenseFouls: bOff,
+                blueDefenseFouls: bDef,
+                redFoulLog: Array.isArray(matchState.redFoulLog) ? [...matchState.redFoulLog] : [],
+                blueFoulLog: Array.isArray(matchState.blueFoulLog) ? [...matchState.blueFoulLog] : [],
+                foulMode: fMode,
+                subclass: currentSubclassKey,
+                mpMode: (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH',
+                penaltyGoalsRed: penR,
+                penaltyGoalsBlue: penB,
+                reason
+            };
+        }
+
         function finishOfficial3v3Match(reason = 'TIME_UP', overrideSummary = null) {
             stopCountdownOverlay();
             allDrones.forEach(d => { d.parkedForPenalty = false; });
             matchState.activePenalty = null;
             matchState.penaltyQueue = [];
             matchState.isPaused = false;
-            const summary = overrideSummary || {
-                redScore: matchState.redScore || 0,
-                blueScore: matchState.blueScore || 0,
-                redFouls: matchState.redFouls || 0,
-                blueFouls: matchState.blueFouls || 0,
-                redFoulLog: Array.isArray(matchState.redFoulLog) ? [...matchState.redFoulLog] : [],
-                blueFoulLog: Array.isArray(matchState.blueFoulLog) ? [...matchState.blueFoulLog] : [],
-                foulMode: matchState.foulMode || 'PENALTY_SHOOTOUT',
-                subclass: currentSubclassKey,
-                mpMode: (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH',
-                penaltyGoalsRed: matchState.penaltyGoalsRed || 0,
-                penaltyGoalsBlue: matchState.penaltyGoalsBlue || 0,
-                reason
-            };
+            const summary = overrideSummary || buildOfficialMatchSummary(reason);
             resetAllDronesToStart();
             if (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isHost() && !overrideSummary && reason !== 'MANUAL_END') {
                 window.lanManager.sendMatchEvent({ kind: 'MATCH_SUMMARY', summary });
@@ -10363,8 +10460,8 @@ button { cursor: pointer; }
                 const ap = matchState.activePenalty;
                 const shooter = allDrones.find(d => d.team === ap.shooterTeam && d.role === 'STRIKER' && !d.parkedForPenalty);
                 if (shooter) {
-                    const scoredRed = (ap.shooterTeam === 'RED' && shooter.prevPos.x < goalX && shooter.pos.x >= goalX && Math.hypot(shooter.pos.y - goalY, shooter.pos.z) < innerR * 0.88);
-                    const scoredBlue = (ap.shooterTeam === 'BLUE' && shooter.prevPos.x > -goalX && shooter.pos.x <= -goalX && Math.hypot(shooter.pos.y - goalY, shooter.pos.z) < innerR * 0.88);
+                    const scoredRed = (ap.shooterTeam === 'RED' && shooter.prevPos.x < goalX && shooter.pos.x >= goalX && getGoalPlaneCrossRadial(shooter.prevPos, shooter.pos, goalX, goalY) < innerR * 0.94);
+                    const scoredBlue = (ap.shooterTeam === 'BLUE' && shooter.prevPos.x > -goalX && shooter.pos.x <= -goalX && getGoalPlaneCrossRadial(shooter.prevPos, shooter.pos, -goalX, goalY) < innerR * 0.94);
                     if (scoredRed || scoredBlue) {
                         if (scoredRed) {
                             matchState.redScore++;
@@ -10400,7 +10497,7 @@ button { cursor: pointer; }
                     updateStatusBadges();
                     showRefereeBanner('✅ 紅隊已從球門外繞回己方半場中線 (Cleared)，恢復射門得分資格！');
                     drillManager.onClearComplete('RED');
-                    if (window.lanManager && window.lanManager.isLanMatch) {
+                    if (curMode !== 'MP_TIMED_SHOOTING' && window.lanManager && window.lanManager.isLanMatch) {
                         window.lanManager.sendMatchEvent({ kind: 'CLEAR_RED' });
                     }
                 }
@@ -10418,21 +10515,19 @@ button { cursor: pointer; }
                 }
             }
 
-            const halfRingDepth = currentSpec.goalThickness * 0.5 + 0.06;
+            const halfRingDepth = currentSpec.goalThickness * 0.5 + 0.08;
 
             allDrones.forEach(d => {
                 // =========================================================================
-                // 0.5 FAI F9A.8.4 / F9A.9.1 非前鋒隊員穿越或停留於己方球門環內防守犯規
-                //     (僅限 3v3 正式賽 ACTIVE_SET，且僅檢查防守員進入自己球門環內徑時判罰)
+                // 0.5 防守犯規 (FAI F9A.8.4 / F9A.9.1)：非前鋒隊員穿越或停留於己方球門環內防守
                 // =========================================================================
-                if (curMode === 'MATCH' && matchState.foulMode !== 'NO_FOUL' && matchState.phase === 'ACTIVE_SET' && matchState.hasTakenOff && d.role === 'DEFENDER') {
+                if (curMode === 'MATCH' && matchState.phase === 'ACTIVE_SET' && matchState.hasTakenOff && d.role === 'DEFENDER') {
                     const ownGoalX = (d.team === 'RED') ? -goalX : goalX;
                     const distFromOwnGoalPlane = Math.abs(d.pos.x - ownGoalX);
-                    if (distFromOwnGoalPlane < (halfRingDepth + d.radius * 0.4)) {
+                    if (distFromOwnGoalPlane < (halfRingDepth + d.radius * 0.55)) {
                         const radOwn = Math.hypot(d.pos.y - goalY, d.pos.z);
-                        if (radOwn < innerR * 0.88) {
+                        if (radOwn < innerR * 0.95) {
                             const isHumanOwned = (d === playerDrone) || (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isSeatOccupiedByHuman(d.id));
-                            // 將誤入己方門環的防守員輕推回球門前方
                             const pushSign = d.team === 'RED' ? 1 : -1;
                             d.pos.x = ownGoalX + pushSign * (halfRingDepth + d.radius + 0.08);
                             d.vel.x = pushSign * Math.max(0.8, Math.abs(d.vel.x));
@@ -10440,6 +10535,7 @@ button { cursor: pointer; }
                                 flashGoalRing(d.team === 'RED' ? redGoalRingMesh : blueGoalRingMesh);
                                 recordFAIFoul(
                                     d.team,
+                                    'DEFENSE',
                                     '防守進門環 (F9A.9.1)',
                                     '非前鋒隊員進入己方球門環內防守 (FAI F9A.8.4 / F9A.9.1)'
                                 );
@@ -10449,18 +10545,15 @@ button { cursor: pointer; }
                 }
 
                 // =========================================================================
-                // 1. 紅隊球機穿過藍隊球門 (+goalX) 之進球與「逆向從球門後方直接穿環回場犯規」判定
-                //    規則 (FAI F9A.8.4)：攻擊手穿過對方球門後，嚴禁從球門背面 (+goalX -> <goalX) 直接穿環飛回，否則判犯規！
-                //    必須從球門外框外側 (左/右/上/下) 繞回中線 (X < 0) 進行回場 Clear。
+                // 1. 紅隊球機穿過藍隊球門 (+goalX)：進球判定 + 進攻犯規（逆向穿環 / 未回場再攻 / 非前鋒越權穿門）
                 // =========================================================================
                 if (d.team === 'RED' && d.prevPos.x > goalX && d.pos.x <= goalX) {
-                    const radialDist = Math.hypot(d.pos.y - goalY, d.pos.z);
-                    if (radialDist < innerR * 0.90) {
+                    const radialDist = getGoalPlaneCrossRadial(d.prevPos, d.pos, goalX, goalY);
+                    if (radialDist < innerR * 0.96) {
                         const hadJustScored = (d.role === 'STRIKER' && matchState.redNeedsClear && d.hasUnreturnedGoal);
                         d.hasUnreturnedGoal = false;
                         matchState.redNeedsClear = true;
 
-                        // 若剛進球還未回中線就從球門後方直接穿環回來，沒收該次進球並計犯規！
                         if (hadJustScored && matchState.redScore > 0) {
                             matchState.redScore = Math.max(0, matchState.redScore - 1);
                             document.getElementById('score-red').textContent = matchState.redScore;
@@ -10476,21 +10569,22 @@ button { cursor: pointer; }
                         flashGoalRing(blueGoalRingMesh);
                         recordFAIFoul(
                             'RED',
+                            'OFFENSE',
                             '逆向穿環 (F9A.8.4)',
-                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)',
-                            { alreadyDeducted: hadJustScored }
+                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)'
                         );
                     }
                 }
 
                 if (d.team === 'RED' && d.prevPos.x < goalX && d.pos.x >= goalX) {
-                    const radialDist = Math.hypot(d.pos.y - goalY, d.pos.z);
-                    if (radialDist < innerR * 0.85) {
+                    const radialDist = getGoalPlaneCrossRadial(d.prevPos, d.pos, goalX, goalY);
+                    if (radialDist < innerR * 0.95) {
                         if (d.role !== 'STRIKER') {
-                            showRefereeBanner('ℹ️ 非 Striker 球員穿過球門不計分 (F9A.8.4)');
+                            flashGoalRing(blueGoalRingMesh);
+                            recordFAIFoul('RED', 'OFFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)');
                         } else if (matchState.redNeedsClear) {
                             flashGoalRing(blueGoalRingMesh);
-                            recordFAIFoul('RED', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
+                            recordFAIFoul('RED', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
                         } else {
                             matchState.redScore++;
                             matchState.redNeedsClear = true;
@@ -10504,22 +10598,30 @@ button { cursor: pointer; }
                             showRefereeBanner('⚽ GOAL! 紅隊 Striker 進球得分！請從【球門外側】繞回中線後方 (切勿從球門背面穿回)！');
                             drillManager.onGoalScored('RED');
                             if (window.lanManager && window.lanManager.isLanMatch) {
-                                window.lanManager.sendMatchEvent({
-                                    kind: 'GOAL_RED',
-                                    redScore: matchState.redScore,
-                                    blueScore: matchState.blueScore
-                                });
+                                if (curMode === 'MP_TIMED_SHOOTING') {
+                                    window.lanManager.send({
+                                        type: 'timed_score_update',
+                                        goals: matchState.redScore,
+                                        fouls: matchState.redFouls || 0
+                                    });
+                                } else {
+                                    window.lanManager.sendMatchEvent({
+                                        kind: 'GOAL_RED',
+                                        redScore: matchState.redScore,
+                                        blueScore: matchState.blueScore
+                                    });
+                                }
                             }
                         }
                     }
                 }
 
                 // =========================================================================
-                // 2. 藍隊球機穿過紅隊球門 (-goalX) 之進球與「逆向從球門後方直接穿環回場犯規」判定
+                // 2. 藍隊球機穿過紅隊球門 (-goalX)：進球判定 + 進攻犯規（逆向穿環 / 未回場再攻 / 非前鋒越權穿門）
                 // =========================================================================
                 if (d.team === 'BLUE' && d.prevPos.x < -goalX && d.pos.x >= -goalX) {
-                    const radialDist = Math.hypot(d.pos.y - goalY, d.pos.z);
-                    if (radialDist < innerR * 0.90) {
+                    const radialDist = getGoalPlaneCrossRadial(d.prevPos, d.pos, -goalX, goalY);
+                    if (radialDist < innerR * 0.96) {
                         const hadJustScored = (d.role === 'STRIKER' && matchState.blueNeedsClear && d.hasUnreturnedGoal);
                         d.hasUnreturnedGoal = false;
                         matchState.blueNeedsClear = true;
@@ -10537,21 +10639,22 @@ button { cursor: pointer; }
                         flashGoalRing(redGoalRingMesh);
                         recordFAIFoul(
                             'BLUE',
+                            'OFFENSE',
                             '逆向穿環 (F9A.8.4)',
-                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)',
-                            { alreadyDeducted: hadJustScored }
+                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)'
                         );
                     }
                 }
 
                 if (d.team === 'BLUE' && d.prevPos.x > -goalX && d.pos.x <= -goalX) {
-                    const radialDist = Math.hypot(d.pos.y - goalY, d.pos.z);
-                    if (radialDist < innerR * 0.85) {
+                    const radialDist = getGoalPlaneCrossRadial(d.prevPos, d.pos, -goalX, goalY);
+                    if (radialDist < innerR * 0.95) {
                         if (d.role !== 'STRIKER') {
-                            if (d === playerDrone) showRefereeBanner('ℹ️ 非 Striker 球員穿過球門不計分 (F9A.8.4)');
+                            flashGoalRing(redGoalRingMesh);
+                            recordFAIFoul('BLUE', 'OFFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)');
                         } else if (matchState.blueNeedsClear) {
                             flashGoalRing(redGoalRingMesh);
-                            recordFAIFoul('BLUE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
+                            recordFAIFoul('BLUE', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
                         } else {
                             matchState.blueScore++;
                             matchState.blueNeedsClear = true;
@@ -10869,6 +10972,7 @@ button { cursor: pointer; }
             open() {
                 if (isLobbyOpen) return;
                 if (window.MatchSummaryUI && window.MatchSummaryUI.isOpen) return;
+                if (window.TimedRankingUI && window.TimedRankingUI.isOpen) return;
                 if (window.StageResultUI && window.StageResultUI.isOpen) return;
                 this.isOpen = true;
                 matchState.isPaused = true;
@@ -10909,9 +11013,14 @@ button { cursor: pointer; }
                         : '單人模式已暫停計時與物理，按 ESC 鍵可隨時繼續比賽';
                 }
                 if (endBtn) {
-                    endBtn.textContent = (isLan || curMode === 'MATCH')
-                        ? '🏁 結 束 比 賽 (顯示比分與犯規結算)'
-                        : '🏁 結 束 挑 戰 (返回選單)';
+                    const totalFoulsNow = (matchState.redFouls || 0) + (matchState.blueFouls || 0);
+                    if (curMode === 'MATCH' && matchState.foulMode === 'PENALTY_SHOOTOUT' && matchState.phase === 'ACTIVE_SET' && totalFoulsNow > 0) {
+                        endBtn.textContent = `⚡ 結束正規賽 ➔ 進行犯規罰球 (共 ${totalFoulsNow} 球)`;
+                    } else if (isLan || curMode === 'MATCH') {
+                        endBtn.textContent = '🏁 結 束 比 賽 (顯示比分與犯規結算)';
+                    } else {
+                        endBtn.textContent = '🏁 結 束 挑 戰 (返回選單)';
+                    }
                 }
                 const stabBtn = document.getElementById('pause-btn-stab');
                 if (stabBtn) {
@@ -10948,6 +11057,15 @@ button { cursor: pointer; }
 
                 const isLan = !!(window.lanManager && window.lanManager.isLanMatch);
                 const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+                const totalFoulsNow = (matchState.redFouls || 0) + (matchState.blueFouls || 0);
+
+                // 若選擇「犯規罰球模式」且正規賽中已有犯規紀錄 -> 結束正規賽後立即進入 FAI F9A.9.1 賽後罰球！
+                if (curMode === 'MATCH' && matchState.foulMode === 'PENALTY_SHOOTOUT' && matchState.phase === 'ACTIVE_SET' && totalFoulsNow > 0) {
+                    showRefereeBanner(`⚡ 正規賽結束！依犯規罰球模式立即進行 ${totalFoulsNow} 次 10 秒 1v1 罰球！`, false);
+                    startPostMatchPenaltySequence(false);
+                    return;
+                }
+
                 if (isLan) {
                     window.lanManager.endMultiplayerMatchAndReturnToRoom(true);
                 } else if (curMode === 'MATCH') {
@@ -10997,18 +11115,34 @@ button { cursor: pointer; }
                 this.isOpen = true;
                 this.wasLanMatch = !!(window.lanManager && (window.lanManager.isLanMatch || window.lanManager.isConnected));
 
-                const s = summary || {};
-                const rScore = Number(s.redScore || 0);
-                const bScore = Number(s.blueScore || 0);
-                const rFouls = Number(s.redFouls || 0);
-                const bFouls = Number(s.blueFouls || 0);
-                const fMode = s.foulMode || matchState.foulMode || 'PENALTY_SHOOTOUT';
+                const s = summary || buildOfficialMatchSummary('SUMMARY');
+                const fMode = (s.foulMode === 'DEDUCT_POINT') ? 'DEDUCT_POINT' : 'PENALTY_SHOOTOUT';
+                const rOff = Number(s.redOffenseFouls || 0);
+                const rDef = Number(s.redDefenseFouls || 0);
+                const bOff = Number(s.blueOffenseFouls || 0);
+                const bDef = Number(s.blueDefenseFouls || 0);
+                const rFouls = Math.max(Number(s.redFouls || 0), rOff + rDef);
+                const bFouls = Math.max(Number(s.blueFouls || 0), bOff + bDef);
+                const penR = Number(s.penaltyGoalsRed || 0);
+                const penB = Number(s.penaltyGoalsBlue || 0);
+                const rRaw = (typeof s.redRawGoals === 'number') ? s.redRawGoals : Number(s.redScore || 0);
+                const bRaw = (typeof s.blueRawGoals === 'number') ? s.blueRawGoals : Number(s.blueScore || 0);
+                const rDeduct = (fMode === 'DEDUCT_POINT') ? (typeof s.redDeduct === 'number' ? s.redDeduct : rFouls) : 0;
+                const bDeduct = (fMode === 'DEDUCT_POINT') ? (typeof s.blueDeduct === 'number' ? s.blueDeduct : bFouls) : 0;
+                const rScore = (fMode === 'DEDUCT_POINT') ? Math.max(0, rRaw - rDeduct) : Number(s.redScore || 0);
+                const bScore = (fMode === 'DEDUCT_POINT') ? Math.max(0, bRaw - bDeduct) : Number(s.blueScore || 0);
                 const subKey = s.subclass || currentSubclassKey;
 
                 const winEl = document.getElementById('mp-sum-winner-title');
                 const subEl = document.getElementById('mp-sum-rule-subtitle');
                 const rScoreEl = document.getElementById('mp-sum-red-score');
                 const bScoreEl = document.getElementById('mp-sum-blue-score');
+                const rCalcEl = document.getElementById('mp-sum-red-calc');
+                const bCalcEl = document.getElementById('mp-sum-blue-calc');
+                const rOffEl = document.getElementById('mp-sum-red-off-fouls');
+                const rDefEl = document.getElementById('mp-sum-red-def-fouls');
+                const bOffEl = document.getElementById('mp-sum-blue-off-fouls');
+                const bDefEl = document.getElementById('mp-sum-blue-def-fouls');
                 const rFoulEl = document.getElementById('mp-sum-red-fouls');
                 const bFoulEl = document.getElementById('mp-sum-blue-fouls');
                 const rLogEl = document.getElementById('mp-sum-red-log');
@@ -11023,24 +11157,36 @@ button { cursor: pointer; }
                 }
                 if (subEl) {
                     const clsTxt = subKey === 'F9A-B' ? '20cm 小球機 (F9A-B)' : '40cm 大球機 (F9A-A)';
-                    const ruleTxt = fMode === 'NO_FOUL'
-                        ? '無罰球自由賽'
-                        : (fMode === 'DEDUCT_POINT' ? '犯規直接扣分制 (-1分/次)' : 'FAI F9A.9.1 罰球模式');
-                    subEl.textContent = `規格：${clsTxt} ｜ 犯規賽制：${ruleTxt}`;
+                    const ruleTxt = fMode === 'DEDUCT_POINT' ? '犯規扣分模式（賽後每犯規扣 1 分結算）' : '犯規罰球模式（FAI F9A.9.1 賽後 10 秒 1v1 罰球）';
+                    subEl.textContent = `規格：${clsTxt} ｜ 賽制：${ruleTxt}`;
                 }
                 if (rScoreEl) rScoreEl.textContent = String(rScore);
                 if (bScoreEl) bScoreEl.textContent = String(bScore);
+                if (rCalcEl) {
+                    rCalcEl.textContent = fMode === 'DEDUCT_POINT'
+                        ? `原始進球 ${rRaw} − 犯規扣分 ${rDeduct} ＝ ${rScore} 分`
+                        : `正規進球 ${rRaw} ＋ 罰球進球 ${penR} ＝ ${rScore} 分`;
+                }
+                if (bCalcEl) {
+                    bCalcEl.textContent = fMode === 'DEDUCT_POINT'
+                        ? `原始進球 ${bRaw} − 犯規扣分 ${bDeduct} ＝ ${bScore} 分`
+                        : `正規進球 ${bRaw} ＋ 罰球進球 ${penB} ＝ ${bScore} 分`;
+                }
+                if (rOffEl) rOffEl.textContent = `${rOff} 次`;
+                if (rDefEl) rDefEl.textContent = `${rDef} 次`;
+                if (bOffEl) bOffEl.textContent = `${bOff} 次`;
+                if (bDefEl) bDefEl.textContent = `${bDef} 次`;
                 if (rFoulEl) rFoulEl.textContent = `${rFouls} 次`;
                 if (bFoulEl) bFoulEl.textContent = `${bFouls} 次`;
                 if (rLogEl) rLogEl.textContent = this.formatFoulLogText(s.redFoulLog);
                 if (bLogEl) bLogEl.textContent = this.formatFoulLogText(s.blueFoulLog);
                 if (noteEl) {
-                    const penR = Number(s.penaltyGoalsRed || 0);
-                    const penB = Number(s.penaltyGoalsBlue || 0);
-                    if (fMode === 'PENALTY_SHOOTOUT' && (rFouls > 0 || bFouls > 0)) {
-                        noteEl.textContent = `⚡ 賽後 FAI F9A.9.1 罰球統計：紅隊罰進 ${penR} 球 ｜ 藍隊罰進 ${penB} 球（總計紅隊犯規 ${rFouls} 次、藍隊犯規 ${bFouls} 次）`;
+                    if (fMode === 'DEDUCT_POINT') {
+                        noteEl.textContent = `➖ 犯規扣分結算：紅隊扣 ${rDeduct} 分（進攻犯規 ${rOff} / 防守犯規 ${rDef}）｜ 藍隊扣 ${bDeduct} 分（進攻犯規 ${bOff} / 防守犯規 ${bDef}）`;
+                    } else if (rFouls > 0 || bFouls > 0) {
+                        noteEl.textContent = `⚡ FAI F9A.9.1 罰球結算：紅隊罰進 ${penR} 球（犯規 攻${rOff}/守${rDef}）｜ 藍隊罰進 ${penB} 球（犯規 攻${bOff}/守${bDef}）`;
                     } else {
-                        noteEl.textContent = `📊 比分 ${rScore} : ${bScore} ｜ 犯規統計：紅隊 ${rFouls} 次 vs 藍隊 ${bFouls} 次`;
+                        noteEl.textContent = `📊 最終總成績 ${rScore} : ${bScore} ｜ 雙方皆零犯規・最佳運動家精神！`;
                     }
                 }
                 if (retBtn) {
@@ -11088,12 +11234,157 @@ button { cursor: pointer; }
         };
 
         // ======================================================================
-        // ⚖️ 多人 3v3 FAI F9A 犯規處罰模式切換器 ('NO_FOUL' | 'DEDUCT_POINT' | 'PENALTY_SHOOTOUT')
+        // 🏆 多人 1 分鐘穿環競賽 — 全房最終分數排名控制器 (TimedRankingUI)
+        //    每位選手皆在獨立球場作戰，僅在比賽結束統計分數時呈現完整排名
+        // ======================================================================
+        window.TimedRankingUI = {
+            isOpen: false,
+            wasLanMatch: false,
+            _savedThisRound: false,
+
+            open(payload) {
+                if (window.PauseMenuUI && window.PauseMenuUI.isOpen) {
+                    window.PauseMenuUI.isOpen = false;
+                    const pm = document.getElementById('ingame-pause-modal');
+                    if (pm) pm.classList.add('hidden');
+                }
+                const alreadyOpen = this.isOpen;
+                this.isOpen = true;
+                this.wasLanMatch = !!(window.lanManager && (window.lanManager.isLanMatch || window.lanManager.isConnected));
+
+                const data = payload || {};
+                const rankings = Array.isArray(data.rankings) ? data.rankings : [];
+                const myId = window.lanManager ? window.lanManager.clientId : '';
+                const roomName = data.roomName || (window.lanManager && window.lanManager.activeRoomName) || '1 分鐘穿環競賽';
+                const subKey = data.subclass || currentSubclassKey;
+                const clsTxt = subKey === 'F9A-B' ? '20cm 小球機 (F9A-B)' : '40cm 大球機 (F9A-A)';
+
+                const subEl = document.getElementById('timed-rank-subtitle');
+                const listEl = document.getElementById('timed-rank-list');
+                const noteEl = document.getElementById('timed-rank-status-note');
+                const retBtn = document.getElementById('btn-timed-rank-return');
+
+                if (subEl) {
+                    subEl.textContent = `房間：${roomName} ｜ 規格：${clsTxt} ｜ 參賽人數：${rankings.length} 位`;
+                }
+
+                const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+                if (listEl) {
+                    if (rankings.length === 0) {
+                        listEl.innerHTML = '<div class="text-center py-6 text-slate-300 font-bold text-sm">正在彙整各獨立球場成績...</div>';
+                    } else {
+                        let html = '';
+                        rankings.forEach(row => {
+                            const isMe = (row.clientId && row.clientId === myId);
+                            const medal = row.rank === 1 ? '🥇' : (row.rank === 2 ? '🥈' : (row.rank === 3 ? '🥉' : `#${row.rank}`));
+                            const rowBg = isMe
+                                ? 'border-emerald-400 bg-emerald-950/55 shadow-[0_0_16px_rgba(16,185,129,0.3)]'
+                                : (row.rank === 1
+                                    ? 'border-amber-400/80 bg-amber-950/35'
+                                    : 'border-slate-700 bg-slate-900/85');
+                            const statusChip = row.finished
+                                ? ''
+                                : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 ml-1">結算中</span>';
+                            const meTag = isMe
+                                ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 ml-1.5">您</span>'
+                                : '';
+                            const foulTag = row.fouls > 0
+                                ? `<span class="text-[11px] font-bold text-amber-300 ml-2">🚩 犯規 ${row.fouls}</span>`
+                                : '';
+                            html += `
+                                <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl border-2 ${rowBg}">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="text-xl font-black mono w-9 text-center shrink-0">${medal}</span>
+                                        <div class="flex items-center min-w-0">
+                                            <span class="text-base font-black text-white truncate">${escapeHtml(row.name)}</span>
+                                            ${meTag}${statusChip}${foulTag}
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0 flex items-baseline gap-1 pl-3">
+                                        <span class="text-2xl font-black mono text-amber-300">${row.goals}</span>
+                                        <span class="text-xs font-bold text-slate-300">球</span>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        listEl.innerHTML = html;
+                    }
+                }
+
+                if (noteEl) {
+                    if (data.endedEarlyBy) {
+                        noteEl.textContent = `🏁 由【${data.endedEarlyBy}】提前結束計時，已彙整全體參賽選手最終進球排名！`;
+                    } else if (data.allFinished) {
+                        noteEl.textContent = '✅ 全體參賽選手 60 秒獨立球場成績已統計完畢！';
+                    } else {
+                        noteEl.textContent = '⏳ 您的 60 秒時間已到！正在即時彙整其餘選手最後成績...';
+                    }
+                }
+                if (retBtn) {
+                    retBtn.textContent = this.wasLanMatch ? '📋 返回多人連線房間' : '🏠 返回首頁選單';
+                }
+
+                if (!this._savedThisRound && window.LeaderboardManager) {
+                    this._savedThisRound = true;
+                    const myName = (window.lanManager && window.lanManager.playerName)
+                        || (window.PilotAccountManager ? window.PilotAccountManager.currentPilotId : '選手');
+                    const myGoals = matchState.redScore || 0;
+                    window.LeaderboardManager.addRecord('MP_TIMED_SHOOTING', {
+                        pilotName: myName,
+                        metricType: 'GOALS',
+                        goals: myGoals,
+                        timeSec: 60,
+                        stars: myGoals >= 10 ? 3 : (myGoals >= 6 ? 2 : 1)
+                    });
+                }
+
+                if (!alreadyOpen && soundEngine.playVictoryFanfare) {
+                    soundEngine.playVictoryFanfare();
+                }
+                const modal = document.getElementById('mp-timed-ranking-modal');
+                if (modal) modal.classList.remove('hidden');
+            },
+
+            close() {
+                this.isOpen = false;
+                this._savedThisRound = false;
+                const modal = document.getElementById('mp-timed-ranking-modal');
+                if (modal) modal.classList.add('hidden');
+                if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
+            },
+
+            rematch() {
+                this.close();
+                if (this.wasLanMatch && window.lanManager && window.lanManager.isConnected) {
+                    window.lanManager.send({
+                        type: 'start_match',
+                        mpMode: 'MP_TIMED_SHOOTING',
+                        subclass: currentSubclassKey,
+                        foulMode: matchState.foulMode,
+                        aiFill: window.lanManager.aiFill,
+                        difficulty: drillManager.currentDifficulty.key
+                    });
+                } else {
+                    startOfficialMatchCountdown(false);
+                }
+            },
+
+            returnToRoom() {
+                this.close();
+                if (this.wasLanMatch && window.lanManager) {
+                    window.lanManager._handleLocalReturnToMultiplayerRoom('🏁 1 分鐘穿環競賽結束，已返回多人連線房間！');
+                } else {
+                    toggleHomeLobby(true);
+                    if (window.ArcadeUI) window.ArcadeUI.openSubScreen('hub');
+                }
+            }
+        };
+
+        // ======================================================================
+        // ⚖️ 多人 3v3 FAI F9A 犯規處罰模式切換器 ('PENALTY_SHOOTOUT' | 'DEDUCT_POINT')
         // ======================================================================
         function setMultiplayerFoulMode(modeKey, suppressSync = false) {
-            const target = (modeKey === 'NO_FOUL' || modeKey === 'DEDUCT_POINT' || modeKey === 'PENALTY_SHOOTOUT')
-                ? modeKey
-                : 'NO_FOUL';
+            const target = (modeKey === 'DEDUCT_POINT') ? 'DEDUCT_POINT' : 'PENALTY_SHOOTOUT';
             matchState.foulMode = target;
             syncFoulHudCounters();
 
@@ -11111,7 +11402,7 @@ button { cursor: pointer; }
         // ======================================================================
         // 🏟️ 多人連線三段式大廳控制器 (MultiplayerLobbyUI)
         //    View 1 (#mp-view-lobby): 左側「創立房間 / 加入房間」｜ 右側「目前已建立的房間資訊」
-        //    View 2 (#mp-view-create): 自訂房名、20cm/40cm、比賽模式、無罰球/罰球/扣分、密碼
+        //    View 2 (#mp-view-create): 自訂房名、20cm/40cm、比賽模式、犯規罰球/犯規扣分、密碼
         //    View 3 (#mp-view-room): 房間內選位與請求交換位置
         // ======================================================================
         window.MultiplayerLobbyUI = {
@@ -11122,7 +11413,7 @@ button { cursor: pointer; }
             createConfig: {
                 subclass: 'F9A-B',
                 mpMode: 'MATCH',
-                foulMode: 'NO_FOUL',
+                foulMode: 'PENALTY_SHOOTOUT',
                 hasPassword: false
             },
 
@@ -11134,9 +11425,8 @@ button { cursor: pointer; }
 
             formatFoulShort(foulMode, mpMode) {
                 if (mpMode && mpMode !== 'MATCH') return '限時競速';
-                if (foulMode === 'PENALTY_SHOOTOUT') return '罰球模式';
-                if (foulMode === 'DEDUCT_POINT') return '犯規扣分';
-                return '無罰球';
+                if (foulMode === 'DEDUCT_POINT') return '犯規扣分模式';
+                return '犯規罰球模式';
             },
 
             _switchView(viewKey) {
@@ -11168,7 +11458,7 @@ button { cursor: pointer; }
                 }
                 this.setCreateSubclass(this.createConfig.subclass || 'F9A-B');
                 this.setCreateMode(this.createConfig.mpMode || 'MATCH');
-                this.setCreateFoulMode(this.createConfig.foulMode || 'NO_FOUL');
+                this.setCreateFoulMode(this.createConfig.foulMode || 'PENALTY_SHOOTOUT');
                 this.setCreateHasPassword(!!this.createConfig.hasPassword);
                 this._switchView('create');
             },
@@ -11200,13 +11490,11 @@ button { cursor: pointer; }
             },
 
             setCreateFoulMode(foulKey) {
-                this.createConfig.foulMode = (foulKey === 'PENALTY_SHOOTOUT' || foulKey === 'DEDUCT_POINT') ? foulKey : 'NO_FOUL';
-                const bNone = document.getElementById('btn-create-foul-none');
+                this.createConfig.foulMode = (foulKey === 'DEDUCT_POINT') ? 'DEDUCT_POINT' : 'PENALTY_SHOOTOUT';
                 const bPen = document.getElementById('btn-create-foul-penalty');
                 const bDed = document.getElementById('btn-create-foul-deduct');
-                if (bNone) bNone.className = 'mp-opt-btn' + (this.createConfig.foulMode === 'NO_FOUL' ? ' active-emerald' : '');
-                if (bPen) bPen.className = 'mp-opt-btn' + (this.createConfig.foulMode === 'PENALTY_SHOOTOUT' ? ' active-amber' : '');
-                if (bDed) bDed.className = 'mp-opt-btn' + (this.createConfig.foulMode === 'DEDUCT_POINT' ? ' active-rose' : '');
+                if (bPen) bPen.className = 'mp-opt-btn text-left' + (this.createConfig.foulMode === 'PENALTY_SHOOTOUT' ? ' active-amber' : '');
+                if (bDed) bDed.className = 'mp-opt-btn text-left' + (this.createConfig.foulMode === 'DEDUCT_POINT' ? ' active-rose' : '');
             },
 
             setCreateHasPassword(hasPw) {
@@ -11438,7 +11726,7 @@ button { cursor: pointer; }
                 const rName = (roomState && roomState.roomName) || (window.lanManager && window.lanManager.activeRoomName) || '對戰房間';
                 const subKey = (roomState && roomState.subclass) || currentSubclassKey;
                 const mpMode = (roomState && roomState.mpMode) || window.selectedMultiplayerMode || 'MATCH';
-                const fMode = (roomState && roomState.foulMode) || matchState.foulMode || 'NO_FOUL';
+                const fMode = (roomState && roomState.foulMode) || matchState.foulMode || 'PENALTY_SHOOTOUT';
                 if (titleEl) titleEl.textContent = rName;
                 if (lockEl) lockEl.classList.toggle('hidden', !(roomState && roomState.hasPassword));
                 if (hostBadge && window.lanManager) {
@@ -11587,7 +11875,10 @@ button { cursor: pointer; }
                     roundSubLbl.textContent = duelState.round === 1
                         ? '⚔️ 第一場 (1/2)：紅方進攻 vs 藍方防守'
                         : `🔄 第二場 (2/2)：藍方進攻 vs 紅方防守 (第1場紅攻 ${duelState.r1RedAttackerGoals} 球)`;
-                } else if (m === 'DRILL_TIMED_1MIN' || m === 'MP_TIMED_SHOOTING') {
+                } else if (m === 'MP_TIMED_SHOOTING') {
+                    roundSubLbl.classList.remove('hidden');
+                    roundSubLbl.textContent = '⏱️ 獨立球場・1 分鐘穿環競賽';
+                } else if (m === 'DRILL_TIMED_1MIN') {
                     roundSubLbl.classList.remove('hidden');
                     roundSubLbl.textContent = '⏱️ 1 分鐘穿環進球挑戰';
                 } else {
@@ -11595,10 +11886,18 @@ button { cursor: pointer; }
                 }
             }
 
+            const blueScoreGroup = document.getElementById('hud-blue-score-group');
+            if (blueScoreGroup) {
+                blueScoreGroup.classList.toggle('hidden', m === 'MP_TIMED_SHOOTING');
+            }
+
             if (redTeamLbl && blueTeamLbl) {
                 if (m === 'MP_1V1_DUEL') {
                     redTeamLbl.textContent = duelState.round === 1 ? '紅方(攻)' : '紅方(守)';
                     blueTeamLbl.textContent = duelState.round === 1 ? '藍方(守)' : '藍方(攻)';
+                } else if (m === 'MP_TIMED_SHOOTING') {
+                    redTeamLbl.textContent = '我的進球';
+                    blueTeamLbl.textContent = '';
                 } else if (m === 'DRILL_TIMED_1MIN') {
                     redTeamLbl.textContent = '穿環進球';
                     blueTeamLbl.textContent = '目標(10球)';
@@ -11837,7 +12136,7 @@ button { cursor: pointer; }
                             hasPassword: this.activeRoomHasPassword,
                             subclass: currentSubclassKey,
                             mpMode: window.selectedMultiplayerMode || 'MATCH',
-                            foulMode: matchState.foulMode || 'NO_FOUL'
+                            foulMode: matchState.foulMode || 'PENALTY_SHOOTOUT'
                         });
                     }
                     this.renderSeatMatrixUI();
@@ -11868,7 +12167,7 @@ button { cursor: pointer; }
                     roomName: cfg.roomName,
                     subclass: cfg.subclass || 'F9A-B',
                     mpMode: cfg.mpMode || 'MATCH',
-                    foulMode: cfg.foulMode || 'NO_FOUL',
+                    foulMode: cfg.foulMode || 'PENALTY_SHOOTOUT',
                     hasPassword: !!cfg.hasPassword,
                     password: cfg.password || '',
                     deviceId: this.deviceId,
@@ -12010,20 +12309,37 @@ button { cursor: pointer; }
             endMultiplayerMatchAndReturnToRoom(broadcastToAll = true) {
                 soundEngine.init();
                 soundEngine.playBeep(520, 0.14);
-                const summary = {
-                    redScore: matchState.redScore || 0,
-                    blueScore: matchState.blueScore || 0,
-                    redFouls: matchState.redFouls || 0,
-                    blueFouls: matchState.blueFouls || 0,
-                    redFoulLog: Array.isArray(matchState.redFoulLog) ? [...matchState.redFoulLog] : [],
-                    blueFoulLog: Array.isArray(matchState.blueFoulLog) ? [...matchState.blueFoulLog] : [],
-                    foulMode: matchState.foulMode || 'PENALTY_SHOOTOUT',
-                    subclass: currentSubclassKey,
-                    mpMode: (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH',
-                    penaltyGoalsRed: matchState.penaltyGoalsRed || 0,
-                    penaltyGoalsBlue: matchState.penaltyGoalsBlue || 0,
-                    reason: 'MANUAL_END'
-                };
+                const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+                if (curMode === 'MP_TIMED_SHOOTING') {
+                    stopCountdownOverlay();
+                    matchState.isPaused = false;
+                    matchState.phase = 'STANDBY_ON_START_AREA';
+                    matchState.hasTakenOff = false;
+                    const myGoals = matchState.redScore || 0;
+                    const myFouls = matchState.redFouls || 0;
+                    resetAllDronesToStart();
+                    if (broadcastToAll && this.isConnected) {
+                        this.send({ type: 'end_match', goals: myGoals, fouls: myFouls });
+                        // 先立即打開排名畫面，伺服器廣播 timed_rankings 後瞬間更新全員名次
+                        if (window.TimedRankingUI && !window.TimedRankingUI.isOpen) {
+                            window.TimedRankingUI.open({
+                                roomName: this.activeRoomName,
+                                subclass: currentSubclassKey,
+                                rankings: [{ clientId: this.clientId, name: this.playerName, rank: 1, goals: myGoals, fouls: myFouls, finished: true }],
+                                allFinished: false
+                            });
+                        }
+                    } else if (window.TimedRankingUI) {
+                        window.TimedRankingUI.open({
+                            roomName: this.activeRoomName || '1 分鐘穿環競賽',
+                            subclass: currentSubclassKey,
+                            rankings: [{ clientId: this.clientId, name: this.playerName, rank: 1, goals: myGoals, fouls: myFouls, finished: true }],
+                            allFinished: true
+                        });
+                    }
+                    return;
+                }
+                const summary = buildOfficialMatchSummary('MANUAL_END');
                 if (broadcastToAll && this.isConnected) {
                     this.send({ type: 'end_match', summary });
                 }
@@ -12915,7 +13231,7 @@ button { cursor: pointer; }
                             hasPassword: this.activeRoomHasPassword,
                             subclass: currentSubclassKey,
                             mpMode: window.selectedMultiplayerMode || 'MATCH',
-                            foulMode: matchState.foulMode || 'NO_FOUL'
+                            foulMode: matchState.foulMode || 'PENALTY_SHOOTOUT'
                         });
                     }
                     if (this.isLanMatch && this.hostClientId === this.clientId) {
@@ -12994,7 +13310,7 @@ button { cursor: pointer; }
                         window._suppressLanConfigSync = true;
                         try { setMultiplayerGameMode(msg.mpMode); } finally { window._suppressLanConfigSync = false; }
                     }
-                    if (msg.foulMode && (msg.foulMode === 'NO_FOUL' || msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT') && msg.foulMode !== matchState.foulMode) {
+                    if (msg.foulMode && (msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT') && msg.foulMode !== matchState.foulMode) {
                         window._suppressLanConfigSync = true;
                         try { setMultiplayerFoulMode(msg.foulMode, true); } finally { window._suppressLanConfigSync = false; }
                     }
@@ -13019,19 +13335,21 @@ button { cursor: pointer; }
                     return;
                 }
 
+                if (msg.type === 'timed_rankings') {
+                    stopCountdownOverlay();
+                    matchState.isPaused = false;
+                    matchState.phase = 'STANDBY_ON_START_AREA';
+                    matchState.hasTakenOff = false;
+                    resetAllDronesToStart();
+                    if (window.TimedRankingUI) {
+                        window.TimedRankingUI.open(msg);
+                    }
+                    return;
+                }
+
                 if (msg.type === 'match_ended') {
                     const who = msg.byName ? `【${msg.byName}】` : '選手';
-                    const sum = msg.summary || {
-                        redScore: matchState.redScore || 0,
-                        blueScore: matchState.blueScore || 0,
-                        redFouls: matchState.redFouls || 0,
-                        blueFouls: matchState.blueFouls || 0,
-                        redFoulLog: Array.isArray(matchState.redFoulLog) ? [...matchState.redFoulLog] : [],
-                        blueFoulLog: Array.isArray(matchState.blueFoulLog) ? [...matchState.blueFoulLog] : [],
-                        foulMode: matchState.foulMode || 'PENALTY_SHOOTOUT',
-                        subclass: currentSubclassKey,
-                        reason: 'MANUAL_END'
-                    };
+                    const sum = msg.summary || buildOfficialMatchSummary('MANUAL_END');
                     stopCountdownOverlay();
                     allDrones.forEach(d => { d.parkedForPenalty = false; });
                     matchState.activePenalty = null;
@@ -13055,7 +13373,7 @@ button { cursor: pointer; }
                         window._suppressLanConfigSync = true;
                         try { selectSubclassCard(msg.subclass); } finally { window._suppressLanConfigSync = false; }
                     }
-                    if (msg.foulMode && (msg.foulMode === 'NO_FOUL' || msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT')) {
+                    if (msg.foulMode && (msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT')) {
                         setMultiplayerFoulMode(msg.foulMode, true);
                     }
                     if (msg.difficulty && drillManager) {
@@ -13063,6 +13381,9 @@ button { cursor: pointer; }
                     }
                     if (window.MatchSummaryUI && window.MatchSummaryUI.isOpen) {
                         window.MatchSummaryUI.close();
+                    }
+                    if (window.TimedRankingUI && window.TimedRankingUI.isOpen) {
+                        window.TimedRankingUI.close();
                     }
                     this.startLocalLanMatchFromNetwork(msg.mpMode || window.selectedMultiplayerMode || 'MATCH');
                     return;
@@ -13125,6 +13446,22 @@ button { cursor: pointer; }
                         }
                         if (typeof st.blueFouls === 'number' && matchState.blueFouls !== st.blueFouls) {
                             matchState.blueFouls = st.blueFouls;
+                            syncFoulHudCounters();
+                        }
+                        if (typeof st.redOffenseFouls === 'number' && matchState.redOffenseFouls !== st.redOffenseFouls) {
+                            matchState.redOffenseFouls = st.redOffenseFouls;
+                            syncFoulHudCounters();
+                        }
+                        if (typeof st.redDefenseFouls === 'number' && matchState.redDefenseFouls !== st.redDefenseFouls) {
+                            matchState.redDefenseFouls = st.redDefenseFouls;
+                            syncFoulHudCounters();
+                        }
+                        if (typeof st.blueOffenseFouls === 'number' && matchState.blueOffenseFouls !== st.blueOffenseFouls) {
+                            matchState.blueOffenseFouls = st.blueOffenseFouls;
+                            syncFoulHudCounters();
+                        }
+                        if (typeof st.blueDefenseFouls === 'number' && matchState.blueDefenseFouls !== st.blueDefenseFouls) {
+                            matchState.blueDefenseFouls = st.blueDefenseFouls;
                             syncFoulHudCounters();
                         }
                     }
@@ -13206,6 +13543,10 @@ button { cursor: pointer; }
                         }
                         if (typeof ev.redFouls === 'number') matchState.redFouls = ev.redFouls;
                         if (typeof ev.blueFouls === 'number') matchState.blueFouls = ev.blueFouls;
+                        if (typeof ev.redOffenseFouls === 'number') matchState.redOffenseFouls = ev.redOffenseFouls;
+                        if (typeof ev.redDefenseFouls === 'number') matchState.redDefenseFouls = ev.redDefenseFouls;
+                        if (typeof ev.blueOffenseFouls === 'number') matchState.blueOffenseFouls = ev.blueOffenseFouls;
+                        if (typeof ev.blueDefenseFouls === 'number') matchState.blueDefenseFouls = ev.blueDefenseFouls;
                         if (ev.team === 'RED' && ev.foulCode) {
                             if (!Array.isArray(matchState.redFoulLog)) matchState.redFoulLog = [];
                             matchState.redFoulLog.push(ev.foulCode);
@@ -13222,6 +13563,10 @@ button { cursor: pointer; }
                         matchState.penaltyQueue = ev.queue.slice();
                         if (typeof ev.redFouls === 'number') matchState.redFouls = ev.redFouls;
                         if (typeof ev.blueFouls === 'number') matchState.blueFouls = ev.blueFouls;
+                        if (typeof ev.redOffenseFouls === 'number') matchState.redOffenseFouls = ev.redOffenseFouls;
+                        if (typeof ev.redDefenseFouls === 'number') matchState.redDefenseFouls = ev.redDefenseFouls;
+                        if (typeof ev.blueOffenseFouls === 'number') matchState.blueOffenseFouls = ev.blueOffenseFouls;
+                        if (typeof ev.blueDefenseFouls === 'number') matchState.blueDefenseFouls = ev.blueDefenseFouls;
                         syncFoulHudCounters();
                         startNextPostMatchPenaltyShot(true);
                     } else if (ev.kind === 'MATCH_SUMMARY' && ev.summary) {
@@ -13333,7 +13678,7 @@ button { cursor: pointer; }
 
                 if (mpMode === 'MP_TIMED_SHOOTING') {
                     // 多人 1 分鐘穿環競賽：全房間皆為攻擊手 (無防守員)，上限 40 位空位
-                    if (modeLbl) modeLbl.textContent = '🎯 房間席位配置：全攻擊手穿環競速 (無防守員・上限 40 位空位)';
+                    if (modeLbl) modeLbl.textContent = '🎯 獨立球場 1 分鐘穿環競賽 (每人獨立球場・上限 40 位・結束統計排名)';
                     const gridEl = document.getElementById('mp-40strikers-grid');
                     let occupiedCount = 0;
                     if (gridEl) {
@@ -13648,6 +13993,10 @@ button { cursor: pointer; }
                             blueScore: matchState.blueScore,
                             redFouls: matchState.redFouls,
                             blueFouls: matchState.blueFouls,
+                            redOffenseFouls: matchState.redOffenseFouls,
+                            redDefenseFouls: matchState.redDefenseFouls,
+                            blueOffenseFouls: matchState.blueOffenseFouls,
+                            blueDefenseFouls: matchState.blueDefenseFouls,
                             redNeedsClear: matchState.redNeedsClear,
                             blueNeedsClear: matchState.blueNeedsClear,
                             aiDrones
@@ -14311,6 +14660,9 @@ button { cursor: pointer; }
             if (window.MatchSummaryUI && window.MatchSummaryUI.isOpen) {
                 window.MatchSummaryUI.close();
             }
+            if (window.TimedRankingUI && window.TimedRankingUI.isOpen) {
+                window.TimedRankingUI.close();
+            }
             if (window.PauseMenuUI && window.PauseMenuUI.isOpen) {
                 window.PauseMenuUI.resume();
             }
@@ -14329,6 +14681,10 @@ button { cursor: pointer; }
                 matchState.blueScore = 0;
                 matchState.redFouls = 0;
                 matchState.blueFouls = 0;
+                matchState.redOffenseFouls = 0;
+                matchState.redDefenseFouls = 0;
+                matchState.blueOffenseFouls = 0;
+                matchState.blueDefenseFouls = 0;
                 matchState.redFoulLog = [];
                 matchState.blueFoulLog = [];
                 matchState.penaltyGoalsRed = 0;
@@ -14684,9 +15040,10 @@ button { cursor: pointer; }
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
             if (!isTimedGameMode(curMode)) return;
             const isLanNow = !!(window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected);
-            // 單人暫停時凍結比賽倒數計時；多人由房主統一計時
+            const isSoloTimed = (curMode === 'MP_TIMED_SHOOTING');
+            // 單人暫停時凍結比賽倒數計時；3v3/1v1 多人由房主計時，但獨立球場 1 分鐘穿環競賽由各選手獨立倒數計時
             if (matchState.isPaused && !isLanNow) return;
-            if (isLanNow && !window.lanManager.isHost() && matchState.phase !== 'POST_MATCH_PENALTY') return;
+            if (isLanNow && !isSoloTimed && !window.lanManager.isHost() && matchState.phase !== 'POST_MATCH_PENALTY') return;
 
             const isTimedActive = (matchState.phase === 'ACTIVE_SET' || matchState.phase === 'PENALTY_SHOT' || matchState.phase === 'POST_MATCH_PENALTY' || matchState.phase === 'FREE_FLIGHT') && matchState.hasTakenOff;
             if (isTimedActive) {
@@ -14703,6 +15060,45 @@ button { cursor: pointer; }
                     if (examTimerEl) examTimerEl.textContent = `${mins}:${secs}`;
                 } else {
                     soundEngine.playBeep(660, 0.7);
+                    // (0) 多人 1 分鐘穿環競賽 (MP_TIMED_SHOOTING)：各自獨立球場時間到 -> 上傳成績給伺服器並呈現全房最終排名！
+                    if (curMode === 'MP_TIMED_SHOOTING') {
+                        const myGoals = matchState.redScore || 0;
+                        const myFouls = matchState.redFouls || 0;
+                        resetAllDronesToStart();
+                        showRefereeBanner('🏁 1 分鐘穿環時間到！正在統計全房參賽選手最終排名...', false);
+                        if (isLanNow && window.lanManager) {
+                            window.lanManager.send({
+                                type: 'timed_score_submit',
+                                goals: myGoals,
+                                fouls: myFouls
+                            });
+                            if (window.TimedRankingUI && !window.TimedRankingUI.isOpen) {
+                                window.TimedRankingUI.open({
+                                    roomName: window.lanManager.activeRoomName,
+                                    subclass: currentSubclassKey,
+                                    rankings: [{
+                                        clientId: window.lanManager.clientId,
+                                        name: window.lanManager.playerName,
+                                        rank: 1,
+                                        goals: myGoals,
+                                        fouls: myFouls,
+                                        finished: true
+                                    }],
+                                    allFinished: false
+                                });
+                            }
+                        } else if (window.TimedRankingUI) {
+                            const myName = (window.lanManager && window.lanManager.playerName)
+                                || (window.PilotAccountManager ? window.PilotAccountManager.currentPilotId : '選手');
+                            window.TimedRankingUI.open({
+                                roomName: '1 分鐘穿環競賽',
+                                subclass: currentSubclassKey,
+                                rankings: [{ clientId: 'LOCAL', name: myName, rank: 1, goals: myGoals, fouls: myFouls, finished: true }],
+                                allFinished: true
+                            });
+                        }
+                        return;
+                    }
                     // (1) 若正在進行 FAI F9A.9.1 賽後 10 秒罰球且時間到 -> 判未進並自動進入下一球
                     if (matchState.phase === 'POST_MATCH_PENALTY' && matchState.activePenalty) {
                         finishActivePenaltyShot(false, matchState.activePenalty.shooterTeam);
@@ -14750,7 +15146,7 @@ button { cursor: pointer; }
         window._suppressLanConfigSync = true;
         try {
             selectSubclassCard('F9A-B');
-            setMultiplayerFoulMode('NO_FOUL', true);
+            setMultiplayerFoulMode('PENALTY_SHOOTOUT', true);
             toggleTelemetryHud(false, false);
         } finally {
             window._suppressLanConfigSync = false;
