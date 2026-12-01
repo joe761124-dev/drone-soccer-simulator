@@ -8259,9 +8259,13 @@ button { cursor: pointer; }
             retryCurrentStage() {
                 this.close();
                 if (this.lastModeKey === 'MP_1V1_DUEL') {
+                    duelState.active = true;
                     duelState.round = 1;
                     duelState.r1RedAttackerGoals = 0;
                     duelState.r2BlueAttackerGoals = 0;
+                }
+                if (typeof drillManager !== 'undefined' && drillManager && typeof drillManager.resetRunState === 'function') {
+                    drillManager.resetRunState();
                 }
                 if (typeof startOfficialMatchCountdown === 'function') {
                     startOfficialMatchCountdown(false);
@@ -8676,6 +8680,7 @@ button { cursor: pointer; }
                 this.defenseInterceptionCount = 0;
                 this.goalCampingTimer = 0;
                 this.lastInterceptTime = 0;
+                this._completeModalTimer = null;
 
                 this.drillVisualGroup = new THREE.Group();
                 this.scene.add(this.drillVisualGroup);
@@ -8731,14 +8736,23 @@ button { cursor: pointer; }
                 showRefereeBanner(`🤖 AI 難度已切換為：【${diff.name}】— ${diff.desc}`);
             }
 
-            setDrillMode(modeKey, triggerCountdown = true) {
-                this.currentMode = modeKey || 'MATCH';
+            resetRunState() {
+                if (this._completeModalTimer) {
+                    clearTimeout(this._completeModalTimer);
+                    this._completeModalTimer = null;
+                }
                 this.isDrillCompleted = false;
                 this.drillProgress = 0;
                 this.hoverStableTimer = 0;
                 this.currentCheckpointIdx = 0;
                 this.defenseInterceptionCount = 0;
                 this.goalCampingTimer = 0;
+                this.lastInterceptTime = 0;
+            }
+
+            setDrillMode(modeKey, triggerCountdown = true) {
+                this.currentMode = modeKey || 'MATCH';
+                this.resetRunState();
                 this._clearDrillMeshes();
 
                 const selectEl = document.getElementById('select-training-mode');
@@ -9224,7 +9238,7 @@ button { cursor: pointer; }
             }
 
             onClearComplete(team) {
-                if (this.currentMode === 'DRILL_SHOOTING' && team === 'RED') {
+                if (this.currentMode === 'DRILL_SHOOTING' && team === 'RED' && !this.isDrillCompleted) {
                     this.drillProgress++;
                     const target = DRILL_CONFIGS.DRILL_SHOOTING.targetCount;
                     if (this.drillProgress >= target) {
@@ -9354,7 +9368,11 @@ button { cursor: pointer; }
             }
 
             _completeDrill(msg) {
+                if (this.isDrillCompleted) return;
                 this.isDrillCompleted = true;
+                // 過關瞬間立即停止倒數計時器與飛控活動，避免背景倒數到 0 誤觸發時間到音效或重置
+                matchState.phase = 'STANDBY_ON_START_AREA';
+                matchState.hasTakenOff = false;
                 this._clearDrillMeshes();
                 const clearRecord = markStageCleared(this.currentMode);
                 showRefereeBanner(msg, false);
@@ -9369,8 +9387,13 @@ button { cursor: pointer; }
                     soundEngine.playBeep(880, 0.18);
                     setTimeout(() => soundEngine.playBeep(1174.6, 0.35), 160);
                 }
+                if (this._completeModalTimer) {
+                    clearTimeout(this._completeModalTimer);
+                    this._completeModalTimer = null;
+                }
                 if (window.StageResultUI) {
-                    setTimeout(() => {
+                    this._completeModalTimer = setTimeout(() => {
+                        this._completeModalTimer = null;
                         if (this.isDrillCompleted) {
                             window.StageResultUI.openForCompletedStage(this.currentMode, msg, clearRecord);
                         }
@@ -14676,6 +14699,14 @@ button { cursor: pointer; }
                 window.lanManager.sendMatchEvent({ kind: 'RESTART_COUNTDOWN' });
             }
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+            // 關鍵修正：任何重新倒數 / 重新挑戰本關 / ESC 重新比賽時，徹底重置所有關卡完成旗標與進度，避免重玩後穿環/懸停/攔截/考照無法觸發過關！
+            if (typeof drillManager !== 'undefined' && drillManager && typeof drillManager.resetRunState === 'function') {
+                if (!isDuelRound2Transition) {
+                    drillManager.resetRunState();
+                } else {
+                    drillManager.isDrillCompleted = false;
+                }
+            }
             if (!isDuelRound2Transition) {
                 matchState.redScore = 0;
                 matchState.blueScore = 0;
