@@ -91,7 +91,9 @@ function getOrCreateRoom(roomId = 'ROOM-1', opts = {}) {
       difficulty: opts.difficulty || 'BASIC',
       hostClientId: null,
       matchActive: false,
+      currentMatchId: '',
       matchHumanSeats: new Set(), // 開賽時由真人佔用的席位快照（中途離線時保持停駐原地，不轉交 AI）
+      matchRoster: {}, // seatId -> { seatId, clientId, name, className, seatNo, teacherSheetUrl }
       createdAt: Date.now(),
       seats: new Map(), // 'RED_0' .. 'BLUE_2' or 'STRIKER_1'..'STRIKER_40' -> clientId
       clients: new Map(), // clientId -> clientObj
@@ -191,6 +193,8 @@ function serializeRoomState(room) {
     seatMap[seat] = c ? {
       clientId: c.id,
       name: c.name,
+      className: c.className || '',
+      seatNo: c.seatNo || '',
       hasGamepad: c.hasGamepad,
       ready: c.ready
     } : null;
@@ -200,10 +204,24 @@ function serializeRoomState(room) {
     players.push({
       id: c.id,
       name: c.name,
+      className: c.className || '',
+      seatNo: c.seatNo || '',
       seat: c.seat,
       hasGamepad: c.hasGamepad,
       isHost: c.id === room.hostClientId
     });
+  }
+  const publicRoster = {};
+  if (room.matchActive && room.matchRoster) {
+    for (const [sId, rec] of Object.entries(room.matchRoster)) {
+      publicRoster[sId] = {
+        seatId: sId,
+        clientId: rec.clientId,
+        name: rec.name,
+        className: rec.className || '',
+        seatNo: rec.seatNo || ''
+      };
+    }
   }
   return {
     type: 'room_state',
@@ -217,7 +235,9 @@ function serializeRoomState(room) {
     difficulty: room.difficulty,
     hostClientId: room.hostClientId,
     matchActive: room.matchActive,
+    matchId: room.matchActive ? (room.currentMatchId || '') : '',
     matchHumanSeats: room.matchActive && room.matchHumanSeats ? Array.from(room.matchHumanSeats) : [],
+    matchRoster: publicRoster,
     seats: seatMap,
     players
   };
@@ -384,6 +404,11 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'create_room') {
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
+    if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
+    if (typeof msg.teacherSheetUrl === 'string' && isValidGoogleAppsScriptUrl(msg.teacherSheetUrl)) {
+      client.teacherSheetUrl = msg.teacherSheetUrl.trim();
+    }
     if (typeof msg.hasGamepad === 'boolean') client.hasGamepad = msg.hasGamepad;
     if (client.roomId) removeClientFromRoom(client);
 
@@ -431,6 +456,11 @@ function handleWsMessage(client, msg) {
     const targetRoomId = String(msg.roomId || '').trim().slice(0, 40);
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
+    if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
+    if (typeof msg.teacherSheetUrl === 'string' && isValidGoogleAppsScriptUrl(msg.teacherSheetUrl)) {
+      client.teacherSheetUrl = msg.teacherSheetUrl.trim();
+    }
     if (typeof msg.hasGamepad === 'boolean') client.hasGamepad = msg.hasGamepad;
 
     let room = rooms.get(targetRoomId);
@@ -811,19 +841,33 @@ function handleWsMessage(client, msg) {
       }
     }
 
-    // 快照本場開賽時的所有真人席位：比賽途中若有人斷線或離開，其球機將停駐原地而不轉由 AI 接管
+    // 快照本場開賽時的所有真人席位與名冊：比賽途中若有人斷線或離開，球機停駐原地且賽後仍完整紀錄成績
+    const nowD = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    room.currentMatchId = `M${nowD.getFullYear()}${pad2(nowD.getMonth() + 1)}${pad2(nowD.getDate())}-${pad2(nowD.getHours())}${pad2(nowD.getMinutes())}${pad2(nowD.getSeconds())}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
     room.matchHumanSeats = new Set();
+    room.matchRoster = {};
     for (const [seat, cid] of room.seats.entries()) {
       const occ = room.clients.get(cid);
       if (occ && !occ.closed && seat !== 'SPECTATOR') {
         room.matchHumanSeats.add(seat);
+        room.matchRoster[seat] = {
+          seatId: seat,
+          clientId: occ.id,
+          name: occ.name || seat,
+          className: occ.className || '',
+          seatNo: occ.seatNo || '',
+          teacherSheetUrl: occ.teacherSheetUrl || ''
+        };
       }
     }
 
-    broadcastRoom(room, serializeRoomState(room));
+    const stateSnap = serializeRoomState(room);
+    broadcastRoom(room, stateSnap);
     broadcastRoomListToAll();
     broadcastRoom(room, {
       type: 'match_start',
+      matchId: room.currentMatchId,
       mpMode: room.mpMode,
       subclass: room.subclass,
       foulMode: normalizeFoulMode(room.foulMode),
@@ -831,7 +875,8 @@ function handleWsMessage(client, msg) {
       difficulty: room.difficulty,
       hostClientId: room.hostClientId,
       matchHumanSeats: Array.from(room.matchHumanSeats),
-      seats: serializeRoomState(room).seats
+      matchRoster: stateSnap.matchRoster,
+      seats: stateSnap.seats
     });
     return;
   }
@@ -1025,8 +1070,291 @@ const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.sv
 const STATIC_CACHE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB safety cap per cached file
 const staticFileCache = new Map(); // filePath -> { mtimeMs, size, etag, raw, gzip }
 
+/**************************************************************************
+ * 👩‍🏫 多老師 Google 試算表成績轉傳 + 電腦教室離線 Excel (CSV) 自動備份引擎
+ * - 嚴格白名單：僅允許轉傳至 https://script.google.com/macros/s/.../exec（防 SSRF）
+ * - 個人模式最佳成績：同一學生同一模式僅保留 1 筆最佳成績（自動覆寫破紀錄者）
+ * - 多人競賽紀錄：依場次編號 + 席位去重，記錄攻擊手得分/犯規與防守員成功防守/犯規
+ **************************************************************************/
+const IS_CLOUD_PRODUCTION = (process.env.NODE_ENV === 'production');
+const TEACHER_CONFIG_FILE = path.join(__dirname, 'teacher_config.json');
+const LOCAL_SCORES_DIR = path.resolve(__dirname, '..', '成績紀錄');
+const LOCAL_PERSONAL_CSV = path.join(LOCAL_SCORES_DIR, '個人模式最佳成績.csv');
+const LOCAL_MULTI_CSV = path.join(LOCAL_SCORES_DIR, '多人競賽紀錄.csv');
+
+function isValidGoogleAppsScriptUrl(urlStr) {
+  if (typeof urlStr !== 'string') return false;
+  const trimmed = urlStr.trim();
+  if (trimmed.includes('..')) return false;
+  // 同時支援個人 Gmail (/macros/s/...) 與學校 Google 教育帳號 (/a/macros/<學校網域>/s/...)
+  return /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]{10,}\/exec(\?.*)?$/i.test(trimmed);
+}
+
+function loadLanTeacherConfig() {
+  if (IS_CLOUD_PRODUCTION) return { label: '', sheetUrl: '' };
+  try {
+    if (fs.existsSync(TEACHER_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TEACHER_CONFIG_FILE, 'utf8'));
+      return {
+        label: String(parsed.label || '').trim().slice(0, 40),
+        sheetUrl: isValidGoogleAppsScriptUrl(parsed.sheetUrl) ? parsed.sheetUrl.trim() : ''
+      };
+    }
+  } catch (_) {}
+  return { label: '', sheetUrl: '' };
+}
+
+function saveLanTeacherConfig(cfg) {
+  if (IS_CLOUD_PRODUCTION) return false;
+  const clean = {
+    label: String(cfg.label || '').trim().slice(0, 40),
+    sheetUrl: isValidGoogleAppsScriptUrl(cfg.sheetUrl) ? cfg.sheetUrl.trim() : '',
+    updatedAt: new Date().toISOString()
+  };
+  fs.writeFileSync(TEACHER_CONFIG_FILE, JSON.stringify(clean, null, 2), 'utf8');
+  return true;
+}
+
+function csvEscapeCell(val) {
+  const s = String(val === undefined || val === null ? '' : val);
+  if (/[",\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+function parseCsvLine(line) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      out.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function formatNowTaipei() {
+  try {
+    return new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
+  } catch (_) {
+    return new Date().toISOString();
+  }
+}
+
+function upsertLocalPersonalBestCsv(data) {
+  if (IS_CLOUD_PRODUCTION) return;
+  try {
+    fs.mkdirSync(LOCAL_SCORES_DIR, { recursive: true });
+    const header = [
+      '最後更新時間', '班級', '座號', '姓名/代號', '模式/關卡',
+      '最佳星等', '最佳成績', '最佳耗時(秒)', '練習次數',
+      '飛控模式', '球機規格', '裝置', '系統鍵'
+    ];
+    let rows = [];
+    if (fs.existsSync(LOCAL_PERSONAL_CSV)) {
+      const raw = fs.readFileSync(LOCAL_PERSONAL_CSV, 'utf8').replace(/^\uFEFF/, '');
+      const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+      for (let i = 1; i < lines.length; i++) {
+        rows.push(parseCsvLine(lines[i]));
+      }
+    }
+
+    const className = String(data.className || '未填班級').trim();
+    const seatNo = String(data.seatNo || '').trim();
+    const studentName = String(data.studentName || '匿名選手').trim();
+    const modeKey = String(data.modeKey || data.modeTitle || 'UNKNOWN').trim();
+    const modeTitle = String(data.modeTitle || modeKey).trim();
+    const key = [className, seatNo, studentName, modeKey].join('|');
+
+    const newStars = Math.max(0, Math.min(3, Number(data.stars || 0)));
+    const starStr = '★'.repeat(newStars) || '0★';
+    const scoreVal = Number(data.scoreVal || 0);
+    const scoreDisplay = String(data.scoreDisplay || (data.metricType === 'GOALS' ? `${scoreVal} 球` : '完賽'));
+    const elapsedSec = Number(Number(data.elapsedSec || 0).toFixed(1));
+    const nowStr = formatNowTaipei();
+
+    const idx = rows.findIndex(r => r[12] === key);
+    if (idx === -1) {
+      rows.push([
+        nowStr, className, seatNo, studentName, modeTitle,
+        starStr, scoreDisplay, String(elapsedSec), '1',
+        String(data.stabMode || ''), String(data.subclass || ''), String(data.device || ''), key
+      ]);
+    } else {
+      const old = rows[idx];
+      const oldStars = (String(old[5] || '').match(/★/g) || []).length;
+      const oldScoreNum = parseFloat(String(old[6] || '0').replace(/[^\d.]/g, '')) || 0;
+      const oldSec = parseFloat(old[7]) || 9999;
+      const oldAttempts = parseInt(old[8], 10) || 1;
+      let isBetter = false;
+      if (newStars !== oldStars) {
+        isBetter = newStars > oldStars;
+      } else if (data.metricType === 'GOALS') {
+        isBetter = (scoreVal > oldScoreNum) || (scoreVal === oldScoreNum && elapsedSec < oldSec);
+      } else {
+        isBetter = elapsedSec < oldSec;
+      }
+      if (isBetter) {
+        rows[idx] = [
+          nowStr, className, seatNo, studentName, modeTitle,
+          starStr, scoreDisplay, String(elapsedSec), String(oldAttempts + 1),
+          String(data.stabMode || ''), String(data.subclass || ''), String(data.device || ''), key
+        ];
+      } else {
+        old[8] = String(oldAttempts + 1);
+      }
+    }
+
+    const csvOut = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscapeCell).join(',')).join('\r\n') + '\r\n';
+    fs.writeFileSync(LOCAL_PERSONAL_CSV, csvOut, 'utf8');
+  } catch (err) {
+    console.warn('[ScoreCSV] Personal CSV write warning:', err.message);
+  }
+}
+
+function appendLocalMultiplayerCsv(data) {
+  if (IS_CLOUD_PRODUCTION) return;
+  try {
+    fs.mkdirSync(LOCAL_SCORES_DIR, { recursive: true });
+    const header = [
+      '比賽時間', '場次編號', '房間名稱', '比賽模式', '球機規格',
+      '班級', '座號', '姓名/代號', '隊伍', '擔任角色',
+      '攻擊手得分', '攻擊手犯規次數', '防守員成功防守次數', '防守員犯規次數',
+      '紅隊總分', '藍隊總分', '勝負結果', '去重鍵'
+    ];
+    let rows = [];
+    const existingKeys = new Set();
+    if (fs.existsSync(LOCAL_MULTI_CSV)) {
+      const raw = fs.readFileSync(LOCAL_MULTI_CSV, 'utf8').replace(/^\uFEFF/, '');
+      const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+      for (let i = 1; i < lines.length; i++) {
+        const parsed = parseCsvLine(lines[i]);
+        rows.push(parsed);
+        if (parsed[17]) existingKeys.add(parsed[17]);
+      }
+    }
+
+    const matchId = String(data.matchId || ('M_' + Date.now())).trim();
+    const roomName = String(data.roomName || '多人房間').trim();
+    const mpModeLabel = String(data.mpModeLabel || data.mpMode || '3v3 正式賽').trim();
+    const subclass = String(data.subclass || '20cm').trim();
+    const redTotal = Number(data.redScore || 0);
+    const blueTotal = Number(data.blueScore || 0);
+    const nowStr = formatNowTaipei();
+    const players = Array.isArray(data.players) ? data.players : [];
+
+    let added = 0;
+    players.forEach(p => {
+      const dedupKey = `${matchId}|${String(p.seatId || p.studentName || '')}`;
+      if (existingKeys.has(dedupKey)) return;
+      existingKeys.add(dedupKey);
+      rows.push([
+        nowStr,
+        matchId,
+        roomName,
+        mpModeLabel,
+        subclass,
+        String(p.className || '未填班級'),
+        String(p.seatNo || ''),
+        String(p.studentName || '選手'),
+        String(p.teamLabel || ''),
+        String(p.roleLabel || ''),
+        p.isStriker ? String(Number(p.goals || 0)) : '-',
+        p.isStriker ? String(Number(p.offenseFouls || 0)) : '-',
+        p.isDefender ? String(Number(p.successfulDefenses || 0)) : '-',
+        p.isDefender ? String(Number(p.defenseFouls || 0)) : '-',
+        String(redTotal),
+        String(blueTotal),
+        String(p.resultLabel || ''),
+        dedupKey
+      ]);
+      added++;
+    });
+
+    if (added > 0 || !fs.existsSync(LOCAL_MULTI_CSV)) {
+      const csvOut = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscapeCell).join(',')).join('\r\n') + '\r\n';
+      fs.writeFileSync(LOCAL_MULTI_CSV, csvOut, 'utf8');
+    }
+  } catch (err) {
+    console.warn('[ScoreCSV] Multiplayer CSV write warning:', err.message);
+  }
+}
+
+async function forwardToGoogleAppsScript(targetUrl, payload) {
+  if (!isValidGoogleAppsScriptUrl(targetUrl)) {
+    return { ok: false, skipped: true, reason: 'INVALID_URL' };
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const resp = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=UTF-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    return { ok: resp.ok, status: resp.status };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function readJsonBody(req, maxBytes = 65536) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    let size = 0;
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('BODY_TOO_LARGE'));
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      raw += chunk.toString('utf8');
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (e) {
+        reject(new Error('INVALID_JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
 function serveStatic(req, res) {
   let reqUrl = req.url.split('?')[0];
+
+  if (reqUrl.startsWith('/api/') && req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    res.end();
+    return;
+  }
 
   if (reqUrl === '/api/lan-info') {
     const ips = getLocalIpAddresses();
@@ -1040,6 +1368,109 @@ function serveStatic(req, res) {
       port: activePort,
       urls: ips.map(ip => `http://${ip}:${activePort}/`)
     }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher-config' && req.method === 'GET') {
+    const cfg = loadLanTeacherConfig();
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Cache-Control': 'no-cache',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify({
+      isCloudProduction: IS_CLOUD_PRODUCTION,
+      hasLocalCsvBackup: !IS_CLOUD_PRODUCTION,
+      configured: !!cfg.sheetUrl,
+      label: cfg.label || ''
+    }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher-config' && req.method === 'POST') {
+    if (IS_CLOUD_PRODUCTION) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: '雲端模式請使用「產生學生專屬連結」功能，不覆寫全域設定。' }));
+      return;
+    }
+    readJsonBody(req).then(body => {
+      const sheetUrl = String(body.sheetUrl || '').trim();
+      const label = String(body.label || '').trim().slice(0, 40);
+      if (sheetUrl && !isValidGoogleAppsScriptUrl(sheetUrl)) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ ok: false, error: '網址格式不正確，需為 https://script.google.com/macros/s/.../exec' }));
+        return;
+      }
+      saveLanTeacherConfig({ label, sheetUrl });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: true, configured: !!sheetUrl, label }));
+    }).catch(err => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (reqUrl === '/api/report-score' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const kind = String(body.kind || '');
+      if (kind !== 'personal_best' && kind !== 'multiplayer_match' && kind !== 'ping_test') {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ ok: false, error: 'INVALID_KIND' }));
+        return;
+      }
+
+      // 1. 教室區網模式：同步寫入本機 Excel (CSV) 離線備份
+      if (!IS_CLOUD_PRODUCTION) {
+        if (kind === 'personal_best') upsertLocalPersonalBestCsv(body);
+        else if (kind === 'multiplayer_match') appendLocalMultiplayerCsv(body);
+      }
+
+      // 2. 收集所有合法的 Google Apps Script 收件網址（學生專屬連結 + 教室區網預設 + 房內同場不同老師網址）
+      const targetUrls = new Set();
+      if (body.targetSheetUrl && isValidGoogleAppsScriptUrl(body.targetSheetUrl)) {
+        targetUrls.add(body.targetSheetUrl.trim());
+      } else if (body.targetSheetUrl && !isValidGoogleAppsScriptUrl(body.targetSheetUrl)) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ ok: false, error: 'INVALID_SHEET_URL' }));
+        return;
+      }
+      const lanCfg = loadLanTeacherConfig();
+      if (lanCfg.sheetUrl) targetUrls.add(lanCfg.sheetUrl);
+
+      // 若為多人比賽，自動補齊該房間開賽名冊中所有不同老師的 Google Apps Script 網址
+      if (kind === 'multiplayer_match' && body.roomId && rooms.has(body.roomId)) {
+        const rm = rooms.get(body.roomId);
+        if (rm && rm.matchRoster) {
+          for (const rec of Object.values(rm.matchRoster)) {
+            if (rec && rec.teacherSheetUrl && isValidGoogleAppsScriptUrl(rec.teacherSheetUrl)) {
+              targetUrls.add(rec.teacherSheetUrl);
+            }
+          }
+        }
+      }
+
+      const cleanPayload = { ...body };
+      delete cleanPayload.targetSheetUrl;
+
+      const forwardResults = [];
+      for (const u of targetUrls) {
+        const r = await forwardToGoogleAppsScript(u, cleanPayload);
+        forwardResults.push(r);
+      }
+
+      const anySheetOk = forwardResults.some(r => r.ok);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({
+        ok: true,
+        localCsvSaved: !IS_CLOUD_PRODUCTION && kind !== 'ping_test',
+        forwardedCount: targetUrls.size,
+        sheetOk: anySheetOk
+      }));
+    }).catch(err => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
     return;
   }
 
@@ -1062,9 +1493,9 @@ function serveStatic(req, res) {
     let decodedUrl = reqUrl;
     try { decodedUrl = decodeURIComponent(reqUrl); } catch (_) {}
     const sanitizedPath = path.normalize(decodedUrl).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
-    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / .bat / .md 等伺服器檔
+    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_config.json / .csv / .bat / .md 等伺服器檔
     const lowerSan = sanitizedPath.replace(/\\/g, '/').toLowerCase();
-    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
+    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
     if (isBlockedFile || lowerSan.includes('..')) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=UTF-8' });
       res.end('403 Forbidden');
