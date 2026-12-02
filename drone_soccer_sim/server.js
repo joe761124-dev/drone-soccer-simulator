@@ -91,6 +91,7 @@ function getOrCreateRoom(roomId = 'ROOM-1', opts = {}) {
       difficulty: opts.difficulty || 'BASIC',
       hostClientId: null,
       matchActive: false,
+      matchHumanSeats: new Set(), // 開賽時由真人佔用的席位快照（中途離線時保持停駐原地，不轉交 AI）
       createdAt: Date.now(),
       seats: new Map(), // 'RED_0' .. 'BLUE_2' or 'STRIKER_1'..'STRIKER_40' -> clientId
       clients: new Map(), // clientId -> clientObj
@@ -216,6 +217,7 @@ function serializeRoomState(room) {
     difficulty: room.difficulty,
     hostClientId: room.hostClientId,
     matchActive: room.matchActive,
+    matchHumanSeats: room.matchActive && room.matchHumanSeats ? Array.from(room.matchHumanSeats) : [],
     seats: seatMap,
     players
   };
@@ -326,6 +328,7 @@ function removeClientFromRoom(client) {
   }
   if (room.clients.size === 0) {
     room.matchActive = false;
+    if (room.matchHumanSeats) room.matchHumanSeats.clear();
     rooms.delete(room.id);
   } else {
     broadcastRoom(room, serializeRoomState(room));
@@ -710,6 +713,7 @@ function handleWsMessage(client, msg) {
     });
     if (allFinished) {
       room.matchActive = false;
+      if (room.matchHumanSeats) room.matchHumanSeats.clear();
       broadcastRoomListToAll();
     }
     // 僅對已結束或全體完成時送出最終排名統計
@@ -735,6 +739,7 @@ function handleWsMessage(client, msg) {
 
   if (msg.type === 'end_match') {
     room.matchActive = false;
+    if (room.matchHumanSeats) room.matchHumanSeats.clear();
     if (room.mpMode === 'MP_TIMED_SHOOTING') {
       if (!room.timedScores) room.timedScores = new Map();
       if (typeof msg.goals === 'number') {
@@ -806,6 +811,15 @@ function handleWsMessage(client, msg) {
       }
     }
 
+    // 快照本場開賽時的所有真人席位：比賽途中若有人斷線或離開，其球機將停駐原地而不轉由 AI 接管
+    room.matchHumanSeats = new Set();
+    for (const [seat, cid] of room.seats.entries()) {
+      const occ = room.clients.get(cid);
+      if (occ && !occ.closed && seat !== 'SPECTATOR') {
+        room.matchHumanSeats.add(seat);
+      }
+    }
+
     broadcastRoom(room, serializeRoomState(room));
     broadcastRoomListToAll();
     broadcastRoom(room, {
@@ -816,6 +830,7 @@ function handleWsMessage(client, msg) {
       aiFill: room.aiFill,
       difficulty: room.difficulty,
       hostClientId: room.hostClientId,
+      matchHumanSeats: Array.from(room.matchHumanSeats),
       seats: serializeRoomState(room).seats
     });
     return;
