@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>FAI F9A 無人機足球專業模擬器 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     
@@ -1612,6 +1615,351 @@ button { cursor: pointer; }
             color: #ffffff !important;
             box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
         }
+
+        /* ======================================================================
+           📱 手機 / 平板觸屏操縱與極簡無遮擋 HUD 樣式 (Mobile & Tablet Touch UI)
+           ====================================================================== */
+        html, body {
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #canvas-container, #canvas-container canvas {
+            touch-action: none;
+        }
+        /* 預設於桌機完全隱藏觸控層，不增加任何視覺干擾 */
+        #touch-controls-layer,
+        #touch-top-actions,
+        #touch-portrait-tip {
+            display: none;
+        }
+        body.touch-controls-active:not(.menu-open) #touch-controls-layer {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 18;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body.touch-controls-active:not(.menu-open) #touch-top-actions {
+            display: flex;
+            position: fixed;
+            top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px));
+            right: max(10px, calc(env(safe-area-inset-right, 0px) + 8px));
+            z-index: 22;
+            align-items: center;
+            gap: 6px;
+        }
+        .touch-action-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            color: #f8fafc;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s ease, background 0.15s ease;
+            touch-action: manipulation;
+        }
+        .touch-action-circle:active {
+            transform: scale(0.9);
+            background: rgba(14, 165, 233, 0.72);
+            border-color: #ffffff;
+        }
+        /* 左右隱形觸控感應區：嚴格避開頂部 HUD 列與畫面中央 4% 間隙，100% 透明不擋視線 */
+        .touch-stick-zone {
+            position: fixed;
+            top: max(68px, calc(env(safe-area-inset-top, 0px) + 58px));
+            bottom: 0;
+            width: 48%;
+            pointer-events: auto;
+            touch-action: none;
+        }
+        #touch-zone-left { left: 0; }
+        #touch-zone-right { right: 0; }
+
+        /* 浮動半透明雙搖桿：待機時極低透明度縮在底角，按壓瞬間貼合大拇指位置 */
+        .touch-stick-base {
+            position: fixed;
+            width: var(--stick-size, 118px);
+            height: var(--stick-size, 118px);
+            margin-left: calc(var(--stick-size, 118px) * -0.5);
+            margin-top: calc(var(--stick-size, 118px) * -0.5);
+            border-radius: 9999px;
+            pointer-events: none;
+            opacity: 0.28;
+            transition: opacity 0.16s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            will-change: left, top, opacity;
+        }
+        .touch-stick-base.is-active {
+            opacity: 0.86;
+        }
+        .touch-stick-base.stick-left {
+            border: 1.5px solid rgba(56, 189, 248, 0.72);
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.14) 0%, rgba(15, 23, 42, 0.16) 68%, transparent 100%);
+            box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.14);
+        }
+        .touch-stick-base.stick-right {
+            border: 1.5px solid rgba(251, 113, 133, 0.72);
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.14) 0%, rgba(15, 23, 42, 0.16) 68%, transparent 100%);
+            box-shadow: inset 0 0 18px rgba(244, 63, 94, 0.14);
+        }
+        .touch-stick-cross-h {
+            position: absolute;
+            width: 68%;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.16);
+            pointer-events: none;
+        }
+        .touch-stick-cross-v {
+            position: absolute;
+            height: 68%;
+            width: 1px;
+            background: rgba(255, 255, 255, 0.16);
+            pointer-events: none;
+        }
+        .touch-stick-knob {
+            width: var(--knob-size, 46px);
+            height: var(--knob-size, 46px);
+            border-radius: 9999px;
+            pointer-events: none;
+            will-change: transform;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stick-left .touch-stick-knob {
+            background: radial-gradient(circle at 35% 35%, rgba(186, 230, 253, 0.92), rgba(14, 165, 233, 0.65));
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+        }
+        .stick-right .touch-stick-knob {
+            background: radial-gradient(circle at 35% 35%, rgba(254, 205, 211, 0.92), rgba(244, 63, 94, 0.65));
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+        }
+        .touch-stick-caption {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: rgba(226, 232, 240, 0.82);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+        }
+        .touch-stick-base.is-active .touch-stick-caption {
+            opacity: 0.25;
+        }
+
+        /* 觸屏模式下極簡化左上角按鈕：只保留 ⏸ 選單，釋放視野與避免誤觸 */
+        body.touch-controls-active #btn-corner-tele,
+        body.touch-controls-active #gamepad-indicator {
+            display: none !important;
+        }
+        body.touch-controls-active #ingame-corner-hint {
+            top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) !important;
+            left: max(10px, calc(env(safe-area-inset-left, 0px) + 8px)) !important;
+        }
+        body.touch-controls-active #btn-corner-pause {
+            padding: 6px 11px !important;
+            background: rgba(15, 23, 42, 0.62) !important;
+            border-color: rgba(148, 163, 184, 0.45) !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        body.touch-controls-active #btn-corner-pause .pause-key-hint {
+            display: none;
+        }
+
+        /* 直式握持非阻擋輕量提示膠囊 (可點✕關閉，不強迫鎖死畫面) */
+        body.touch-controls-active.is-phone-portrait:not(.menu-open):not(.portrait-tip-dismissed) #touch-portrait-tip {
+            display: flex;
+            position: fixed;
+            bottom: max(14px, env(safe-area-inset-bottom, 0px) + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 22;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        /* 平板尺寸調整搖桿大小 */
+        @media (min-width: 768px) and (min-height: 550px) {
+            :root {
+                --stick-size: 136px;
+                --knob-size: 54px;
+            }
+        }
+        /* 手機橫向/窄螢幕極簡頂部計分板 & 選單自適應 */
+        @media (max-width: 920px), (max-height: 520px) {
+            :root {
+                --stick-size: 110px;
+                --knob-size: 44px;
+            }
+            #hud-soccer-scoreboard {
+                padding: 4px 12px !important;
+                gap: 8px !important;
+            }
+            #hud-soccer-scoreboard .space-x-3 > :not([hidden]) ~ :not([hidden]) {
+                margin-left: 6px !important;
+            }
+            #hud-soccer-scoreboard #score-red,
+            #hud-soccer-scoreboard #score-blue,
+            #hud-soccer-scoreboard #match-timer {
+                font-size: 1.35rem !important;
+                line-height: 1.1 !important;
+                padding-left: 4px !important;
+                padding-right: 4px !important;
+            }
+            #hud-soccer-scoreboard #hud-red-team-label,
+            #hud-soccer-scoreboard #hud-blue-team-label {
+                font-size: 0.72rem !important;
+                letter-spacing: 0.04em !important;
+                white-space: nowrap;
+            }
+            #hud-soccer-scoreboard #foul-red-pill,
+            #hud-soccer-scoreboard #foul-blue-pill {
+                font-size: 8.5px !important;
+                white-space: nowrap;
+                opacity: 0.92;
+            }
+            #hud-soccer-scoreboard #hud-timer-box {
+                padding-left: 8px !important;
+                padding-right: 8px !important;
+            }
+            #hud-soccer-scoreboard #hud-foul-mode-badge {
+                display: none !important;
+            }
+            #hud-exam-progress-bar {
+                padding: 4px 10px !important;
+                gap: 6px !important;
+                flex-wrap: wrap;
+                max-width: 74vw;
+            }
+            #hud-exam-title {
+                font-size: 0.72rem !important;
+            }
+            #hud-exam-step-pill {
+                font-size: 10px !important;
+                padding: 2px 8px !important;
+            }
+            #hud-live-criteria-pill {
+                font-size: 10px !important;
+                padding: 2px 10px !important;
+                gap: 6px !important;
+                max-width: 82vw;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            #referee-banner {
+                margin-top: 4px !important;
+                padding: 3px 12px !important;
+                font-size: 11px !important;
+                max-width: 84vw;
+            }
+            #ingame-telemetry-hud {
+                transform: translateX(-50%) scale(0.76);
+                transform-origin: bottom center;
+                bottom: 4px !important;
+            }
+            /* 暫停選單與各式彈窗在手機橫向也能完整捲動不被切掉 */
+            #ingame-pause-modal > div,
+            #mp-match-summary-modal > div,
+            #mp-timed-ranking-modal > div,
+            #stage-result-modal > div,
+            #pilot-account-modal > div,
+            #leaderboard-modal > div {
+                max-height: 92vh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 16px !important;
+            }
+            /* 大廳在手機橫向 / 直向完整可捲動、頂部帳戶列不蓋主標題 */
+            #home-lobby-overlay {
+                justify-content: flex-start !important;
+                padding-top: 56px !important;
+                padding-bottom: 24px !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            #lobby-pilot-account-bar {
+                top: 6px !important;
+                right: 6px !important;
+                left: 6px !important;
+                width: auto !important;
+                padding: 4px 10px !important;
+                gap: 6px !important;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            #lobby-pilot-account-bar button {
+                font-size: 11px !important;
+                padding: 3px 8px !important;
+            }
+            .arcade-big-title {
+                font-size: clamp(1.5rem, 6vw, 2.3rem) !important;
+                margin-bottom: 10px !important;
+            }
+            .arcade-pill-btn {
+                padding: 10px 18px !important;
+                font-size: 1.05rem !important;
+                letter-spacing: 0.08em !important;
+            }
+            .arcade-pill-btn-back {
+                padding: 8px 16px !important;
+                font-size: 0.95rem !important;
+            }
+            #center-countdown-overlay > div {
+                padding: 18px 30px !important;
+            }
+        }
+        /* 窄螢幕 / 直式手機（寬度 <= 580px）：計分板自動退至第二排，與左上 ⏸ 及右上 🎥⛶ 0 重疊且字體清爽不擠壓 */
+        @media (max-width: 580px) {
+            body.touch-controls-active .ingame-hud-layer.left-1\/2 {
+                top: max(52px, calc(env(safe-area-inset-top, 0px) + 50px)) !important;
+                padding-left: 8px !important;
+                padding-right: 8px !important;
+            }
+            body.touch-controls-active .touch-stick-zone {
+                top: max(106px, calc(env(safe-area-inset-top, 0px) + 102px));
+            }
+            #hud-soccer-scoreboard .w-3\.5 {
+                width: 5px !important;
+                height: 22px !important;
+            }
+            #hud-soccer-scoreboard {
+                max-width: calc(100vw - 16px);
+                gap: 6px !important;
+                padding: 4px 10px !important;
+            }
+            #hud-soccer-scoreboard #score-red,
+            #hud-soccer-scoreboard #score-blue,
+            #hud-soccer-scoreboard #match-timer {
+                font-size: 1.2rem !important;
+            }
+        }
     </style>
 </head>
 <body class="text-slate-100 menu-open">
@@ -1951,7 +2299,7 @@ button { cursor: pointer; }
     <div id="ingame-corner-hint" class="ingame-hud-layer fixed top-3 left-3 z-20 flex flex-col items-start gap-1.5">
         <div class="flex items-center gap-1.5">
             <button type="button" id="btn-corner-pause" onclick="window.PauseMenuUI && window.PauseMenuUI.toggle()" class="glass-panel hover:bg-slate-800/95 text-white font-black text-xs px-3 py-1.5 rounded-full border border-slate-500/70 transition flex items-center gap-1 shadow-lg" title="按下 ESC 鍵或點擊開啟暫停與比賽選單">
-                <span>⏸</span> <span>ESC 選單</span>
+                <span>⏸</span> <span><span class="pause-key-hint">ESC </span>選單</span>
             </button>
             <button type="button" id="btn-corner-tele" onclick="window.toggleTelemetryHud && window.toggleTelemetryHud()" class="glass-panel hover:bg-slate-800/95 text-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-full border border-slate-600/70 transition flex items-center gap-1 shadow-lg" title="按下 T 鍵顯示或隱藏下方搖桿與油門儀表">
                 <span>🕹️</span> <span id="corner-tele-label">T 儀表：關</span>
@@ -1961,6 +2309,38 @@ button { cursor: pointer; }
         <span id="ingame-lan-seat-pill" class="hidden text-[11px] font-black mono px-2.5 py-1 rounded-full bg-indigo-600/90 text-white border border-indigo-400/70 shadow" style="background-color:rgba(79,70,229,0.9);">
             🌐 連線中
         </span>
+    </div>
+
+    <!-- 右上角（僅觸屏模式顯示）：極簡 2 顆透明圓形快鍵，完全避開雙手大拇指操作區 -->
+    <div id="touch-top-actions" class="ingame-hud-layer" aria-label="觸控快捷按鈕">
+        <button type="button" id="btn-touch-cam" class="touch-action-circle" onclick="window.cycleCameraMode && window.cycleCameraMode(true)" title="切換操作視角">🎥</button>
+        <button type="button" id="btn-touch-fullscreen" class="touch-action-circle" onclick="window.TouchController && window.TouchController.toggleFullscreen()" title="切換全螢幕">⛶</button>
+    </div>
+
+    <!-- 手機 / 平板浮動雙虛擬搖桿層 (待機時極低透明度縮在底角，按壓時自動貼合拇指落點，絕不擋視線) -->
+    <div id="touch-controls-layer" class="ingame-hud-layer" aria-label="觸屏雙搖桿控制區">
+        <div id="touch-zone-left" class="touch-stick-zone"></div>
+        <div id="touch-zone-right" class="touch-stick-zone"></div>
+
+        <div id="touch-stick-left-base" class="touch-stick-base stick-left">
+            <div class="touch-stick-cross-h"></div>
+            <div class="touch-stick-cross-v"></div>
+            <div id="touch-stick-left-knob" class="touch-stick-knob"></div>
+            <span id="touch-stick-left-caption" class="touch-stick-caption">升降 / 轉向</span>
+        </div>
+
+        <div id="touch-stick-right-base" class="touch-stick-base stick-right">
+            <div class="touch-stick-cross-h"></div>
+            <div class="touch-stick-cross-v"></div>
+            <div id="touch-stick-right-knob" class="touch-stick-knob"></div>
+            <span id="touch-stick-right-caption" class="touch-stick-caption">前後 / 左右</span>
+        </div>
+    </div>
+
+    <!-- 手機直立握持輕量非阻擋提示 (可一鍵關閉，不強制鎖畫面) -->
+    <div id="touch-portrait-tip" class="ingame-hud-layer">
+        <span>📱 橫向握持視野更寬廣</span>
+        <button type="button" onclick="window.TouchController && window.TouchController.dismissPortraitTip()" class="text-sky-300 font-black px-1">✕</button>
     </div>
 
     <!-- 隱藏相容容器：保留既有快捷按鈕 ID 以相容所有事件綁定，實際操作全面整合至 ESC 暫停選單 -->
@@ -2019,6 +2399,9 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" id="pause-btn-hub" onclick="window.PauseMenuUI && window.PauseMenuUI.backToMainHub()" class="py-2 px-3 rounded-xl font-black text-slate-200 border border-slate-600 transition" style="background:rgba(15,23,42,0.85);">
                     🏠 返回首頁大廳
+                </button>
+                <button type="button" id="pause-btn-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="col-span-2 py-2 px-3 rounded-xl font-black text-cyan-100 border border-cyan-400/50 transition" style="background:rgba(8,51,68,0.65);">
+                    📱 觸屏雙搖桿：自動偵測
                 </button>
             </div>
         </div>
@@ -2640,7 +3023,7 @@ button { cursor: pointer; }
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800 text-xs">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-sky-300 font-black">⚡ 0延遲專用伺服器 (選填)：</span>
-                        <input id="input-custom-ws-server" type="text" placeholder="如 10.241.221.196:8080" class="bg-slate-900 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3 py-0.5 text-xs font-bold text-emerald-300 mono w-52 focus:outline-none" title="輸入主機 IP:8080 即可直連零延遲伺服器！" />
+                        <input id="input-custom-ws-server" type="text" placeholder="如 192.168.1.100:8080" class="bg-slate-900 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3 py-0.5 text-xs font-bold text-emerald-300 mono w-52 focus:outline-none" title="輸入主機 IP:8080 即可直連零延遲伺服器！" />
                         <button type="button" id="btn-apply-custom-ws" onclick="window.lanManager && window.lanManager.applyCustomWsServer()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-0.5 rounded-full border border-emerald-400 transition shadow">
                             套用直連
                         </button>
@@ -3182,6 +3565,9 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" id="btn-toggle-audio" class="arcade-pill-btn">
                     🎵 背景配樂與音效：開啟
+                </button>
+                <button type="button" id="btn-toggle-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="arcade-pill-btn">
+                    📱 觸屏雙搖桿：自動偵測
                 </button>
             </div>
 
@@ -6663,21 +7049,41 @@ button { cursor: pointer; }
             }
 
             if (!usingGamepad) {
-                if (keyState['KeyW']) {
-                    thr = 0.78;
-                    throttlePushedUp = true;
-                } else if (keyState['KeyS']) {
-                    thr = 0.20;
+                const touchCtrl = (window.TouchController && window.TouchController.isEnabled())
+                    ? window.TouchController.getFlightAxes()
+                    : null;
+                if (touchCtrl && touchCtrl.anyActive) {
+                    const touchExpo = simParams.expo * 0.65;
+                    const hoverBase = simParams.altitudeHold ? 0.50 : (playerDrone && playerDrone.pos.y > currentSpec.ballDiameter * 0.6 ? 0.44 : 0.0);
+                    if (simParams.stickMode === 2) {
+                        thr = touchCtrl.leftActive ? ((touchCtrl.leftY + 1) * 0.5) : hoverBase;
+                        yaw = touchCtrl.leftActive ? applyDeadzoneAndExpo(touchCtrl.leftX, simParams.deadzone, touchExpo) : 0;
+                        pitch = touchCtrl.rightActive ? applyDeadzoneAndExpo(touchCtrl.rightY, simParams.deadzone, touchExpo) : 0;
+                        roll = touchCtrl.rightActive ? applyDeadzoneAndExpo(touchCtrl.rightX, simParams.deadzone, touchExpo) : 0;
+                    } else {
+                        thr = touchCtrl.rightActive ? ((touchCtrl.rightY + 1) * 0.5) : hoverBase;
+                        yaw = touchCtrl.leftActive ? applyDeadzoneAndExpo(touchCtrl.leftX, simParams.deadzone, touchExpo) : 0;
+                        pitch = touchCtrl.leftActive ? applyDeadzoneAndExpo(touchCtrl.leftY, simParams.deadzone, touchExpo) : 0;
+                        roll = touchCtrl.rightActive ? applyDeadzoneAndExpo(touchCtrl.rightX, simParams.deadzone, touchExpo) : 0;
+                    }
+                    if (thr > 0.56) throttlePushedUp = true;
                 } else {
-                    thr = simParams.altitudeHold ? 0.50 : (playerDrone && playerDrone.pos.y > currentSpec.ballDiameter * 0.6 ? 0.44 : 0.0);
-                }
+                    if (keyState['KeyW']) {
+                        thr = 0.78;
+                        throttlePushedUp = true;
+                    } else if (keyState['KeyS']) {
+                        thr = 0.20;
+                    } else {
+                        thr = simParams.altitudeHold ? 0.50 : (playerDrone && playerDrone.pos.y > currentSpec.ballDiameter * 0.6 ? 0.44 : 0.0);
+                    }
 
-                if (keyState['KeyA']) yaw = -0.65;
-                if (keyState['KeyD']) yaw = 0.65;
-                if (keyState['ArrowUp']) pitch = 0.75;
-                if (keyState['ArrowDown']) pitch = -0.75;
-                if (keyState['ArrowLeft']) roll = -0.75;
-                if (keyState['ArrowRight']) roll = 0.75;
+                    if (keyState['KeyA']) yaw = -0.65;
+                    if (keyState['KeyD']) yaw = 0.65;
+                    if (keyState['ArrowUp']) pitch = 0.75;
+                    if (keyState['ArrowDown']) pitch = -0.75;
+                    if (keyState['ArrowLeft']) roll = -0.75;
+                    if (keyState['ArrowRight']) roll = 0.75;
+                }
             }
 
             thr = Math.max(0, Math.min(1, thr));
@@ -10999,7 +11405,9 @@ button { cursor: pointer; }
                 if (window.StageResultUI && window.StageResultUI.isOpen) return;
                 this.isOpen = true;
                 matchState.isPaused = true;
+                if (window.TouchController) window.TouchController.releaseAll();
                 this.syncLabels();
+                if (window.TouchController) window.TouchController.syncModeLabels();
                 const modal = document.getElementById('ingame-pause-modal');
                 if (modal) modal.classList.remove('hidden');
                 soundEngine.playBeep(620, 0.07);
@@ -12432,7 +12840,7 @@ button { cursor: pointer; }
                 soundEngine.playBeep(840, 0.08);
                 const inp = document.getElementById('input-custom-ws-server');
                 let val = (inp && inp.value) ? inp.value.trim() : '';
-                // 允許使用者直接貼上完整網址 (如 http://10.241.221.196:8080/) 或純 IP:Port (如 10.241.221.196:8080)
+                // 允許使用者直接貼上完整網址 (如 http://192.168.1.100:8080/) 或純 IP:Port (如 192.168.1.100:8080)
                 val = val.replace(/\/+$/, '');
                 this.customWsEndpoint = val;
                 try {
@@ -12552,7 +12960,7 @@ button { cursor: pointer; }
                     try { prevWs.close(); } catch (_) {}
                 }
 
-                // 若玩家手動指定了專用 WebSocket 伺服器 (如 10.241.221.196:8080、http://10.241.221.196:8080 或 wss://my-f9a.onrender.com/ws)，優先直連該伺服器！
+                // 若玩家手動指定了專用 WebSocket 伺服器 (如 192.168.1.100:8080、http://192.168.1.100:8080 或 wss://my-f9a.onrender.com/ws)，優先直連該伺服器！
                 let wsUrl = '';
                 if (this.customWsEndpoint) {
                     let ep = this.customWsEndpoint.trim().replace(/\/+$/, '');
@@ -14434,6 +14842,7 @@ button { cursor: pointer; }
                     if (rFlight) rFlight.innerHTML = '✈️ <span class="text-emerald-300">油門升降 / 左右橫滾</span>';
                 }
 
+                if (window.TouchController) window.TouchController.syncStickLabels();
                 showRefereeBanner(modeNum === 2 ? '🎮 已切換為：美國手 (左油門)' : '🎮 已切換為：日本手 (右油門)');
             },
 
@@ -15164,11 +15573,359 @@ button { cursor: pointer; }
             }
         }, 1000);
 
+        /**************************************************************************
+         * 14.9 手機 / 平板觸屏浮動雙搖桿控制引擎 (TouchController)
+         *      - 支援多點觸控（左右大拇指獨立追蹤、浮動圓心自動貼合落點）
+         *      - 自動相容美國手 (Mode 2) / 日本手 (Mode 1) 與定高/半自穩飛控
+         *      - 畫面極簡無遮擋，桌機完全隱藏，手機/平板自動啟用並可於選單手動切換
+         **************************************************************************/
+        window.TouchController = (() => {
+            const STORAGE_KEY = 'fai_f9a_touch_mode';
+            let savedMode = 'auto';
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw === 'auto' || raw === 'on' || raw === 'off') savedMode = raw;
+            } catch (_) {}
+
+            const state = {
+                mode: savedMode, // 'auto' | 'on' | 'off'
+                touchDetected: false,
+                initialized: false,
+                maxRadius: 46,
+                baseSize: 112,
+                restLeft: { x: 84, y: 300 },
+                restRight: { x: 300, y: 300 },
+                left: { active: false, pointerId: null, originX: 0, originY: 0, x: 0, y: 0 },
+                right: { active: false, pointerId: null, originX: 0, originY: 0, x: 0, y: 0 }
+            };
+
+            let els = null;
+
+            function detectInitialTouchDevice() {
+                const hasTouch = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
+                const coarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+                const smallSide = Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 950;
+                return hasTouch && (coarsePtr || smallSide);
+            }
+
+            function isEnabled() {
+                return state.mode === 'on' || (state.mode === 'auto' && state.touchDetected);
+            }
+
+            function getStickEls(side) {
+                if (!els) return null;
+                return side === 'left'
+                    ? { base: els.leftBase, knob: els.leftKnob }
+                    : { base: els.rightBase, knob: els.rightKnob };
+            }
+
+            function placeStickAtRest(side) {
+                const se = getStickEls(side);
+                if (!se || !se.base || !se.knob) return;
+                const rest = side === 'left' ? state.restLeft : state.restRight;
+                se.base.style.left = `${rest.x}px`;
+                se.base.style.top = `${rest.y}px`;
+                se.base.classList.remove('is-active');
+                se.knob.style.transform = 'translate3d(0px, 0px, 0px)';
+            }
+
+            function releaseSide(side) {
+                const st = state[side];
+                if (!st) return;
+                st.active = false;
+                st.pointerId = null;
+                st.x = 0;
+                st.y = 0;
+                placeStickAtRest(side);
+            }
+
+            function releaseAll() {
+                releaseSide('left');
+                releaseSide('right');
+            }
+
+            function updateLayout() {
+                const vw = window.innerWidth || 1024;
+                const vh = window.innerHeight || 768;
+                const minSide = Math.min(vw, vh);
+                const isTablet = minSide >= 600;
+                state.baseSize = isTablet ? 136 : 110;
+                state.maxRadius = isTablet ? 56 : 45;
+
+                // 待機搖桿貼近左右下角（避開安全邊界），讓中央 3D 球場與球門 100% 暢通無遮擋
+                const padX = Math.min(Math.max(state.baseSize * 0.56 + 18, vw * 0.13), 156);
+                const padY = Math.min(Math.max(state.baseSize * 0.56 + 26, vh * 0.21), 152);
+                state.restLeft = { x: Math.round(padX), y: Math.round(vh - padY) };
+                state.restRight = { x: Math.round(vw - padX), y: Math.round(vh - padY) };
+
+                if (!state.left.active) placeStickAtRest('left');
+                if (!state.right.active) placeStickAtRest('right');
+
+                const isPhonePortrait = (vw < 640 && vh > vw);
+                document.body.classList.toggle('is-phone-portrait', isPhonePortrait);
+
+                // iOS Safari 等不支援 Fullscreen API 的瀏覽器自動隱藏全螢幕鈕，避免出現無效按鈕
+                if (els && els.btnFullscreen) {
+                    const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+                    els.btnFullscreen.style.display = canFs ? 'flex' : 'none';
+                }
+            }
+
+            function syncStickLabels() {
+                if (!els) return;
+                const isMode2 = (typeof simParams !== 'undefined' && simParams.stickMode === 2);
+                if (els.leftCaption) els.leftCaption.textContent = isMode2 ? '升降 / 轉向' : '前後 / 轉向';
+                if (els.rightCaption) els.rightCaption.textContent = isMode2 ? '前後 / 左右' : '升降 / 左右';
+            }
+
+            function syncModeLabels() {
+                const modeText = state.mode === 'auto'
+                    ? (state.touchDetected ? '自動偵測（已啟用）' : '自動偵測（桌機隱藏）')
+                    : (state.mode === 'on' ? '強制開啟' : '已關閉');
+                const btnSettings = document.getElementById('btn-toggle-touch-mode');
+                const btnPause = document.getElementById('pause-btn-touch-mode');
+                if (btnSettings) btnSettings.textContent = `📱 觸屏雙搖桿：${modeText}`;
+                if (btnPause) btnPause.textContent = `📱 觸屏雙搖桿：${modeText}`;
+            }
+
+            function applyActiveClass() {
+                const active = isEnabled();
+                document.body.classList.toggle('touch-controls-active', active);
+                if (!active) {
+                    releaseAll();
+                } else {
+                    updateLayout();
+                    syncStickLabels();
+                    const banner = document.getElementById('referee-banner');
+                    if (banner && banner.textContent && banner.textContent.includes('按 ESC 開啟暫停選單')) {
+                        const thrSide = (typeof simParams !== 'undefined' && simParams.stickMode === 1) ? '右' : '左';
+                        banner.textContent = `📍 球機已就位！推上${thrSide}搖桿起飛 ｜ 點左上 ⏸ 開啟選單`;
+                    }
+                }
+                syncModeLabels();
+            }
+
+            function handleZonePointerDown(side, e) {
+                if (!isEnabled()) return;
+                if (isLobbyOpen || matchState.isPaused) return;
+                if (e.pointerType === 'mouse' && state.mode !== 'on') return;
+                const st = state[side];
+                if (st.active) return;
+
+                e.preventDefault();
+                if (typeof soundEngine !== 'undefined' && soundEngine && soundEngine.init) {
+                    try { soundEngine.init(); } catch (_) {}
+                }
+
+                const vw = window.innerWidth || 1024;
+                const vh = window.innerHeight || 768;
+                const half = state.baseSize * 0.5;
+                const marginX = half + 8;
+                const topSafe = Math.max(76, half + 54);
+                const bottomSafe = vh - half - 14;
+
+                let ox = e.clientX;
+                let oy = e.clientY;
+                if (side === 'left') {
+                    ox = Math.max(marginX, Math.min(vw * 0.46, ox));
+                } else {
+                    ox = Math.max(vw * 0.54, Math.min(vw - marginX, ox));
+                }
+                oy = Math.max(topSafe, Math.min(bottomSafe, oy));
+
+                st.active = true;
+                st.pointerId = e.pointerId;
+                st.originX = ox;
+                st.originY = oy;
+                st.x = 0;
+                st.y = 0;
+
+                const se = getStickEls(side);
+                if (se && se.base && se.knob) {
+                    se.base.style.left = `${Math.round(ox)}px`;
+                    se.base.style.top = `${Math.round(oy)}px`;
+                    se.base.classList.add('is-active');
+                    se.knob.style.transform = 'translate3d(0px, 0px, 0px)';
+                }
+
+                try {
+                    if (e.currentTarget && e.currentTarget.setPointerCapture) {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                    }
+                } catch (_) {}
+            }
+
+            function handleGlobalPointerMove(e) {
+                let side = null;
+                if (state.left.active && state.left.pointerId === e.pointerId) side = 'left';
+                else if (state.right.active && state.right.pointerId === e.pointerId) side = 'right';
+                if (!side) return;
+
+                if (isLobbyOpen || matchState.isPaused || !isEnabled()) {
+                    releaseSide(side);
+                    return;
+                }
+
+                e.preventDefault();
+                const st = state[side];
+                let dx = e.clientX - st.originX;
+                let dy = e.clientY - st.originY;
+                const dist = Math.hypot(dx, dy);
+                const maxR = state.maxRadius;
+                if (dist > maxR && dist > 0.001) {
+                    const scale = maxR / dist;
+                    dx *= scale;
+                    dy *= scale;
+                }
+
+                st.x = Math.max(-1, Math.min(1, dx / maxR));
+                st.y = Math.max(-1, Math.min(1, -dy / maxR));
+
+                const se = getStickEls(side);
+                if (se && se.knob) {
+                    se.knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+                }
+            }
+
+            function handleGlobalPointerEnd(e) {
+                if (state.left.active && state.left.pointerId === e.pointerId) {
+                    releaseSide('left');
+                }
+                if (state.right.active && state.right.pointerId === e.pointerId) {
+                    releaseSide('right');
+                }
+            }
+
+            function toggleFullscreen() {
+                try {
+                    const doc = document;
+                    const el = doc.documentElement;
+                    const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+                    if (!fsEl) {
+                        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+                        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                    } else {
+                        if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+                        else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+                    }
+                } catch (_) {}
+            }
+
+            function cycleMode(showToast = false) {
+                const order = ['auto', 'on', 'off'];
+                const nextIdx = (order.indexOf(state.mode) + 1) % order.length;
+                state.mode = order[nextIdx];
+                try { localStorage.setItem(STORAGE_KEY, state.mode); } catch (_) {}
+                applyActiveClass();
+                if (typeof soundEngine !== 'undefined' && soundEngine && soundEngine.playBeep) {
+                    try { soundEngine.init(); soundEngine.playBeep(720, 0.06); } catch (_) {}
+                }
+                if (showToast && typeof showRefereeBanner === 'function' && !isLobbyOpen) {
+                    const label = state.mode === 'auto' ? '自動偵測' : (state.mode === 'on' ? '強制開啟' : '已關閉');
+                    showRefereeBanner(`📱 觸屏雙搖桿已切換為：${label}`);
+                }
+            }
+
+            function dismissPortraitTip() {
+                document.body.classList.add('portrait-tip-dismissed');
+            }
+
+            function getFlightAxes() {
+                if (isLobbyOpen || matchState.isPaused) {
+                    if (state.left.active || state.right.active) releaseAll();
+                    return { anyActive: false, leftActive: false, rightActive: false, leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
+                }
+                return {
+                    anyActive: state.left.active || state.right.active,
+                    leftActive: state.left.active,
+                    rightActive: state.right.active,
+                    leftX: state.left.x,
+                    leftY: state.left.y,
+                    rightX: state.right.x,
+                    rightY: state.right.y
+                };
+            }
+
+            function init() {
+                if (state.initialized) return;
+                state.initialized = true;
+                els = {
+                    zoneLeft: document.getElementById('touch-zone-left'),
+                    zoneRight: document.getElementById('touch-zone-right'),
+                    leftBase: document.getElementById('touch-stick-left-base'),
+                    leftKnob: document.getElementById('touch-stick-left-knob'),
+                    rightBase: document.getElementById('touch-stick-right-base'),
+                    rightKnob: document.getElementById('touch-stick-right-knob'),
+                    leftCaption: document.getElementById('touch-stick-left-caption'),
+                    rightCaption: document.getElementById('touch-stick-right-caption'),
+                    btnFullscreen: document.getElementById('btn-touch-fullscreen')
+                };
+
+                state.touchDetected = detectInitialTouchDevice();
+
+                if (els.zoneLeft) {
+                    els.zoneLeft.addEventListener('pointerdown', (e) => handleZonePointerDown('left', e), { passive: false });
+                }
+                if (els.zoneRight) {
+                    els.zoneRight.addEventListener('pointerdown', (e) => handleZonePointerDown('right', e), { passive: false });
+                }
+
+                window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+                window.addEventListener('pointerup', handleGlobalPointerEnd);
+                window.addEventListener('pointercancel', handleGlobalPointerEnd);
+                window.addEventListener('blur', releaseAll);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) releaseAll();
+                });
+
+                // 任何實際觸屏事件發生時自動喚醒觸控模式（對平板/二合一觸控筆電友善）
+                window.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType === 'touch' && !state.touchDetected) {
+                        state.touchDetected = true;
+                        applyActiveClass();
+                    }
+                }, { passive: true });
+
+                window.addEventListener('orientationchange', () => {
+                    releaseAll();
+                    setTimeout(updateLayout, 180);
+                });
+                document.addEventListener('fullscreenchange', () => {
+                    setTimeout(updateLayout, 120);
+                });
+
+                updateLayout();
+                syncStickLabels();
+                applyActiveClass();
+            }
+
+            return {
+                init,
+                isEnabled,
+                getFlightAxes,
+                releaseAll,
+                updateLayout,
+                syncStickLabels,
+                syncModeLabels,
+                cycleMode,
+                toggleFullscreen,
+                dismissPortraitTip,
+                setMode(m) {
+                    if (m === 'auto' || m === 'on' || m === 'off') {
+                        state.mode = m;
+                        try { localStorage.setItem(STORAGE_KEY, m); } catch (_) {}
+                        applyActiveClass();
+                    }
+                }
+            };
+        })();
+
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
             if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+            if (window.TouchController) window.TouchController.updateLayout();
         });
 
         /**************************************************************************
@@ -15179,6 +15936,7 @@ button { cursor: pointer; }
             selectSubclassCard('F9A-B');
             setMultiplayerFoulMode('PENALTY_SHOOTOUT', true);
             toggleTelemetryHud(false, false);
+            if (window.TouchController) window.TouchController.init();
         } finally {
             window._suppressLanConfigSync = false;
         }
