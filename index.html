@@ -2196,6 +2196,18 @@ button { cursor: pointer; }
                 </div>
             </div>
 
+            <!-- 學生班級 / 座號登記（供老師試算表與教室成績彙整辨識） -->
+            <div class="bg-slate-900/80 rounded-2xl p-3 border border-sky-500/40 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-black text-sky-300">🏫 學生班級 / 座號（成績自動回傳老師用）</span>
+                    <span id="student-teacher-sheet-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">📊 尚未連結老師試算表</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="input-student-class" type="text" maxlength="20" oninput="window.ScoreReporter && window.ScoreReporter.saveStudentClassInfo()" placeholder="班級（例如：601 或 大安601）" class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                    <input id="input-student-seatno" type="text" maxlength="10" oninput="window.ScoreReporter && window.ScoreReporter.saveStudentClassInfo()" placeholder="座號（例如：05）" class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+            </div>
+
             <!-- 跨電腦進度通行碼 (匯出 / 匯入) -->
             <div class="bg-slate-900/60 rounded-2xl p-2.5 border border-slate-700/80 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between">
@@ -2213,9 +2225,88 @@ button { cursor: pointer; }
                 <div id="acct-modal-toast" class="text-[11px] font-bold text-emerald-300 hidden"></div>
             </div>
 
-            <div class="flex justify-end">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openTeacherModal()" class="py-2 px-4 rounded-full font-black text-xs text-emerald-200 border border-emerald-400/60 transition" style="background:rgba(6,78,59,0.55);">
+                    👩‍🏫 老師成績收集設定
+                </button>
                 <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal()" class="arcade-pill-btn-back py-2 px-8 text-base">
                     完 成 並 返 回
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================
+         👩‍🏫 老師 Google 試算表成績收集設定 Modal (#teacher-sheet-modal)
+         支援多老師獨立試算表：產生學生專屬連結 (Render/雲端/GitHub) 或一鍵套用電腦教室區網！
+         ================================================================== -->
+    <div id="teacher-sheet-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
+        <div class="glass-panel w-full max-w-xl rounded-3xl p-5 border-2 border-emerald-400/80 shadow-[0_0_55px_rgba(16,185,129,0.3)] space-y-3 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">👩‍🏫</span>
+                    <div>
+                        <h3 class="text-lg font-black text-white leading-none">老師成績收集設定（多老師獨立試算表）</h3>
+                        <p class="text-[11px] text-emerald-300 font-bold mt-1">個人模式僅留最佳成績 ｜ 多人競賽紀錄攻擊手得分/犯規與防守員成功防守/犯規</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeTeacherModal()" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
+            </div>
+
+            <!-- 步驟 1：一鍵複製 Apps Script -->
+            <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-black text-amber-300">步驟 1：建立空白 Google 試算表 ➔ 擴充功能 ➔ Apps Script 貼上並部署</span>
+                    <button type="button" id="btn-copy-apps-script" onclick="window.ScoreReporter && window.ScoreReporter.copyAppsScript()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-1 rounded-full transition shadow">
+                        📋 一鍵複製 Apps Script 腳本
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    貼上儲存後點右上角「<b>部署 ➔ 新增部署作業 ➔ 網頁應用程式</b>」，執行身分選「<b>我</b>」、存取權選「<b>所有人</b>」，複製結尾為 <code class="text-emerald-300">/exec</code> 的網址貼到下方即可（腳本只寫不讀，學生看不到別人的成績）。
+                </p>
+            </div>
+
+            <!-- 步驟 2：填入老師標籤與 /exec 網址 -->
+            <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-700 space-y-2.5 text-xs">
+                <div class="font-black text-sky-300">步驟 2：貼上老師自己的 Google Apps Script 收件網址</div>
+                <div class="space-y-2">
+                    <input id="input-teacher-label" type="text" maxlength="40" placeholder="班級 / 老師顯示名稱（例如：王老師 601 班）" class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-4 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                    <div class="flex gap-2">
+                        <input id="input-teacher-sheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-4 py-1.5 text-xs mono text-emerald-200 focus:outline-none" />
+                        <button type="button" id="btn-teacher-test-conn" onclick="window.ScoreReporter && window.ScoreReporter.testConnection()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-1.5 rounded-full transition shrink-0">
+                            🧪 測試連線
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 步驟 3：產生學生專屬連結 或 套用電腦教室區網 -->
+            <div class="bg-slate-900/80 rounded-2xl p-3 border border-emerald-500/40 space-y-2.5 text-xs">
+                <div class="font-black text-emerald-300">步驟 3：分享給學生（雲端 Render 與電腦教室區網皆適用）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" id="btn-teacher-gen-link" onclick="window.ScoreReporter && window.ScoreReporter.generateAndCopyStudentLink()" class="py-2.5 px-4 rounded-full font-black text-xs text-slate-950 transition shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        🔗 產生並複製學生專屬連結
+                    </button>
+                    <button type="button" id="btn-teacher-apply-lan" onclick="window.ScoreReporter && window.ScoreReporter.applyToLanServer()" class="py-2.5 px-4 rounded-full font-black text-xs text-white border border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
+                        🏫 套用至本教室區網伺服器
+                    </button>
+                </div>
+                <div id="teacher-generated-link-wrap" class="hidden space-y-1">
+                    <div class="text-[11px] font-bold text-sky-300">✅ 學生專屬上課連結（點開一次即自動綁定您的試算表，不影響其他老師）：</div>
+                    <input id="output-teacher-student-link" type="text" readonly onclick="this.select()" class="w-full bg-slate-950 border border-emerald-500/60 rounded-xl px-3 py-1.5 text-[11px] mono text-emerald-200 focus:outline-none" />
+                </div>
+                <div id="teacher-lan-csv-hint" class="hidden text-[11px] font-bold text-amber-200 bg-slate-950/75 px-3 py-1.5 rounded-xl border border-amber-400/35">
+                    💾 電腦教室區網模式已自動啟用離線備份：即使斷網，全班成績也會自動存成 Excel（.csv）在「無人機足球模擬器/成績紀錄/」資料夾！
+                </div>
+                <div id="teacher-modal-status" class="hidden text-[11px] font-black"></div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.clearLocalTeacherBinding()" class="text-xs font-bold text-rose-300 hover:text-rose-200 underline">
+                    🗑️ 清除此裝置的老師連結綁定
+                </button>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeTeacherModal()" class="arcade-pill-btn-back py-2 px-6 text-sm">
+                    關 閉 視 窗
                 </button>
             </div>
         </div>
@@ -2526,6 +2617,15 @@ button { cursor: pointer; }
                         ✅ 零犯規・運動家精神
                     </div>
                 </div>
+            </div>
+
+            <!-- 本場各真人學生攻防數據明細（攻擊手得分/犯規、防守員成功防守/犯規） -->
+            <div id="mp-sum-player-stats-box" class="hidden w-full rounded-2xl p-3 border border-slate-700/90 space-y-1.5 text-xs" style="background:rgba(15,23,42,0.88);">
+                <div class="flex items-center justify-between">
+                    <span class="font-black text-emerald-300">📊 本場各選手攻防數據紀錄</span>
+                    <span id="mp-sum-report-status" class="text-[11px] font-bold text-slate-400"></span>
+                </div>
+                <div id="mp-sum-player-stats-list" class="space-y-1 max-h-36 overflow-y-auto"></div>
             </div>
 
             <div id="mp-sum-extra-note" class="w-full text-center text-xs font-bold text-amber-200 px-3 py-2 rounded-xl border border-slate-700" style="background:rgba(15,23,42,0.85);">
@@ -3568,6 +3668,9 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" id="btn-toggle-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="arcade-pill-btn">
                     📱 觸屏雙搖桿：自動偵測
+                </button>
+                <button type="button" id="btn-open-teacher-sheet-setup" onclick="window.ScoreReporter && window.ScoreReporter.openTeacherModal()" class="arcade-pill-btn">
+                    👩‍🏫 老師成績收集設定
                 </button>
             </div>
 
@@ -7274,7 +7377,7 @@ button { cursor: pointer; }
                         matchState.falseStartTriggeredInCountdown = true;
                         const falseStartCat = (playerDrone.role === 'STRIKER') ? 'OFFENSE' : 'DEFENSE';
                         if (typeof recordFAIFoul === 'function') {
-                            recordFAIFoul(playerDrone.team, falseStartCat, '搶跑 (F9A.8.2)', '倒數尚未鳴笛即提前推油門搶跑 (FAI F9A.8.2)', { forceBroadcast: true });
+                            recordFAIFoul(playerDrone.team, falseStartCat, '搶跑 (F9A.8.2)', '倒數尚未鳴笛即提前推油門搶跑 (FAI F9A.8.2)', { forceBroadcast: true, seatId: playerDrone.id });
                         }
                     }
                 }
@@ -8186,6 +8289,22 @@ button { cursor: pointer; }
 
                 refreshClearedStageBadges();
 
+                // 自動將本關「個人最佳成績」靜默回傳給老師試算表 / 教室 CSV（僅保留該模式最佳成績）
+                if (window.ScoreReporter) {
+                    const metaInfo = getCatalogMeta(recKey) || {};
+                    window.ScoreReporter.reportPersonalBest({
+                        modeKey: recKey,
+                        modeTitle: metaInfo.title || recKey,
+                        metricType: mType,
+                        stars: bestStars,
+                        scoreVal: mType === 'GOALS' ? bestGoals : bestTimeSec,
+                        scoreDisplay: mType === 'GOALS' ? `${bestGoals} 球` : `${Number(bestTimeSec).toFixed(1)} 秒`,
+                        elapsedSec: bestTimeSec,
+                        stabMode: typeof currentStabMode !== 'undefined' ? currentStabMode : 'FULL_STAB',
+                        subclass: typeof currentSubclassKey !== 'undefined' ? currentSubclassKey : 'F9A-B'
+                    });
+                }
+
                 return {
                     recKey,
                     metricType: mType,
@@ -8262,6 +8381,7 @@ button { cursor: pointer; }
                 }
                 refreshClearedStageBadges();
                 this.renderAccountModalList();
+                if (window.ScoreReporter) window.ScoreReporter.syncUI();
                 const modal = document.getElementById('pilot-account-modal');
                 if (modal) modal.classList.remove('hidden');
                 setTimeout(() => {
@@ -10535,6 +10655,30 @@ button { cursor: pointer; }
                                     drillManager.onDefenseIntercept(opp);
                                 }
                             }
+
+                            // 🛡️ 防守員成功防守偵測（防守員於己方防線／進攻路線成功阻擾撞擊到對方攻擊手進攻）
+                            if ((matchState.phase === 'ACTIVE_SET' || matchState.phase === 'POST_MATCH_PENALTY') && a.team !== b.team && closingSpd > 0.35) {
+                                let defenderDrone = null;
+                                let oppStriker = null;
+                                if (a.role === 'DEFENDER' && b.role === 'STRIKER') {
+                                    defenderDrone = a; oppStriker = b;
+                                } else if (b.role === 'DEFENDER' && a.role === 'STRIKER') {
+                                    defenderDrone = b; oppStriker = a;
+                                }
+                                if (defenderDrone && oppStriker && !defenderDrone.isDisconnectedFrozen) {
+                                    const attackingOwnGoal = (defenderDrone.team === 'RED')
+                                        ? (oppStriker.pos.x < 1.2 || oppStriker.vel.x < -0.25)
+                                        : (oppStriker.pos.x > -1.2 || oppStriker.vel.x > 0.25);
+                                    const nowDefMs = performance.now();
+                                    const isAuthHost = (!window.lanManager || !window.lanManager.isLanMatch || window.lanManager.isHost());
+                                    if (attackingOwnGoal && isAuthHost && (!defenderDrone._lastSuccessDefenseAt || (nowDefMs - defenderDrone._lastSuccessDefenseAt) >= 2000)) {
+                                        defenderDrone._lastSuccessDefenseAt = nowDefMs;
+                                        if (typeof recordSuccessfulDefense === 'function') {
+                                            recordSuccessfulDefense(defenderDrone.id, false);
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -10594,6 +10738,43 @@ button { cursor: pointer; }
             return Math.hypot(cy - goalY, cz);
         }
 
+        function ensureSeatMatchStats(seatId) {
+            if (!seatId) return null;
+            if (!matchState.playerMatchStats) matchState.playerMatchStats = {};
+            if (!matchState.playerMatchStats[seatId]) {
+                matchState.playerMatchStats[seatId] = {
+                    goals: 0,
+                    offenseFouls: 0,
+                    successfulDefenses: 0,
+                    defenseFouls: 0
+                };
+            }
+            return matchState.playerMatchStats[seatId];
+        }
+
+        function recordSeatGoalDelta(seatId, delta) {
+            const st = ensureSeatMatchStats(seatId);
+            if (!st) return;
+            st.goals = Math.max(0, (st.goals || 0) + delta);
+        }
+
+        function recordSuccessfulDefense(seatId, fromNetwork = false) {
+            const st = ensureSeatMatchStats(seatId);
+            if (!st) return;
+            st.successfulDefenses = (st.successfulDefenses || 0) + 1;
+            if (playerDrone && playerDrone.id === seatId) {
+                soundEngine.playBeep(880, 0.08);
+                showRefereeBanner(`🛡️ 防守成功！成功阻擋對方攻擊手進攻（本場累計 ${st.successfulDefenses} 次）`);
+            }
+            if (!fromNetwork && window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected) {
+                window.lanManager.sendMatchEvent({
+                    kind: 'DEFENSE_BLOCK',
+                    seatId,
+                    count: st.successfulDefenses
+                });
+            }
+        }
+
         function recordFAIFoul(team, foulCategory, foulCode, reasonText, options = {}) {
             const isRed = (team === 'RED');
             const category = (foulCategory === 'DEFENSE') ? 'DEFENSE' : 'OFFENSE';
@@ -10603,6 +10784,16 @@ button { cursor: pointer; }
                 return false;
             }
             matchState[cdKey] = nowMs;
+
+            // 歸屬至特定席位的攻擊手犯規次數 / 防守員犯規次數
+            const resolvedSeatId = options.seatId || (category === 'OFFENSE' ? (isRed ? 'RED_0' : 'BLUE_0') : null);
+            if (resolvedSeatId) {
+                const seatSt = ensureSeatMatchStats(resolvedSeatId);
+                if (seatSt) {
+                    if (category === 'OFFENSE') seatSt.offenseFouls = (seatSt.offenseFouls || 0) + 1;
+                    else seatSt.defenseFouls = (seatSt.defenseFouls || 0) + 1;
+                }
+            }
 
             const logTag = (category === 'OFFENSE' ? '[進攻]' : '[防守]') + foulCode;
             if (isRed) {
@@ -10655,6 +10846,7 @@ button { cursor: pointer; }
                 window.lanManager.sendMatchEvent({
                     kind: 'FAI_FOUL_EVENT',
                     team,
+                    seatId: resolvedSeatId || '',
                     foulCategory: category,
                     foulCode: logTag,
                     reasonText,
@@ -10835,7 +11027,50 @@ button { cursor: pointer; }
                 bFinal = matchState.blueScore || 0;
             }
 
+            const curMpMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+            const isLan = !!(window.lanManager && window.lanManager.isLanMatch);
+            const matchId = (isLan && window.lanManager.currentMatchId)
+                ? window.lanManager.currentMatchId
+                : `M_${Date.now()}`;
+            const playerStats = [];
+            if (isLan) {
+                const roster = (window.lanManager.matchRoster && Object.keys(window.lanManager.matchRoster).length > 0)
+                    ? window.lanManager.matchRoster
+                    : (window.lanManager.seats || {});
+                const seatKeys = Object.keys(roster).filter(k => k && k !== 'SPECTATOR' && roster[k]);
+                const myProfile = window.ScoreReporter ? window.ScoreReporter.getStudentProfile() : { className: '', seatNo: '', studentName: '' };
+                seatKeys.forEach(seatId => {
+                    const info = roster[seatId] || {};
+                    const isMe = (seatId === window.lanManager.mySeat);
+                    const isRedSeat = seatId.startsWith('RED_');
+                    const isStriker = (seatId === 'RED_0' || seatId === 'BLUE_0' || seatId.startsWith('STRIKER_'));
+                    const isDefender = !isStriker;
+                    const st = (matchState.playerMatchStats && matchState.playerMatchStats[seatId]) || { goals: 0, offenseFouls: 0, successfulDefenses: 0, defenseFouls: 0 };
+                    const teamWon = isRedSeat ? (rFinal > bFinal) : (bFinal > rFinal);
+                    const isDraw = (rFinal === bFinal);
+                    const resultLabel = isDraw ? '平手' : (teamWon ? '勝' : '負');
+                    playerStats.push({
+                        seatId,
+                        studentName: (isMe && myProfile.studentName) ? myProfile.studentName : (info.name || seatId),
+                        className: (isMe && myProfile.className) ? myProfile.className : (info.className || ''),
+                        seatNo: (isMe && myProfile.seatNo) ? myProfile.seatNo : (info.seatNo || ''),
+                        teamLabel: isRedSeat ? '紅隊' : '藍隊',
+                        roleLabel: isStriker ? '攻擊手' : '防守員',
+                        isStriker,
+                        isDefender,
+                        goals: isStriker ? Number(st.goals || 0) : 0,
+                        offenseFouls: isStriker ? Number(st.offenseFouls || 0) : 0,
+                        successfulDefenses: isDefender ? Number(st.successfulDefenses || 0) : 0,
+                        defenseFouls: isDefender ? Number(st.defenseFouls || 0) : 0,
+                        resultLabel
+                    });
+                });
+            }
+
             return {
+                matchId,
+                roomId: isLan ? (window.lanManager.activeRoomId || window.lanManager.roomId || '') : '',
+                roomName: isLan ? (window.lanManager.activeRoomName || window.lanManager.roomId || '多人房間') : '單機 3v3',
                 redScore: rFinal,
                 blueScore: bFinal,
                 redRawGoals: rRawGoals,
@@ -10852,9 +11087,10 @@ button { cursor: pointer; }
                 blueFoulLog: Array.isArray(matchState.blueFoulLog) ? [...matchState.blueFoulLog] : [],
                 foulMode: fMode,
                 subclass: currentSubclassKey,
-                mpMode: (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH',
+                mpMode: curMpMode,
                 penaltyGoalsRed: penR,
                 penaltyGoalsBlue: penB,
+                playerStats,
                 reason
             };
         }
@@ -10894,6 +11130,7 @@ button { cursor: pointer; }
                     const scoredRed = (ap.shooterTeam === 'RED' && shooter.prevPos.x < goalX && shooter.pos.x >= goalX && getGoalPlaneCrossRadial(shooter.prevPos, shooter.pos, goalX, goalY) < innerR * 0.94);
                     const scoredBlue = (ap.shooterTeam === 'BLUE' && shooter.prevPos.x > -goalX && shooter.pos.x <= -goalX && getGoalPlaneCrossRadial(shooter.prevPos, shooter.pos, -goalX, goalY) < innerR * 0.94);
                     if (scoredRed || scoredBlue) {
+                        recordSeatGoalDelta(shooter.id, 1);
                         if (scoredRed) {
                             matchState.redScore++;
                             document.getElementById('score-red').textContent = matchState.redScore;
@@ -10909,6 +11146,7 @@ button { cursor: pointer; }
                         if (window.lanManager && window.lanManager.isLanMatch) {
                             window.lanManager.sendMatchEvent({
                                 kind: scoredRed ? 'GOAL_RED' : 'GOAL_BLUE',
+                                seatId: shooter.id,
                                 redScore: matchState.redScore,
                                 blueScore: matchState.blueScore,
                                 isPenaltyGoal: true
@@ -10968,7 +11206,8 @@ button { cursor: pointer; }
                                     d.team,
                                     'DEFENSE',
                                     '防守進門環 (F9A.9.1)',
-                                    '非前鋒隊員進入己方球門環內防守 (FAI F9A.8.4 / F9A.9.1)'
+                                    '非前鋒隊員進入己方球門環內防守 (FAI F9A.8.4 / F9A.9.1)',
+                                    { seatId: d.id }
                                 );
                             }
                         }
@@ -10987,6 +11226,7 @@ button { cursor: pointer; }
 
                         if (hadJustScored && matchState.redScore > 0) {
                             matchState.redScore = Math.max(0, matchState.redScore - 1);
+                            recordSeatGoalDelta(d.id, -1);
                             document.getElementById('score-red').textContent = matchState.redScore;
                             syncGoalScoreboardDisplays();
                             if (drillManager.currentMode === 'DRILL_TIMED_1MIN') {
@@ -11000,9 +11240,10 @@ button { cursor: pointer; }
                         flashGoalRing(blueGoalRingMesh);
                         recordFAIFoul(
                             'RED',
-                            'OFFENSE',
+                            d.role === 'DEFENDER' ? 'DEFENSE' : 'OFFENSE',
                             '逆向穿環 (F9A.8.4)',
-                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)'
+                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)',
+                            { seatId: d.id }
                         );
                     }
                 }
@@ -11012,12 +11253,13 @@ button { cursor: pointer; }
                     if (radialDist < innerR * 0.95) {
                         if (d.role !== 'STRIKER') {
                             flashGoalRing(blueGoalRingMesh);
-                            recordFAIFoul('RED', 'OFFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)');
+                            recordFAIFoul('RED', 'DEFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)', { seatId: d.id });
                         } else if (matchState.redNeedsClear) {
                             flashGoalRing(blueGoalRingMesh);
-                            recordFAIFoul('RED', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
+                            recordFAIFoul('RED', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)', { seatId: d.id });
                         } else {
                             matchState.redScore++;
+                            recordSeatGoalDelta(d.id, 1);
                             matchState.redNeedsClear = true;
                             d.hasUnreturnedGoal = true;
                             document.getElementById('score-red').textContent = matchState.redScore;
@@ -11038,6 +11280,7 @@ button { cursor: pointer; }
                                 } else {
                                     window.lanManager.sendMatchEvent({
                                         kind: 'GOAL_RED',
+                                        seatId: d.id,
                                         redScore: matchState.redScore,
                                         blueScore: matchState.blueScore
                                     });
@@ -11059,6 +11302,7 @@ button { cursor: pointer; }
 
                         if (hadJustScored && matchState.blueScore > 0) {
                             matchState.blueScore = Math.max(0, matchState.blueScore - 1);
+                            recordSeatGoalDelta(d.id, -1);
                             document.getElementById('score-blue').textContent = matchState.blueScore;
                             syncGoalScoreboardDisplays();
                             if (drillManager.currentMode === 'MP_1V1_DUEL' && duelState.round === 2) {
@@ -11070,9 +11314,10 @@ button { cursor: pointer; }
                         flashGoalRing(redGoalRingMesh);
                         recordFAIFoul(
                             'BLUE',
-                            'OFFENSE',
+                            d.role === 'DEFENDER' ? 'DEFENSE' : 'OFFENSE',
                             '逆向穿環 (F9A.8.4)',
-                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)'
+                            hadJustScored ? '逆向穿環回場（原進球取消，F9A.8.4）' : '逆向從球門後方穿環回場 (F9A.8.4)',
+                            { seatId: d.id }
                         );
                     }
                 }
@@ -11082,12 +11327,13 @@ button { cursor: pointer; }
                     if (radialDist < innerR * 0.95) {
                         if (d.role !== 'STRIKER') {
                             flashGoalRing(redGoalRingMesh);
-                            recordFAIFoul('BLUE', 'OFFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)');
+                            recordFAIFoul('BLUE', 'DEFENSE', '非前鋒穿門 (F9A.8.4)', '非前鋒隊員穿越對方球門進攻 (F9A.8.4)', { seatId: d.id });
                         } else if (matchState.blueNeedsClear) {
                             flashGoalRing(redGoalRingMesh);
-                            recordFAIFoul('BLUE', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)');
+                            recordFAIFoul('BLUE', 'OFFENSE', '未回場再攻 (F9A.8.4)', '進球後未退回中線即再次射門，進球無效 (F9A.8.4)', { seatId: d.id });
                         } else {
                             matchState.blueScore++;
+                            recordSeatGoalDelta(d.id, 1);
                             matchState.blueNeedsClear = true;
                             d.hasUnreturnedGoal = true;
                             document.getElementById('score-blue').textContent = matchState.blueScore;
@@ -11100,6 +11346,7 @@ button { cursor: pointer; }
                             if (window.lanManager && window.lanManager.isLanMatch) {
                                 window.lanManager.sendMatchEvent({
                                     kind: 'GOAL_BLUE',
+                                    seatId: d.id,
                                     redScore: matchState.redScore,
                                     blueScore: matchState.blueScore
                                 });
@@ -11622,6 +11869,43 @@ button { cursor: pointer; }
                         noteEl.textContent = `📊 最終總成績 ${rScore} : ${bScore} ｜ 雙方皆零犯規・最佳運動家精神！`;
                     }
                 }
+                const statsBox = document.getElementById('mp-sum-player-stats-box');
+                const statsList = document.getElementById('mp-sum-player-stats-list');
+                const repStatusEl = document.getElementById('mp-sum-report-status');
+                const pStats = Array.isArray(s.playerStats) ? s.playerStats : [];
+                if (statsBox && statsList) {
+                    if (pStats.length > 0) {
+                        statsBox.classList.remove('hidden');
+                        statsList.innerHTML = pStats.map(p => {
+                            const teamCls = p.teamLabel === '紅隊' ? 'text-rose-300' : 'text-sky-300';
+                            const clsTag = [p.className, p.seatNo ? `${p.seatNo}號` : ''].filter(Boolean).join(' ');
+                            const nameTxt = clsTag ? `${clsTag} ${p.studentName}` : p.studentName;
+                            const metricHtml = p.isStriker
+                                ? `<span class="text-emerald-300">⚽ 得分 <b>${p.goals}</b></span> · <span class="text-amber-300">🚩 攻犯 <b>${p.offenseFouls}</b></span>`
+                                : `<span class="text-cyan-300">🛡️ 成功防守 <b>${p.successfulDefenses}</b></span> · <span class="text-rose-300">🚩 守犯 <b>${p.defenseFouls}</b></span>`;
+                            return `<div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-700/70">
+                                <div class="truncate"><span class="font-black ${teamCls}">[${p.teamLabel}${p.roleLabel}]</span> <span class="font-bold text-white">${nameTxt}</span></div>
+                                <div class="mono text-[11px] shrink-0">${metricHtml}</div>
+                            </div>`;
+                        }).join('');
+                    } else {
+                        statsBox.classList.add('hidden');
+                    }
+                }
+                if (this.wasLanMatch && pStats.length > 0 && window.ScoreReporter) {
+                    if (repStatusEl) repStatusEl.textContent = '☁️ 成績紀錄傳送中...';
+                    window.ScoreReporter.reportMultiplayerMatch(s).then(res => {
+                        if (!repStatusEl) return;
+                        if (res && (res.sheetOk || res.localCsvSaved)) {
+                            repStatusEl.textContent = res.sheetOk ? '✅ 已自動回傳老師試算表' : '✅ 已備份至教室成績表';
+                        } else {
+                            repStatusEl.textContent = '';
+                        }
+                    });
+                } else if (repStatusEl) {
+                    repStatusEl.textContent = '';
+                }
+
                 if (retBtn) {
                     retBtn.textContent = this.wasLanMatch ? '📋 返回多人連線房間' : '🏠 返回首頁選單';
                 }
@@ -11753,6 +12037,38 @@ button { cursor: pointer; }
                         noteEl.textContent = '⏳ 您的 60 秒時間已到！正在即時彙整其餘選手最後成績...';
                     }
                 }
+                if (data.allFinished && rankings.length > 0 && window.ScoreReporter) {
+                    const roster = (window.lanManager && window.lanManager.matchRoster) || {};
+                    const players = rankings.map(r => {
+                        const info = roster[r.seat] || {};
+                        return {
+                            seatId: r.seat || r.clientId || r.name,
+                            studentName: r.name || info.name || '選手',
+                            className: info.className || '',
+                            seatNo: info.seatNo || '',
+                            teamLabel: '個人穿環',
+                            roleLabel: '攻擊手',
+                            isStriker: true,
+                            isDefender: false,
+                            goals: Number(r.goals || 0),
+                            offenseFouls: Number(r.fouls || 0),
+                            successfulDefenses: 0,
+                            defenseFouls: 0,
+                            resultLabel: `第 ${r.rank || '-'} 名`
+                        };
+                    });
+                    window.ScoreReporter.reportMultiplayerMatch({
+                        matchId: (window.lanManager && window.lanManager.currentMatchId) || `MT_${Date.now()}`,
+                        roomId: (window.lanManager && (window.lanManager.activeRoomId || window.lanManager.roomId)) || '',
+                        roomName,
+                        mpMode: 'MP_TIMED_SHOOTING',
+                        subclass: subKey,
+                        redScore: rankings[0] ? Number(rankings[0].goals || 0) : 0,
+                        blueScore: 0,
+                        playerStats: players
+                    });
+                }
+
                 if (retBtn) {
                     retBtn.textContent = this.wasLanMatch ? '📋 返回多人連線房間' : '🏠 返回首頁選單';
                 }
@@ -12499,8 +12815,10 @@ button { cursor: pointer; }
                 this.mySeat = 'RED_0';
                 this.hostClientId = this.clientId;
                 this.aiFill = true;
-                this.seats = {}; // seatId -> { clientId, name, hasGamepad }
+                this.seats = {}; // seatId -> { clientId, name, className, seatNo, hasGamepad }
+                this.currentMatchId = '';
                 this.matchHumanSeats = new Set(); // 本場開賽時由真人佔用的席位快照（中途離線則原地停駐，不轉交 AI）
+                this.matchRoster = {}; // seatId -> { seatId, clientId, name, className, seatNo }
                 this.remoteDroneStates = {}; // droneId -> { x,y,z, vx,vy,vz, ex,ey,ez, thr, stun, updatedAt }
                 this.lastInputSentAt = 0;
                 this.lastWorldSentAt = 0;
@@ -12596,6 +12914,7 @@ button { cursor: pointer; }
             }
 
             createRoom(cfg) {
+                const prof = window.ScoreReporter ? window.ScoreReporter.getStudentProfile() : { className: '', seatNo: '', sheetUrl: '' };
                 const payload = {
                     type: 'create_room',
                     roomName: cfg.roomName,
@@ -12606,6 +12925,9 @@ button { cursor: pointer; }
                     password: cfg.password || '',
                     deviceId: this.deviceId,
                     name: this.playerName,
+                    className: prof.className || '',
+                    seatNo: prof.seatNo || '',
+                    teacherSheetUrl: prof.sheetUrl || '',
                     hasGamepad: this.checkHasGamepad()
                 };
                 if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -12639,12 +12961,16 @@ button { cursor: pointer; }
             }
 
             joinRoomById(roomId, password = '') {
+                const prof = window.ScoreReporter ? window.ScoreReporter.getStudentProfile() : { className: '', seatNo: '', sheetUrl: '' };
                 const payload = {
                     type: 'join_room',
                     roomId,
                     password: password || '',
                     deviceId: this.deviceId,
                     name: this.playerName,
+                    className: prof.className || '',
+                    seatNo: prof.seatNo || '',
+                    teacherSheetUrl: prof.sheetUrl || '',
                     hasGamepad: this.checkHasGamepad()
                 };
                 if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -13750,6 +14076,10 @@ button { cursor: pointer; }
                     this.seats = msg.seats || {};
 
                     if (msg.matchActive) {
+                        if (msg.matchId) this.currentMatchId = msg.matchId;
+                        if (msg.matchRoster && Object.keys(msg.matchRoster).length > 0) {
+                            this.matchRoster = msg.matchRoster;
+                        }
                         if (Array.isArray(msg.matchHumanSeats) && msg.matchHumanSeats.length > 0) {
                             msg.matchHumanSeats.forEach(sId => this.matchHumanSeats.add(sId));
                         }
@@ -13838,6 +14168,10 @@ button { cursor: pointer; }
                     this.hostClientId = msg.hostClientId;
                     this.aiFill = !!msg.aiFill;
                     if (msg.seats) this.seats = msg.seats;
+                    this.currentMatchId = msg.matchId || `M_${Date.now()}`;
+                    this.matchRoster = (msg.matchRoster && Object.keys(msg.matchRoster).length > 0)
+                        ? msg.matchRoster
+                        : { ...(this.seats || {}) };
                     const initialHumanSeats = (Array.isArray(msg.matchHumanSeats) && msg.matchHumanSeats.length > 0)
                         ? msg.matchHumanSeats
                         : Object.keys(this.seats || {}).filter(sId => !!this.seats[sId] && sId !== 'SPECTATOR');
@@ -13960,6 +14294,7 @@ button { cursor: pointer; }
                     const ev = msg.event;
                     if (ev.kind === 'GOAL_RED') {
                         matchState.redScore = ev.redScore;
+                        if (ev.seatId) recordSeatGoalDelta(ev.seatId, 1);
                         matchState.redNeedsClear = true;
                         document.getElementById('score-red').textContent = matchState.redScore;
                         syncGoalScoreboardDisplays();
@@ -13969,6 +14304,7 @@ button { cursor: pointer; }
                         showRefereeBanner('⚽ GOAL! 紅隊 Striker 進球得分！紅隊全員請立即退回左半場 Clear！');
                     } else if (ev.kind === 'GOAL_BLUE') {
                         matchState.blueScore = ev.blueScore;
+                        if (ev.seatId) recordSeatGoalDelta(ev.seatId, 1);
                         matchState.blueNeedsClear = true;
                         document.getElementById('score-blue').textContent = matchState.blueScore;
                         syncGoalScoreboardDisplays();
@@ -14004,7 +14340,16 @@ button { cursor: pointer; }
                         showRefereeBanner(ev.cancelledGoal
                             ? '🚩 藍隊逆向穿環犯規 (FOUL)！穿過球門後不可從球門後方直接穿環回來（剛才進球已取消），必須從球門外繞回中線！'
                             : '🚩 藍隊逆向穿環犯規 (FOUL)！嚴禁從球門後方直接穿環回場，必須從球門外繞回中線！');
+                    } else if (ev.kind === 'DEFENSE_BLOCK' && ev.seatId) {
+                        recordSuccessfulDefense(ev.seatId, true);
                     } else if (ev.kind === 'FAI_FOUL_EVENT') {
+                        if (ev.seatId) {
+                            const st = ensureSeatMatchStats(ev.seatId);
+                            if (st) {
+                                if (ev.foulCategory === 'DEFENSE') st.defenseFouls = (st.defenseFouls || 0) + 1;
+                                else st.offenseFouls = (st.offenseFouls || 0) + 1;
+                            }
+                        }
                         if (typeof ev.redScore === 'number') {
                             matchState.redScore = ev.redScore;
                             const sr = document.getElementById('score-red');
@@ -15185,6 +15530,7 @@ button { cursor: pointer; }
                 matchState.blueDefenseFouls = 0;
                 matchState.redFoulLog = [];
                 matchState.blueFoulLog = [];
+                matchState.playerMatchStats = {};
                 matchState.penaltyGoalsRed = 0;
                 matchState.penaltyGoalsBlue = 0;
                 if (curMode === 'MP_1V1_DUEL') {
@@ -15978,6 +16324,548 @@ button { cursor: pointer; }
             };
         })();
 
+        /**************************************************************************
+         * 14.10 多老師 Google 試算表成績收集與電腦教室 Excel 備份引擎 (ScoreReporter)
+         *       - 支援多老師獨立試算表（?tcfg= 學生專屬連結 / 區網伺服器一鍵套用）
+         *       - 個人模式：僅留該學生在該模式的最佳成績（破紀錄更新、未破紀錄僅累計次數）
+         *       - 多人競賽：每場依席位記錄攻擊手得分/犯規與防守員成功防守/犯規
+         **************************************************************************/
+        window.ScoreReporter = (() => {
+            const KEY_STUDENT = 'fai_f9a_student_profile_v1';
+            const KEY_TEACHER = 'fai_f9a_teacher_sheet_v1';
+
+            const APPS_SCRIPT_TEMPLATE = [
+                "const SHEET_PERSONAL = '個人模式最佳成績';",
+                "const SHEET_MULTI    = '多人競賽紀錄';",
+                "",
+                "function doGet() {",
+                "  return ContentService.createTextOutput(JSON.stringify({ ok: true, service: 'FAI_F9A_SCORE_RECEIVER' })).setMimeType(ContentService.MimeType.JSON);",
+                "}",
+                "",
+                "function doPost(e) {",
+                "  const lock = LockService.getScriptLock();",
+                "  try {",
+                "    lock.waitLock(15000);",
+                "    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';",
+                "    const data = JSON.parse(raw);",
+                "    if (data.kind === 'personal_best') handlePersonalBest(data);",
+                "    else if (data.kind === 'multiplayer_match') handleMultiplayerMatch(data);",
+                "    else if (data.kind === 'ping_test') ensureSheets();",
+                "    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);",
+                "  } catch (err) {",
+                "    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);",
+                "  } finally {",
+                "    try { lock.releaseLock(); } catch (_) {}",
+                "  }",
+                "}",
+                "",
+                "function ensureSheets() {",
+                "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+                "  let shP = ss.getSheetByName(SHEET_PERSONAL);",
+                "  if (!shP) {",
+                "    shP = ss.insertSheet(SHEET_PERSONAL);",
+                "    shP.appendRow(['最後更新時間','班級','座號','姓名/代號','模式/關卡','最佳星等','最佳成績','最佳耗時(秒)','練習次數','飛控模式','球機規格','裝置','系統鍵(勿刪)']);",
+                "    shP.setFrozenRows(1);",
+                "    shP.hideColumns(13);",
+                "  }",
+                "  let shM = ss.getSheetByName(SHEET_MULTI);",
+                "  if (!shM) {",
+                "    shM = ss.insertSheet(SHEET_MULTI);",
+                "    shM.appendRow(['比賽時間','場次編號','房間名稱','比賽模式','球機規格','班級','座號','姓名/代號','隊伍','擔任角色','攻擊手得分','攻擊手犯規次數','防守員成功防守次數','防守員犯規次數','紅隊總分','藍隊總分','勝負結果','去重鍵(勿刪)']);",
+                "    shM.setFrozenRows(1);",
+                "    shM.hideColumns(18);",
+                "  }",
+                "  return { shP, shM };",
+                "}",
+                "",
+                "function formatNowTW() {",
+                "  return Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');",
+                "}",
+                "",
+                "function isBetterPersonalRecord(incoming, existing) {",
+                "  const ns = Number(incoming.stars || 0), os = Number(existing.stars || 0);",
+                "  if (ns !== os) return ns > os;",
+                "  if (incoming.metricType === 'GOALS') {",
+                "    const nv = Number(incoming.scoreVal || 0), ov = Number(existing.scoreVal || 0);",
+                "    if (nv !== ov) return nv > ov;",
+                "    return Number(incoming.elapsedSec || 9999) < Number(existing.elapsedSec || 9999);",
+                "  }",
+                "  return Number(incoming.elapsedSec || 9999) < Number(existing.elapsedSec || 9999);",
+                "}",
+                "",
+                "function handlePersonalBest(data) {",
+                "  const { shP } = ensureSheets();",
+                "  const className = String(data.className || '未填班級').trim();",
+                "  const seatNo = String(data.seatNo || '').trim();",
+                "  const studentName = String(data.studentName || '匿名選手').trim();",
+                "  const modeKey = String(data.modeKey || data.modeTitle || 'UNKNOWN').trim();",
+                "  const modeTitle = String(data.modeTitle || modeKey).trim();",
+                "  const key = [className, seatNo, studentName, modeKey].join('|');",
+                "  const stars = Number(data.stars || 0);",
+                "  const starStr = '★'.repeat(Math.max(0, Math.min(3, stars))) || '0★';",
+                "  const scoreDisplay = String(data.scoreDisplay || (data.metricType === 'GOALS' ? (Number(data.scoreVal || 0) + ' 球') : '完賽'));",
+                "  const elapsedSec = Number(Number(data.elapsedSec || 0).toFixed(1));",
+                "  const nowStr = formatNowTW();",
+                "  const lastRow = shP.getLastRow();",
+                "  let foundRow = -1, oldRow = null;",
+                "  if (lastRow >= 2) {",
+                "    const keys = shP.getRange(2, 13, lastRow - 1, 1).getValues();",
+                "    for (let i = 0; i < keys.length; i++) {",
+                "      if (String(keys[i][0]) === key) { foundRow = i + 2; oldRow = shP.getRange(foundRow, 1, 1, 13).getValues()[0]; break; }",
+                "    }",
+                "  }",
+                "  if (foundRow === -1) {",
+                "    shP.appendRow([nowStr, className, seatNo, studentName, modeTitle, starStr, scoreDisplay, elapsedSec, 1, String(data.stabMode || ''), String(data.subclass || ''), String(data.device || ''), key]);",
+                "  } else {",
+                "    const oldStars = (String(oldRow[5] || '').match(/★/g) || []).length;",
+                "    const oldScoreNum = parseFloat(String(oldRow[6] || '0').replace(/[^\\d.]/g, '')) || 0;",
+                "    const oldSec = parseFloat(oldRow[7]) || 9999;",
+                "    const oldAttempts = parseInt(oldRow[8], 10) || 1;",
+                "    if (isBetterPersonalRecord({ stars, metricType: data.metricType, scoreVal: data.scoreVal, elapsedSec }, { stars: oldStars, scoreVal: oldScoreNum, elapsedSec: oldSec })) {",
+                "      shP.getRange(foundRow, 1, 1, 13).setValues([[nowStr, className, seatNo, studentName, modeTitle, starStr, scoreDisplay, elapsedSec, oldAttempts + 1, String(data.stabMode || ''), String(data.subclass || ''), String(data.device || ''), key]]);",
+                "    } else {",
+                "      shP.getRange(foundRow, 9).setValue(oldAttempts + 1);",
+                "    }",
+                "  }",
+                "}",
+                "",
+                "function handleMultiplayerMatch(data) {",
+                "  const { shM } = ensureSheets();",
+                "  const matchId = String(data.matchId || ('M_' + Date.now())).trim();",
+                "  const roomName = String(data.roomName || '多人房間').trim();",
+                "  const mpModeLabel = String(data.mpModeLabel || data.mpMode || '3v3 正式賽').trim();",
+                "  const subclass = String(data.subclass || '20cm').trim();",
+                "  const redTotal = Number(data.redScore || 0), blueTotal = Number(data.blueScore || 0);",
+                "  const nowStr = formatNowTW();",
+                "  const players = Array.isArray(data.players) ? data.players : [];",
+                "  if (players.length === 0) return;",
+                "  const existingKeys = new Set();",
+                "  const lastRow = shM.getLastRow();",
+                "  if (lastRow >= 2) {",
+                "    const colKeys = shM.getRange(2, 18, lastRow - 1, 1).getValues();",
+                "    for (let i = 0; i < colKeys.length; i++) if (colKeys[i][0]) existingKeys.add(String(colKeys[i][0]));",
+                "  }",
+                "  const rows = [];",
+                "  players.forEach(p => {",
+                "    const dedupKey = matchId + '|' + String(p.seatId || p.studentName || '');",
+                "    if (existingKeys.has(dedupKey)) return;",
+                "    existingKeys.add(dedupKey);",
+                "    rows.push([nowStr, matchId, roomName, mpModeLabel, subclass, String(p.className || '未填班級'), String(p.seatNo || ''), String(p.studentName || '選手'), String(p.teamLabel || ''), String(p.roleLabel || ''), p.isStriker ? Number(p.goals || 0) : '-', p.isStriker ? Number(p.offenseFouls || 0) : '-', p.isDefender ? Number(p.successfulDefenses || 0) : '-', p.isDefender ? Number(p.defenseFouls || 0) : '-', redTotal, blueTotal, String(p.resultLabel || ''), dedupKey]);",
+                "  });",
+                "  if (rows.length > 0) shM.getRange(shM.getLastRow() + 1, 1, rows.length, 18).setValues(rows);",
+                "}"
+            ].join('\n');
+
+            const state = {
+                className: '',
+                seatNo: '',
+                teacherLabel: '',
+                sheetUrl: '',
+                serverInfo: {
+                    available: false,
+                    isCloudProduction: false,
+                    hasLocalCsvBackup: false,
+                    serverConfigured: false,
+                    serverLabel: ''
+                },
+                reportedMatchIds: new Set()
+            };
+
+            function isValidSheetUrl(u) {
+                return typeof u === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{10,}\/exec(\?.*)?$/i.test(u.trim());
+            }
+
+            function encodeBase64UrlUtf8(obj) {
+                const json = JSON.stringify(obj);
+                const bytes = new TextEncoder().encode(json);
+                let bin = '';
+                bytes.forEach(b => { bin += String.fromCharCode(b); });
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+
+            function decodeBase64UrlUtf8(str) {
+                let b64 = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return JSON.parse(new TextDecoder().decode(bytes));
+            }
+
+            function detectDeviceLabel() {
+                const isTouch = !!(window.TouchController && window.TouchController.isEnabled());
+                const minSide = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
+                if (isTouch) return minSide >= 600 ? '平板觸控' : '手機觸控';
+                const gps = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(g => g && g.connected) : [];
+                return gps.length > 0 ? '電腦搖桿' : '電腦鍵盤';
+            }
+
+            function loadStorage() {
+                try {
+                    const s = JSON.parse(localStorage.getItem(KEY_STUDENT) || '{}');
+                    state.className = String(s.className || '').trim().slice(0, 20);
+                    state.seatNo = String(s.seatNo || '').trim().slice(0, 10);
+                } catch (_) {}
+                try {
+                    const t = JSON.parse(localStorage.getItem(KEY_TEACHER) || '{}');
+                    state.teacherLabel = String(t.label || '').trim().slice(0, 40);
+                    state.sheetUrl = isValidSheetUrl(t.url) ? t.url.trim() : '';
+                } catch (_) {}
+            }
+
+            function saveTeacherStorage() {
+                try {
+                    localStorage.setItem(KEY_TEACHER, JSON.stringify({
+                        label: state.teacherLabel,
+                        url: state.sheetUrl
+                    }));
+                } catch (_) {}
+            }
+
+            function saveStudentClassInfo() {
+                const clsEl = document.getElementById('input-student-class');
+                const seatEl = document.getElementById('input-student-seatno');
+                if (clsEl) state.className = clsEl.value.trim().slice(0, 20);
+                if (seatEl) state.seatNo = seatEl.value.trim().slice(0, 10);
+                try {
+                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                        className: state.className,
+                        seatNo: state.seatNo
+                    }));
+                } catch (_) {}
+            }
+
+            function syncUI() {
+                const clsEl = document.getElementById('input-student-class');
+                const seatEl = document.getElementById('input-student-seatno');
+                if (clsEl && document.activeElement !== clsEl) clsEl.value = state.className;
+                if (seatEl && document.activeElement !== seatEl) seatEl.value = state.seatNo;
+
+                const badge = document.getElementById('student-teacher-sheet-badge');
+                if (badge) {
+                    if (state.sheetUrl) {
+                        badge.textContent = `✅ 已連結老師表：${state.teacherLabel || 'Google 試算表'}`;
+                        badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                    } else if (state.serverInfo.serverConfigured) {
+                        badge.textContent = `🏫 教室自動回傳：${state.serverInfo.serverLabel || '老師試算表'}`;
+                        badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/60';
+                    } else if (state.serverInfo.hasLocalCsvBackup) {
+                        badge.textContent = '💾 教室本機 Excel 自動備份中';
+                        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
+                    } else {
+                        badge.textContent = '📊 尚未連結老師試算表';
+                        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                    }
+                }
+
+                const lanBtn = document.getElementById('btn-teacher-apply-lan');
+                const csvHint = document.getElementById('teacher-lan-csv-hint');
+                if (lanBtn) {
+                    const showLanApply = state.serverInfo.available && !state.serverInfo.isCloudProduction;
+                    lanBtn.classList.toggle('hidden', !showLanApply);
+                }
+                if (csvHint) {
+                    csvHint.classList.toggle('hidden', !state.serverInfo.hasLocalCsvBackup);
+                }
+            }
+
+            function setModalStatus(msg, isOk = true) {
+                const el = document.getElementById('teacher-modal-status');
+                if (!el) return;
+                el.textContent = msg;
+                el.className = `text-[11px] font-black ${isOk ? 'text-emerald-300' : 'text-rose-300'}`;
+                el.classList.remove('hidden');
+            }
+
+            function getStudentProfile() {
+                const studentName = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId)
+                    || (window.lanManager && window.lanManager.playerName)
+                    || '匿名選手';
+                return {
+                    className: state.className || state.teacherLabel || state.serverInfo.serverLabel || '未填班級',
+                    seatNo: state.seatNo || '',
+                    studentName,
+                    sheetUrl: state.sheetUrl || ''
+                };
+            }
+
+            async function sendPayload(payload) {
+                const hasServer = state.serverInfo.available && /^https?:/i.test(window.location.protocol);
+                const targetUrl = payload.targetSheetUrl || state.sheetUrl || '';
+
+                // 若本機既無伺服器備份、也無設定任何老師 Google 試算表網址，就不發無效網路請求
+                if (!targetUrl && !state.serverInfo.serverConfigured && !state.serverInfo.hasLocalCsvBackup) {
+                    return { ok: false, skipped: true };
+                }
+
+                if (hasServer) {
+                    try {
+                        const resp = await fetch('/api/report-score', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ ...payload, targetSheetUrl: targetUrl || undefined })
+                        });
+                        if (resp.ok) {
+                            return await resp.json();
+                        }
+                    } catch (_) {}
+                }
+
+                // 單檔 / GitHub Pages 保底：直接背景 POST 寫入老師 Google Apps Script
+                if (isValidSheetUrl(targetUrl)) {
+                    try {
+                        const clean = { ...payload };
+                        delete clean.targetSheetUrl;
+                        await fetch(targetUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain; charset=UTF-8' },
+                            body: JSON.stringify(clean)
+                        });
+                        return { ok: true, sheetOk: true, direct: true };
+                    } catch (err) {
+                        return { ok: false, error: err.message };
+                    }
+                }
+                return { ok: false, skipped: true };
+            }
+
+            async function reportPersonalBest(info) {
+                const prof = getStudentProfile();
+                const stabMap = { FULL_STAB: '全自穩', SEMI_STAB: '半自穩', ACRO_MANUAL: '無自穩' };
+                const res = await sendPayload({
+                    kind: 'personal_best',
+                    className: prof.className,
+                    seatNo: prof.seatNo,
+                    studentName: prof.studentName,
+                    modeKey: info.modeKey,
+                    modeTitle: info.modeTitle,
+                    metricType: info.metricType || 'TIME',
+                    stars: Number(info.stars || 0),
+                    scoreVal: Number(info.scoreVal || 0),
+                    scoreDisplay: info.scoreDisplay || '',
+                    elapsedSec: Number(info.elapsedSec || 0),
+                    stabMode: stabMap[info.stabMode] || info.stabMode || '全自穩',
+                    subclass: info.subclass === 'F9A-A' ? '40cm' : '20cm',
+                    device: detectDeviceLabel()
+                });
+                if (res && (res.sheetOk || res.localCsvSaved)) {
+                    showRefereeBanner(res.sheetOk ? '☁️ 本模式最佳成績已自動回傳老師試算表！' : '💾 本模式最佳成績已自動備份至教室成績表！');
+                }
+                return res;
+            }
+
+            async function reportMultiplayerMatch(summary) {
+                if (!summary) return { ok: false, skipped: true };
+                const players = Array.isArray(summary.playerStats) ? summary.playerStats : [];
+                if (players.length === 0) return { ok: false, skipped: true };
+                const matchId = summary.matchId || `M_${Date.now()}`;
+                if (state.reportedMatchIds.has(matchId)) return { ok: true, deduped: true };
+                state.reportedMatchIds.add(matchId);
+
+                const modeLabels = {
+                    MATCH: '3v3 正式賽',
+                    MP_1V1_DUEL: '1v1 攻守對決',
+                    MP_TIMED_SHOOTING: '多人 1 分鐘穿環'
+                };
+                return await sendPayload({
+                    kind: 'multiplayer_match',
+                    matchId,
+                    roomId: summary.roomId || '',
+                    roomName: summary.roomName || '多人房間',
+                    mpMode: summary.mpMode || 'MATCH',
+                    mpModeLabel: modeLabels[summary.mpMode] || summary.mpMode || '多人競賽',
+                    subclass: summary.subclass === 'F9A-A' ? '40cm' : '20cm',
+                    redScore: Number(summary.redScore || 0),
+                    blueScore: Number(summary.blueScore || 0),
+                    players
+                });
+            }
+
+            function openTeacherModal() {
+                if (window.PilotAccountManager) window.PilotAccountManager.closeModal();
+                const lblEl = document.getElementById('input-teacher-label');
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                if (lblEl) lblEl.value = state.teacherLabel || state.serverInfo.serverLabel || '';
+                if (urlEl) urlEl.value = state.sheetUrl || '';
+                const stEl = document.getElementById('teacher-modal-status');
+                if (stEl) stEl.classList.add('hidden');
+                syncUI();
+                const modal = document.getElementById('teacher-sheet-modal');
+                if (modal) modal.classList.remove('hidden');
+            }
+
+            function closeTeacherModal() {
+                const modal = document.getElementById('teacher-sheet-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            async function copyAppsScript() {
+                try {
+                    await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
+                    setModalStatus('✅ 已複製 Google Apps Script 腳本！請到 Google 試算表「擴充功能 ➔ Apps Script」貼上並部署。', true);
+                } catch (_) {
+                    window.prompt('請複製以下 Google Apps Script 腳本：', APPS_SCRIPT_TEMPLATE);
+                }
+            }
+
+            async function testConnection() {
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                const lblEl = document.getElementById('input-teacher-label');
+                const url = urlEl ? urlEl.value.trim() : '';
+                if (!isValidSheetUrl(url)) {
+                    setModalStatus('⚠️ 網址格式不正確，請確認結尾為 /exec 的 Google Apps Script 網頁應用程式網址！', false);
+                    return;
+                }
+                state.teacherLabel = lblEl ? lblEl.value.trim().slice(0, 40) : '';
+                state.sheetUrl = url;
+                saveTeacherStorage();
+                syncUI();
+                setModalStatus('⏳ 正在測試連線並初始化試算表兩個分頁...', true);
+                const res = await sendPayload({ kind: 'ping_test', targetSheetUrl: url });
+                if (res && (res.sheetOk || res.ok)) {
+                    setModalStatus('✅ 連線成功！請打開您的 Google 試算表，應該已自動建立「個人模式最佳成績」與「多人競賽紀錄」兩個分頁！', true);
+                } else {
+                    setModalStatus('⚠️ 傳送未確認，請確認 Apps Script 部署權限已設為「誰可以存取：所有人」。', false);
+                }
+            }
+
+            async function generateAndCopyStudentLink() {
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                const lblEl = document.getElementById('input-teacher-label');
+                const url = urlEl ? urlEl.value.trim() : '';
+                const label = lblEl ? lblEl.value.trim().slice(0, 40) : '';
+                if (!isValidSheetUrl(url)) {
+                    setModalStatus('⚠️ 請先在步驟 2 貼上有效的 Google Apps Script 網址（結尾 /exec）！', false);
+                    return;
+                }
+                state.teacherLabel = label;
+                state.sheetUrl = url;
+                saveTeacherStorage();
+                syncUI();
+
+                const token = encodeBase64UrlUtf8({ label, url });
+                const base = `${window.location.origin}${window.location.pathname}`;
+                const shareLink = `${base}?tcfg=${token}`;
+
+                const wrap = document.getElementById('teacher-generated-link-wrap');
+                const out = document.getElementById('output-teacher-student-link');
+                if (wrap) wrap.classList.remove('hidden');
+                if (out) out.value = shareLink;
+
+                try {
+                    await navigator.clipboard.writeText(shareLink);
+                    setModalStatus('✅ 已產生並複製「學生專屬上課連結」！直接發給學生或轉成 QR Code，點開即自動綁定您的試算表。', true);
+                } catch (_) {
+                    setModalStatus('✅ 已產生學生專屬連結，請點選下方網址框手動複製分享給學生。', true);
+                }
+            }
+
+            async function applyToLanServer() {
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                const lblEl = document.getElementById('input-teacher-label');
+                const url = urlEl ? urlEl.value.trim() : '';
+                const label = lblEl ? lblEl.value.trim().slice(0, 40) : '';
+                if (url && !isValidSheetUrl(url)) {
+                    setModalStatus('⚠️ 網址格式不正確（需為 https://script.google.com/macros/s/.../exec）！', false);
+                    return;
+                }
+                try {
+                    const resp = await fetch('/api/teacher-config', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ label, sheetUrl: url })
+                    });
+                    const res = await resp.json();
+                    if (resp.ok && res.ok) {
+                        state.teacherLabel = label;
+                        state.sheetUrl = url;
+                        state.serverInfo.serverConfigured = !!url;
+                        state.serverInfo.serverLabel = label;
+                        saveTeacherStorage();
+                        syncUI();
+                        setModalStatus('✅ 已套用至本教室區網伺服器！全教室學生連進來後將自動回傳到您的 Google 試算表並同步備份本機 Excel。', true);
+                    } else {
+                        setModalStatus(`⚠️ ${res.error || '無法套用至伺服器'}`, false);
+                    }
+                } catch (err) {
+                    setModalStatus(`⚠️ 無法連線本機伺服器：${err.message}`, false);
+                }
+            }
+
+            function clearLocalTeacherBinding() {
+                state.teacherLabel = '';
+                state.sheetUrl = '';
+                saveTeacherStorage();
+                const lblEl = document.getElementById('input-teacher-label');
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                if (lblEl) lblEl.value = '';
+                if (urlEl) urlEl.value = '';
+                syncUI();
+                setModalStatus('🗑️ 已清除此裝置的老師試算表綁定。', true);
+            }
+
+            function init() {
+                loadStorage();
+                // 解析老師專屬課堂連結參數 ?tcfg=... 並自動綁定，隨後清理網址列保持清爽
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const tcfg = params.get('tcfg');
+                    if (tcfg) {
+                        const parsed = decodeBase64UrlUtf8(tcfg);
+                        if (parsed && isValidSheetUrl(parsed.url)) {
+                            state.teacherLabel = String(parsed.label || '').trim().slice(0, 40);
+                            state.sheetUrl = parsed.url.trim();
+                            saveTeacherStorage();
+                            if (typeof showRefereeBanner === 'function') {
+                                showRefereeBanner(`📊 已自動連結老師成績表：【${state.teacherLabel || 'Google 試算表'}】`);
+                            }
+                        }
+                        params.delete('tcfg');
+                        const nextQs = params.toString();
+                        const cleanUrl = window.location.pathname + (nextQs ? `?${nextQs}` : '') + window.location.hash;
+                        window.history.replaceState({}, '', cleanUrl);
+                    }
+                } catch (_) {}
+
+                syncUI();
+
+                // 偵測是否有本機/Render server.js 並同步教室區網老師設定
+                if (/^https?:/i.test(window.location.protocol)) {
+                    fetch('/api/teacher-config', { cache: 'no-store' })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(cfg => {
+                            if (!cfg) return;
+                            state.serverInfo = {
+                                available: true,
+                                isCloudProduction: !!cfg.isCloudProduction,
+                                hasLocalCsvBackup: !!cfg.hasLocalCsvBackup,
+                                serverConfigured: !!cfg.configured,
+                                serverLabel: cfg.label || ''
+                            };
+                            syncUI();
+                        })
+                        .catch(() => {});
+                }
+            }
+
+            return {
+                init,
+                syncUI,
+                getStudentProfile,
+                saveStudentClassInfo,
+                reportPersonalBest,
+                reportMultiplayerMatch,
+                openTeacherModal,
+                closeTeacherModal,
+                copyAppsScript,
+                testConnection,
+                generateAndCopyStudentLink,
+                applyToLanServer,
+                clearLocalTeacherBinding
+            };
+        })();
+
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
@@ -15995,6 +16883,7 @@ button { cursor: pointer; }
             setMultiplayerFoulMode('PENALTY_SHOOTOUT', true);
             toggleTelemetryHud(false, false);
             if (window.TouchController) window.TouchController.init();
+            if (window.ScoreReporter) window.ScoreReporter.init();
         } finally {
             window._suppressLanConfigSync = false;
         }
