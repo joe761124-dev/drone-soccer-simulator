@@ -15525,7 +15525,11 @@ button { cursor: pointer; }
             };
 
             function isValidSheetUrl(u) {
-                return typeof u === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{10,}\/exec(\?.*)?$/i.test(u.trim());
+                if (typeof u !== 'string') return false;
+                const trimmed = u.trim();
+                if (trimmed.includes('..')) return false;
+                // 同時支援個人 Gmail (/macros/s/...) 與學校 Google 教育帳號 (/a/macros/<學校網域>/s/...)
+                return /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]{10,}\/exec(\?.*)?$/i.test(trimmed);
             }
 
             function encodeBase64UrlUtf8(obj) {
