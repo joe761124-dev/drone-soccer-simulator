@@ -7511,9 +7511,11 @@ button { cursor: pointer; }
                 }
 
                 d.propDiscs.forEach((disc, idx) => {
-                    disc.rotation.y += (idx % 2 === 0 ? 1 : -1) * (0.4 + d.currentThrottle * 1.2);
+                    if (!d.isDisconnectedFrozen) {
+                        disc.rotation.y += (idx % 2 === 0 ? 1 : -1) * (0.4 + d.currentThrottle * 1.2);
+                    }
                 });
-                if (d.ribbonMesh) {
+                if (d.ribbonMesh && !d.isDisconnectedFrozen) {
                     d.ribbonMesh.rotation.z = Math.sin(performance.now() * 0.015) * 0.25;
                 }
             });
@@ -9851,8 +9853,8 @@ button { cursor: pointer; }
                     d.currentThrottle = 0;
                     return;
                 }
-                if (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isSeatOccupiedByHuman(d.id)) {
-                    return; // 該席位已由電腦教室真人學生操作，不由 AI 覆寫
+                if (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isSeatHumanOrDisconnected(d.id)) {
+                    return; // 該席位為真人操控或中途斷線停駐席位，絕不由 AI 接管覆寫
                 }
                 d.prevPos.copy(d.pos);
 
@@ -12498,6 +12500,7 @@ button { cursor: pointer; }
                 this.hostClientId = this.clientId;
                 this.aiFill = true;
                 this.seats = {}; // seatId -> { clientId, name, hasGamepad }
+                this.matchHumanSeats = new Set(); // 本場開賽時由真人佔用的席位快照（中途離線則原地停駐，不轉交 AI）
                 this.remoteDroneStates = {}; // droneId -> { x,y,z, vx,vy,vz, ex,ey,ez, thr, stun, updatedAt }
                 this.lastInputSentAt = 0;
                 this.lastWorldSentAt = 0;
@@ -12657,6 +12660,8 @@ button { cursor: pointer; }
                 this.activeRoomName = '';
                 this.activeRoomHasPassword = false;
                 this.seats = {};
+                if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
                 this.isLanMatch = false;
                 this.pendingSwapRequest = null;
                 if (window.MultiplayerLobbyUI) {
@@ -12673,6 +12678,8 @@ button { cursor: pointer; }
                 if (!this.isInMultiplayerRoom && !this.isConnected && !this.ws && !this.mqttClient) return;
                 this.isInMultiplayerRoom = false;
                 this.isLanMatch = false;
+                if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
                 this.remoteDroneStates = {};
 
                 const endBtn = document.getElementById('btn-end-lan-match');
@@ -13596,6 +13603,14 @@ button { cursor: pointer; }
                 return !!(this.seats && this.seats[seatId]);
             }
 
+            isSeatFrozenDisconnectedHuman(seatId) {
+                return !!(this.isLanMatch && this.matchHumanSeats && this.matchHumanSeats.has(seatId) && !this.isSeatOccupiedByHuman(seatId));
+            }
+
+            isSeatHumanOrDisconnected(seatId) {
+                return this.isSeatOccupiedByHuman(seatId) || this.isSeatFrozenDisconnectedHuman(seatId);
+            }
+
             updateConnectionUI(online, text) {
                 const dot = document.getElementById('lan-ws-dot');
                 const status = document.getElementById('lan-ws-status');
@@ -13635,6 +13650,8 @@ button { cursor: pointer; }
                     this.activeRoomName = '';
                     this.activeRoomHasPassword = false;
                     this.seats = {};
+                    if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                    allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
                     this.updateConnectionUI(true, '⚡ 零延遲專用伺服器已連線（線上大廳即時同步中）');
                     if (window.MultiplayerLobbyUI) {
                         window.MultiplayerLobbyUI.showLobbyView();
@@ -13723,6 +13740,7 @@ button { cursor: pointer; }
                 }
 
                 if (msg.type === 'room_state') {
+                    const prevSeats = this.seats || {};
                     this.activeRoomId = msg.roomId || this.activeRoomId;
                     this.roomId = this.activeRoomId || 'ROOM-1';
                     this.activeRoomName = msg.roomName || this.activeRoomName || this.roomId;
@@ -13730,6 +13748,23 @@ button { cursor: pointer; }
                     this.hostClientId = msg.hostClientId;
                     this.aiFill = !!msg.aiFill;
                     this.seats = msg.seats || {};
+
+                    if (msg.matchActive) {
+                        if (Array.isArray(msg.matchHumanSeats) && msg.matchHumanSeats.length > 0) {
+                            msg.matchHumanSeats.forEach(sId => this.matchHumanSeats.add(sId));
+                        }
+                        if (this.isLanMatch) {
+                            for (const sId of this.matchHumanSeats) {
+                                if (sId !== this.mySeat && prevSeats[sId] && !this.seats[sId]) {
+                                    delete this.remoteDroneStates[sId];
+                                    const leftName = prevSeats[sId].name || sId;
+                                    showRefereeBanner(`⚠️ 選手【${leftName}】已離線，球機已原地停駐（不轉交 AI）`);
+                                }
+                            }
+                        }
+                    } else if (!this.isLanMatch) {
+                        this.matchHumanSeats.clear();
+                    }
 
                     // 同步全房間的 40cm / 20cm 規格、多人競賽模式與罰球規則
                     if (msg.subclass && (msg.subclass === 'F9A-A' || msg.subclass === 'F9A-B') && msg.subclass !== currentSubclassKey) {
@@ -13768,6 +13803,8 @@ button { cursor: pointer; }
 
                 if (msg.type === 'timed_rankings') {
                     stopCountdownOverlay();
+                    if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                    allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
                     matchState.isPaused = false;
                     matchState.phase = 'STANDBY_ON_START_AREA';
                     matchState.hasTakenOff = false;
@@ -13782,7 +13819,8 @@ button { cursor: pointer; }
                     const who = msg.byName ? `【${msg.byName}】` : '選手';
                     const sum = msg.summary || buildOfficialMatchSummary('MANUAL_END');
                     stopCountdownOverlay();
-                    allDrones.forEach(d => { d.parkedForPenalty = false; });
+                    if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                    allDrones.forEach(d => { d.parkedForPenalty = false; d.isDisconnectedFrozen = false; });
                     matchState.activePenalty = null;
                     matchState.penaltyQueue = [];
                     matchState.isPaused = false;
@@ -13800,6 +13838,11 @@ button { cursor: pointer; }
                     this.hostClientId = msg.hostClientId;
                     this.aiFill = !!msg.aiFill;
                     if (msg.seats) this.seats = msg.seats;
+                    const initialHumanSeats = (Array.isArray(msg.matchHumanSeats) && msg.matchHumanSeats.length > 0)
+                        ? msg.matchHumanSeats
+                        : Object.keys(this.seats || {}).filter(sId => !!this.seats[sId] && sId !== 'SPECTATOR');
+                    this.matchHumanSeats = new Set(initialHumanSeats);
+                    allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
                     if (msg.subclass && msg.subclass !== currentSubclassKey) {
                         window._suppressLanConfigSync = true;
                         try { selectSubclassCard(msg.subclass); } finally { window._suppressLanConfigSync = false; }
@@ -13897,11 +13940,11 @@ button { cursor: pointer; }
                         }
                     }
 
-                    // 儲存房主發送的 AI 球機狀態
+                    // 儲存房主發送的 AI 球機狀態（僅套用於原本就是 AI 的席位，絕不覆寫真人或中途斷線停駐的球機）
                     if (st.aiDrones) {
                         const nowMs = performance.now();
                         for (const [dId, dState] of Object.entries(st.aiDrones)) {
-                            if (dId !== this.mySeat && !this.isSeatOccupiedByHuman(dId)) {
+                            if (dId !== this.mySeat && !this.isSeatHumanOrDisconnected(dId)) {
                                 this.remoteDroneStates[dId] = {
                                     ...dState,
                                     isAISync: true,
@@ -14273,7 +14316,18 @@ button { cursor: pointer; }
                     if (d === playerDrone && this.mySeat !== 'SPECTATOR') return;
 
                     const isHumanSeat = this.isSeatOccupiedByHuman(d.id);
-                    // 若為房主且該席位並非真人，交由房主自己的 updateAIDrones 控制
+                    const isFrozenHuman = this.isSeatFrozenDisconnectedHuman(d.id);
+                    d.isDisconnectedFrozen = isFrozenHuman;
+                    // 若開賽時為真人操控、但比賽途中離線/斷線：直接停駐原地不動，不轉交 AI 亦不傳回起點
+                    if (isFrozenHuman) {
+                        d.prevPos.copy(d.pos);
+                        d.vel.set(0, 0, 0);
+                        d.angVel.set(0, 0, 0);
+                        d.currentThrottle = 0;
+                        d.collisionStunTimer = 0;
+                        return;
+                    }
+                    // 若為房主且該席位原本就是電腦 AI，交由房主自己的 updateAIDrones 控制
                     if (this.isHost() && !isHumanSeat) {
                         if (!this.aiFill && d.homeSpawnPos) {
                             d.pos.copy(d.homeSpawnPos);
@@ -14404,7 +14458,7 @@ button { cursor: pointer; }
                     const aiDrones = {};
                     if (this.aiFill) {
                         drones.forEach(d => {
-                            if (!this.isSeatOccupiedByHuman(d.id)) {
+                            if (!this.isSeatHumanOrDisconnected(d.id)) {
                                 aiDrones[d.id] = {
                                     x: Number(d.pos.x.toFixed(2)),
                                     y: Number(d.pos.y.toFixed(2)),
@@ -15025,7 +15079,11 @@ button { cursor: pointer; }
                 return;
             }
 
-            if (window.lanManager) window.lanManager.isLanMatch = false;
+            if (window.lanManager) {
+                window.lanManager.isLanMatch = false;
+                if (window.lanManager.matchHumanSeats) window.lanManager.matchHumanSeats.clear();
+            }
+            allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
             if (lanPill) lanPill.classList.add('hidden');
             toggleHomeLobby(false);
 
