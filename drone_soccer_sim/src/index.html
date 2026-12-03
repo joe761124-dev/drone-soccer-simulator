@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.07 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.08 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -1469,7 +1469,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.07</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.08</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -1492,7 +1492,7 @@ button { cursor: pointer; }
                 <form id="tp-form-login" onsubmit="event.preventDefault(); window.TeacherPortalUI && window.TeacherPortalUI.submitLogin();" class="bg-slate-900/80 rounded-2xl p-4 border border-slate-700 space-y-3 text-xs">
                     <div class="space-y-1">
                         <label class="font-black text-slate-200 block">老師帳號（Email）</label>
-                        <input id="tp-login-email" type="email" required placeholder="例如：teacher@school.edu.tw 或 gmail.com" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                        <input id="tp-login-email" type="email" required placeholder="限用 Gmail 或 .edu.tw 學校教育帳號" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
                     </div>
                     <div class="space-y-1">
                         <label class="font-black text-slate-200 block">密碼</label>
@@ -1512,12 +1512,16 @@ button { cursor: pointer; }
                         </div>
                         <div class="space-y-1">
                             <label class="font-black text-slate-200 block">學校名稱（選填）</label>
-                            <input id="tp-reg-school" type="text" maxlength="30" placeholder="例如：大觀國中" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
+                            <input id="tp-reg-school" type="text" maxlength="30" placeholder="例如：達觀國中小" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <label class="font-black text-slate-200 block">老師帳號（Email，必填）</label>
-                        <input id="tp-reg-email" type="email" required placeholder="例如：teacher@school.edu.tw 或 gmail.com" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                        <label class="font-black text-slate-200 block">老師信箱（限用 Gmail 帳號，教育帳號 .edu.tw 為佳）</label>
+                        <input id="tp-reg-email" type="email" required placeholder="限用 @gmail.com 或 .edu.tw 教育帳號（教育帳號為佳）" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                    </div>
+                    <div id="tp-reg-invite-wrap" class="hidden space-y-1">
+                        <label class="font-black text-amber-300 block">🔑 老師註冊邀請碼（必填，請向管理者索取）</label>
+                        <input id="tp-reg-invite" type="text" maxlength="32" autocomplete="off" placeholder="請輸入老師專屬邀請碼" class="w-full bg-slate-950 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-2 text-sm font-black mono text-amber-200 focus:outline-none" />
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-1">
@@ -2034,7 +2038,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.07</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.08</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -3090,6 +3094,12 @@ button { cursor: pointer; }
             <span id="ctrl-val-expo"></span><input type="range" id="ctrl-slider-expo" value="0.35">
             <button type="button" id="btn-toggle-tuning"></button>
         </div>
+
+        <!-- 底部開發與授權聲明列（顯示於所有非遊戲大廳／設定頁面底部，進入 3D 飛行畫面時隨大廳自動隱藏） -->
+        <footer id="lobby-credits-footer" class="w-full max-w-6xl mx-auto mt-auto pt-3 pb-1 shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] sm:text-xs font-medium tracking-wide pointer-events-auto" style="color:#cbd5e1;border-top:1px solid rgba(148,163,184,0.32);">
+            <div>開發：新北市立達觀國民中小學 廖庭農老師 ｜ 推廣：新北市達觀自造教育及科技中心</div>
+            <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant" target="_blank" rel="noopener" class="underline hover:text-sky-300 transition" style="color:#e2e8f0;text-underline-offset:3px;">授權：CC BY-NC-SA 4.0（歡迎各校非商業使用）</a>
+        </footer>
     </div>
 
     <!-- 右側可收合：Betaflight 真實物理參數與搖桿映射抽屜 (預設收起，不遮擋畫面) -->
@@ -17772,7 +17782,7 @@ button { cursor: pointer; }
                 const msg = document.getElementById('tp-auth-msg');
                 if (msg) msg.classList.add('hidden');
 
-                // 檢查雲端儲存模式狀態
+                // 檢查雲端儲存模式狀態與老師註冊邀請碼需求
                 try {
                     const vr = await fetch('/api/version', { cache: 'no-store' });
                     if (vr.ok) {
@@ -17781,6 +17791,11 @@ button { cursor: pointer; }
                         if (sb) {
                             sb.textContent = vInfo.cloudDbMode === 'GOOGLE_DRIVE' ? '☁️ Google 雲端永久同步中' : '💾 本機資料庫運作中（可綁定 Google 雲端）';
                         }
+                        const invWrap = document.getElementById('tp-reg-invite-wrap');
+                        const invInp = document.getElementById('tp-reg-invite');
+                        const reqInv = !!(vInfo && vInfo.teacherInviteRequired);
+                        if (invWrap) invWrap.classList.toggle('hidden', !reqInv);
+                        if (invInp) invInp.required = reqInv;
                     }
                 } catch (_) {}
 
@@ -17828,9 +17843,14 @@ button { cursor: pointer; }
             async function submitRegister() {
                 const displayName = (document.getElementById('tp-reg-name') || {}).value || '';
                 const schoolName = (document.getElementById('tp-reg-school') || {}).value || '';
-                const email = (document.getElementById('tp-reg-email') || {}).value || '';
+                const email = String((document.getElementById('tp-reg-email') || {}).value || '').trim().toLowerCase();
+                const inviteCode = String((document.getElementById('tp-reg-invite') || {}).value || '').trim();
                 const password = (document.getElementById('tp-reg-password') || {}).value || '';
                 const password2 = (document.getElementById('tp-reg-password2') || {}).value || '';
+                if (!/@(gmail\.com|googlemail\.com)$|\.edu\.tw$/i.test(email)) {
+                    setAuthMsg('⚠️ 老師信箱限用 Google 帳號（@gmail.com 或 .edu.tw 學校教育帳號，以教育帳號為佳）！', false);
+                    return;
+                }
                 if (password !== password2) {
                     setAuthMsg('⚠️ 兩次輸入的密碼不一致，請重新確認！', false);
                     return;
@@ -17838,7 +17858,7 @@ button { cursor: pointer; }
                 setAuthMsg('⏳ 正在為您建立專屬老師帳號與獨立資料庫...', true);
                 const { status, data } = await apiFetch('/api/teacher/register', {
                     method: 'POST',
-                    body: JSON.stringify({ displayName, schoolName, email, password })
+                    body: JSON.stringify({ displayName, schoolName, email, inviteCode, password })
                 });
                 if (status !== 200 || !data.ok) {
                     setAuthMsg(`⚠️ ${data.error || '註冊失敗'}`, false);
