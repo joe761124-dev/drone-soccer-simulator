@@ -2280,14 +2280,20 @@ button { cursor: pointer; }
                 </div>
             </div>
 
-            <!-- 步驟 3：產生學生專屬連結 或 套用電腦教室區網 -->
+            <!-- 步驟 3：投影 QR Code + 4碼短代碼 / 專屬連結 / 套用電腦教室區網 -->
             <div class="bg-slate-900/80 rounded-2xl p-3 border border-emerald-500/40 space-y-2.5 text-xs">
-                <div class="font-black text-emerald-300">步驟 3：分享給學生（雲端 Render 與電腦教室區網皆適用）</div>
+                <div class="font-black text-emerald-300">步驟 3：讓學生免輸入長網址直接加入（雲端 Render 與區網皆適用）</div>
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <input id="input-teacher-custom-code" type="text" maxlength="6" placeholder="自訂 4 碼代碼（如 1018，留空自動產生）" class="w-full sm:w-56 bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-full px-3.5 py-2 text-xs font-black mono text-amber-200 focus:outline-none uppercase" />
+                    <button type="button" id="btn-teacher-show-qr" onclick="window.ScoreReporter && window.ScoreReporter.openQrProjectionModal()" class="flex-1 py-2.5 px-4 rounded-full font-black text-xs text-slate-950 transition shadow-lg" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
+                        📺 投影大 QR Code ＋ 4 碼短代碼
+                    </button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button type="button" id="btn-teacher-gen-link" onclick="window.ScoreReporter && window.ScoreReporter.generateAndCopyStudentLink()" class="py-2.5 px-4 rounded-full font-black text-xs text-slate-950 transition shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                    <button type="button" id="btn-teacher-gen-link" onclick="window.ScoreReporter && window.ScoreReporter.generateAndCopyStudentLink()" class="py-2 px-4 rounded-full font-black text-xs text-slate-950 transition shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
                         🔗 產生並複製學生專屬連結
                     </button>
-                    <button type="button" id="btn-teacher-apply-lan" onclick="window.ScoreReporter && window.ScoreReporter.applyToLanServer()" class="py-2.5 px-4 rounded-full font-black text-xs text-white border border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
+                    <button type="button" id="btn-teacher-apply-lan" onclick="window.ScoreReporter && window.ScoreReporter.applyToLanServer()" class="py-2 px-4 rounded-full font-black text-xs text-white border border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
                         🏫 套用至本教室區網伺服器
                     </button>
                 </div>
@@ -2307,6 +2313,116 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeTeacherModal()" class="arcade-pill-btn-back py-2 px-6 text-sm">
                     關 閉 視 窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================
+         📺 教室投影專用：大螢幕 QR Code ＋ Kahoot 式 4 碼班級短代碼 Modal (#teacher-qr-modal)
+         ================================================================== -->
+    <div id="teacher-qr-modal" class="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4 hidden select-none">
+        <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 border-2 border-amber-400/85 shadow-[0_0_65px_rgba(245,158,11,0.35)] flex flex-col items-center space-y-4 max-h-[94vh] overflow-y-auto text-center">
+            <div class="w-full flex items-center justify-between border-b border-slate-700 pb-2">
+                <div class="flex items-center gap-2 text-left">
+                    <span class="text-2xl">📺</span>
+                    <div>
+                        <h3 id="teacher-qr-title" class="text-xl font-black text-white leading-tight">班級報到投影畫面</h3>
+                        <p class="text-xs font-bold text-amber-300">平板 / 手機直接掃描 QR Code ｜ 電腦點「🎫 班級報到」輸入 4 碼代碼即可！</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeQrProjectionModal()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
+            </div>
+
+            <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-5 items-center py-1">
+                <!-- 左側：高對比純白大 QR Code 卡片（離線生成、教室後排也能秒掃） -->
+                <div class="flex flex-col items-center space-y-2">
+                    <div class="bg-white p-4 rounded-2xl shadow-2xl border-4 border-sky-400/80 inline-flex items-center justify-center">
+                        <canvas id="teacher-qr-canvas" width="260" height="260" class="block" style="width:240px;height:240px;image-rendering:pixelated;"></canvas>
+                    </div>
+                    <span class="text-xs font-black text-sky-300">📱 手機 / 平板相機掃一下直接加入</span>
+                </div>
+
+                <!-- 右側：超顯眼 4 碼班級代碼（Kahoot 風格） -->
+                <div class="flex flex-col items-center space-y-3 bg-slate-950/85 rounded-2xl p-5 border border-slate-700">
+                    <span class="text-xs font-black tracking-widest uppercase px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/60">CLASS JOIN CODE</span>
+                    <div id="teacher-qr-code-box" class="w-full py-3 px-4 rounded-2xl bg-slate-900 border-2 border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.3)]">
+                        <div class="text-xs font-bold text-slate-300 mb-1">電腦學生點「🎫 班級報到」輸入代碼</div>
+                        <div id="teacher-qr-code-display" class="text-5xl sm:text-6xl font-black mono tracking-[0.22em] text-amber-300 select-text">----</div>
+                    </div>
+                    <div id="teacher-qr-url-hint" class="w-full text-[11px] mono text-slate-300 break-all bg-slate-900/70 px-3 py-1.5 rounded-xl border border-slate-700">
+                        https://...
+                    </div>
+                    <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.copyProjectedLink()" class="w-full py-2 px-4 rounded-full font-black text-xs text-slate-950 transition shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        📋 複製此班級快速加入連結
+                    </button>
+                    <div id="teacher-qr-copy-toast" class="hidden text-xs font-black text-emerald-300"></div>
+                </div>
+            </div>
+
+            <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeQrProjectionModal()" class="arcade-pill-btn-back py-2 px-10 text-base">
+                關 閉 投 影 畫 面
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================================================================
+         🎫 學生首次報到 / 輸入 4 碼班級代碼 Modal (#student-checkin-modal)
+         防止學生忘記改名（避免全員變成「飛行員_01」互相覆蓋成績）
+         ================================================================== -->
+    <div id="student-checkin-modal" class="fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 border-2 border-sky-400/85 shadow-[0_0_55px_rgba(56,189,248,0.35)] space-y-3.5 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🎫</span>
+                    <div>
+                        <h3 class="text-lg font-black text-white leading-none">學生飛行員報到</h3>
+                        <p class="text-[11px] text-sky-300 font-bold mt-1">填一次就會自動記住，成績會正確登記到你的名字喔！</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
+            </div>
+
+            <!-- 老師試算表連結狀態 + 4 碼代碼輸入欄 -->
+            <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-black text-amber-300">🔑 老師班級代碼（4 碼）</span>
+                    <span id="checkin-teacher-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未綁定</span>
+                </div>
+                <div id="checkin-code-row" class="flex gap-2">
+                    <input id="checkin-code-input" type="text" maxlength="6" inputmode="text" autocomplete="off" placeholder="輸入黑板上的 4 碼代碼（如 1018）" class="flex-1 bg-slate-900 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-1.5 text-sm font-black mono text-amber-200 uppercase focus:outline-none" />
+                    <button type="button" id="btn-checkin-apply-code" onclick="window.ScoreReporter && window.ScoreReporter.applyShortCodeFromInput()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-1.5 rounded-full transition shrink-0">
+                        套用代碼
+                    </button>
+                </div>
+                <div id="checkin-code-msg" class="hidden text-[11px] font-black"></div>
+            </div>
+
+            <!-- 學生班級 / 座號 / 姓名表單 -->
+            <form onsubmit="event.preventDefault(); window.ScoreReporter && window.ScoreReporter.submitCheckin();" class="space-y-2.5 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label for="checkin-class" class="font-black text-slate-200 block">班級</label>
+                        <input id="checkin-class" type="text" maxlength="20" autocomplete="off" placeholder="例如：601" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label for="checkin-seatno" class="font-black text-slate-200 block">座號</label>
+                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：05" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label for="checkin-name" class="font-black text-slate-200 block">姓名或學號（必填）</label>
+                    <input id="checkin-name" type="text" maxlength="18" autocomplete="off" placeholder="例如：王小明" class="w-full bg-slate-900 border-2 border-sky-400/80 focus:border-emerald-400 rounded-full px-4 py-2 text-base font-black text-white focus:outline-none" />
+                </div>
+                <div id="checkin-form-err" class="hidden text-xs font-black text-rose-400 text-center"></div>
+                <button type="submit" id="btn-checkin-submit" class="w-full py-3 px-6 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                    ✅ 完成報到，開始飛行！
+                </button>
+            </form>
+
+            <div class="text-center">
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-xs font-bold text-slate-400 hover:text-slate-200 underline">
+                    暫時匿名試飛（略過報到）
                 </button>
             </div>
         </div>
@@ -2709,6 +2825,9 @@ button { cursor: pointer; }
             <div class="flex items-center gap-1">
                 <span id="top-pilot-stars" class="text-xs sm:text-sm font-black mono text-amber-300">⭐ 0 / 51</span>
             </div>
+            <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openCheckinModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow">
+                🎫 班級報到
+            </button>
             <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow">
                 🏆 星等標準 & 排行榜
             </button>
@@ -16459,8 +16578,12 @@ button { cursor: pointer; }
             const state = {
                 className: '',
                 seatNo: '',
+                checkedIn: false,
                 teacherLabel: '',
                 sheetUrl: '',
+                lastClassCode: '',
+                lastProjectedLink: '',
+                lanOriginHint: '',
                 serverInfo: {
                     available: false,
                     isCloudProduction: false,
@@ -16470,6 +16593,338 @@ button { cursor: pointer; }
                 },
                 reportedMatchIds: new Set()
             };
+
+            // =========================================================================
+            // 零外部相依純 JS ISO/IEC 18004 QR Code 編碼器 (支援 Version 1~12, ECC-L, 最高 367 Bytes)
+            // 離線教室與雲端 Render 100% 獨立運作，絕不將老師網址外傳給第三方 QR 網站！
+            // =========================================================================
+            const OfflineQrEncoder = (() => {
+                const GF_EXP = new Uint8Array(512);
+                const GF_LOG = new Uint8Array(256);
+                let x = 1;
+                for (let i = 0; i < 255; i++) {
+                    GF_EXP[i] = x;
+                    GF_LOG[x] = i;
+                    x = (x << 1) ^ (x & 0x80 ? 0x11d : 0);
+                }
+                for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+                function gfMul(a, b) {
+                    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+                }
+                function rsGenPoly(ecLen) {
+                    let poly = [1];
+                    for (let i = 0; i < ecLen; i++) {
+                        const next = new Array(poly.length + 1).fill(0);
+                        const factor = GF_EXP[i];
+                        for (let j = 0; j < poly.length; j++) {
+                            next[j] ^= poly[j];
+                            next[j + 1] ^= gfMul(poly[j], factor);
+                        }
+                        poly = next;
+                    }
+                    return poly;
+                }
+                function rsEncode(data, ecLen) {
+                    const gen = rsGenPoly(ecLen);
+                    const rem = new Uint8Array(ecLen);
+                    for (let i = 0; i < data.length; i++) {
+                        const factor = data[i] ^ rem[0];
+                        for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+                        rem[ecLen - 1] = 0;
+                        if (factor !== 0) {
+                            for (let j = 0; j < ecLen; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+                        }
+                    }
+                    return rem;
+                }
+
+                // [g1Blocks, g1Data, g2Blocks, g2Data, ecPerBlock] for ECC Level L (Versions 1..12)
+                const VER_SPECS = [
+                    null,
+                    [1, 19, 0, 0, 7],
+                    [1, 34, 0, 0, 10],
+                    [1, 55, 0, 0, 15],
+                    [1, 80, 0, 0, 20],
+                    [1, 108, 0, 0, 26],
+                    [2, 68, 0, 0, 18],
+                    [2, 78, 0, 0, 20],
+                    [2, 97, 0, 0, 24],
+                    [2, 116, 0, 0, 30],
+                    [2, 68, 2, 69, 18],
+                    [4, 81, 0, 0, 20],
+                    [2, 92, 2, 93, 24]
+                ];
+                const ALIGN_POS = [
+                    null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+                    [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58]
+                ];
+
+                function computeFormatBits(mask) {
+                    const data = (0b01 << 3) | (mask & 7); // ECC Level L = 01
+                    let rem = data << 10;
+                    for (let i = 14; i >= 10; i--) {
+                        if ((rem >>> i) & 1) rem ^= (0x537 << (i - 10));
+                    }
+                    return ((data << 10) | rem) ^ 0x5412;
+                }
+
+                function computeVersionBits(ver) {
+                    let rem = ver << 12;
+                    for (let i = 17; i >= 12; i--) {
+                        if ((rem >>> i) & 1) rem ^= (0x1f25 << (i - 12));
+                    }
+                    return (ver << 12) | rem;
+                }
+
+                function encode(text) {
+                    const bytes = new TextEncoder().encode(String(text || ''));
+                    let ver = 0;
+                    for (let v = 1; v <= 12; v++) {
+                        const sp = VER_SPECS[v];
+                        const totalData = sp[0] * sp[1] + sp[2] * sp[3];
+                        const overhead = v <= 9 ? 2 : 3; // 4-bit mode + 8/16-bit len + terminator
+                        if (bytes.length + overhead <= totalData) { ver = v; break; }
+                    }
+                    if (!ver) return null;
+
+                    const sp = VER_SPECS[ver];
+                    const totalData = sp[0] * sp[1] + sp[2] * sp[3];
+                    const bits = [];
+                    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+                    pushBits(0b0100, 4); // Byte mode
+                    pushBits(bytes.length, ver <= 9 ? 8 : 16);
+                    for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+                    const maxBits = totalData * 8;
+                    for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+                    while (bits.length % 8 !== 0) bits.push(0);
+                    const dataCw = [];
+                    for (let i = 0; i < bits.length; i += 8) {
+                        let b = 0;
+                        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+                        dataCw.push(b);
+                    }
+                    let padToggle = 0;
+                    while (dataCw.length < totalData) {
+                        dataCw.push(padToggle ? 0x11 : 0xec);
+                        padToggle ^= 1;
+                    }
+
+                    // Split into blocks & interleave Data + RS ECC
+                    const blocks = [];
+                    const ecBlocks = [];
+                    let offset = 0;
+                    for (let b = 0; b < sp[0]; b++) {
+                        const blk = dataCw.slice(offset, offset + sp[1]);
+                        offset += sp[1];
+                        blocks.push(blk);
+                        ecBlocks.push(rsEncode(blk, sp[4]));
+                    }
+                    for (let b = 0; b < sp[2]; b++) {
+                        const blk = dataCw.slice(offset, offset + sp[3]);
+                        offset += sp[3];
+                        blocks.push(blk);
+                        ecBlocks.push(rsEncode(blk, sp[4]));
+                    }
+                    const interleaved = [];
+                    const maxDataLen = Math.max(sp[1], sp[3]);
+                    for (let i = 0; i < maxDataLen; i++) {
+                        for (let b = 0; b < blocks.length; b++) {
+                            if (i < blocks[b].length) interleaved.push(blocks[b][i]);
+                        }
+                    }
+                    for (let i = 0; i < sp[4]; i++) {
+                        for (let b = 0; b < ecBlocks.length; b++) interleaved.push(ecBlocks[b][i]);
+                    }
+
+                    const size = 4 * ver + 17;
+                    const grid = Array.from({ length: size }, () => new Int8Array(size));
+                    const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+                    const setFunc = (r, c, dark) => {
+                        if (r < 0 || c < 0 || r >= size || c >= size) return;
+                        grid[r][c] = dark ? 1 : 0;
+                        isFunc[r][c] = 1;
+                    };
+
+                    // Finder patterns + separators
+                    const drawFinder = (cr, cc) => {
+                        for (let dr = -4; dr <= 4; dr++) {
+                            for (let dc = -4; dc <= 4; dc++) {
+                                const r = cr + dr, c = cc + dc;
+                                if (r < 0 || c < 0 || r >= size || c >= size) continue;
+                                const dist = Math.max(Math.abs(dr), Math.abs(dc));
+                                setFunc(r, c, dist !== 2 && dist !== 4);
+                            }
+                        }
+                    };
+                    drawFinder(3, 3);
+                    drawFinder(3, size - 4);
+                    drawFinder(size - 4, 3);
+
+                    // Alignment patterns
+                    const ap = ALIGN_POS[ver];
+                    for (let i = 0; i < ap.length; i++) {
+                        for (let j = 0; j < ap.length; j++) {
+                            if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) continue;
+                            const cr = ap[i], cc = ap[j];
+                            for (let dr = -2; dr <= 2; dr++) {
+                                for (let dc = -2; dc <= 2; dc++) {
+                                    const dist = Math.max(Math.abs(dr), Math.abs(dc));
+                                    setFunc(cr + dr, cc + dc, dist !== 1);
+                                }
+                            }
+                        }
+                    }
+
+                    // Timing patterns
+                    for (let i = 8; i < size - 8; i++) {
+                        if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+                        if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+                    }
+                    // Dark module & reserve format areas
+                    setFunc(size - 8, 8, true);
+                    for (let i = 0; i <= 8; i++) {
+                        if (!isFunc[8][i]) setFunc(8, i, false);
+                        if (!isFunc[i][8]) setFunc(i, 8, false);
+                    }
+                    for (let i = size - 8; i < size; i++) {
+                        if (!isFunc[8][i]) setFunc(8, i, false);
+                        if (!isFunc[i][8]) setFunc(i, 8, false);
+                    }
+                    // Version info (V7+)
+                    if (ver >= 7) {
+                        const vBits = computeVersionBits(ver);
+                        for (let i = 0; i < 18; i++) {
+                            const bit = ((vBits >>> i) & 1) === 1;
+                            const a = Math.floor(i / 3);
+                            const b = size - 11 + (i % 3);
+                            setFunc(a, b, bit);
+                            setFunc(b, a, bit);
+                        }
+                    }
+
+                    // Place data bits in standard zigzag
+                    const streamBits = [];
+                    for (let i = 0; i < interleaved.length; i++) {
+                        for (let b = 7; b >= 0; b--) streamBits.push((interleaved[i] >>> b) & 1);
+                    }
+                    let bitIdx = 0;
+                    let upward = true;
+                    for (let right = size - 1; right >= 1; right -= 2) {
+                        if (right === 6) right = 5;
+                        for (let step = 0; step < size; step++) {
+                            const r = upward ? (size - 1 - step) : step;
+                            for (let dx = 0; dx < 2; dx++) {
+                                const c = right - dx;
+                                if (!isFunc[r][c]) {
+                                    grid[r][c] = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+                                }
+                            }
+                        }
+                        upward = !upward;
+                    }
+
+                    // Choose best mask (0..7)
+                    const maskFn = [
+                        (r, c) => (r + c) % 2 === 0,
+                        (r, c) => r % 2 === 0,
+                        (r, c) => c % 3 === 0,
+                        (r, c) => (r + c) % 3 === 0,
+                        (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+                        (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
+                        (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0,
+                        (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0
+                    ];
+
+                    function applyMask(maskIdx) {
+                        const m = grid.map(row => new Int8Array(row));
+                        const fn = maskFn[maskIdx];
+                        for (let r = 0; r < size; r++) {
+                            for (let c = 0; c < size; c++) {
+                                if (!isFunc[r][c] && fn(r, c)) m[r][c] ^= 1;
+                            }
+                        }
+                        const fb = computeFormatBits(maskIdx);
+                        // ISO/IEC 18004 格式資訊位元 (Bit 14=MSB .. Bit 0=LSB)
+                        const fBit = (idx) => (fb >>> idx) & 1;
+                        // Copy 1 (左上定位圖案周圍)
+                        for (let c = 0; c <= 5; c++) m[8][c] = fBit(14 - c);
+                        m[8][7] = fBit(8);
+                        m[8][8] = fBit(7);
+                        m[7][8] = fBit(6);
+                        for (let r = 5; r >= 0; r--) m[r][8] = fBit(r);
+                        // Copy 2 (左下縱向 + 右上橫向)
+                        for (let i = 0; i < 7; i++) m[size - 1 - i][8] = fBit(14 - i);
+                        for (let i = 0; i < 8; i++) m[8][size - 8 + i] = fBit(7 - i);
+                        return m;
+                    }
+
+                    function penalty(m) {
+                        let score = 0;
+                        let darkCount = 0;
+                        for (let r = 0; r < size; r++) {
+                            let run = 1;
+                            for (let c = 0; c < size; c++) {
+                                darkCount += m[r][c];
+                                if (c > 0 && m[r][c] === m[r][c - 1]) run++;
+                                else { if (run >= 5) score += 3 + (run - 5); run = 1; }
+                            }
+                            if (run >= 5) score += 3 + (run - 5);
+                        }
+                        for (let c = 0; c < size; c++) {
+                            let run = 1;
+                            for (let r = 0; r < size; r++) {
+                                if (r > 0 && m[r][c] === m[r - 1][c]) run++;
+                                else { if (run >= 5) score += 3 + (run - 5); run = 1; }
+                            }
+                            if (run >= 5) score += 3 + (run - 5);
+                        }
+                        for (let r = 0; r < size - 1; r++) {
+                            for (let c = 0; c < size - 1; c++) {
+                                const v = m[r][c];
+                                if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) score += 3;
+                            }
+                        }
+                        const ratioDiff = Math.abs(Math.round((darkCount * 100) / (size * size)) - 50);
+                        score += Math.floor(ratioDiff / 5) * 10;
+                        return score;
+                    }
+
+                    let bestMat = null, bestPen = Infinity;
+                    for (let k = 0; k < 8; k++) {
+                        const cand = applyMask(k);
+                        const p = penalty(cand);
+                        if (p < bestPen) { bestPen = p; bestMat = cand; }
+                    }
+                    return { size, matrix: bestMat };
+                }
+
+                function drawToCanvas(canvas, text) {
+                    if (!canvas) return false;
+                    const res = encode(text);
+                    if (!res) return false;
+                    const quiet = 4;
+                    const total = res.size + quiet * 2;
+                    const scale = Math.max(4, Math.floor(260 / total));
+                    const px = total * scale;
+                    canvas.width = px;
+                    canvas.height = px;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, px, px);
+                    ctx.fillStyle = '#000000';
+                    for (let r = 0; r < res.size; r++) {
+                        for (let c = 0; c < res.size; c++) {
+                            if (res.matrix[r][c]) {
+                                ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+                            }
+                        }
+                    }
+                    return true;
+                }
+
+                return { encode, drawToCanvas };
+            })();
 
             function isValidSheetUrl(u) {
                 if (typeof u !== 'string') return false;
@@ -16509,11 +16964,13 @@ button { cursor: pointer; }
                     const s = JSON.parse(localStorage.getItem(KEY_STUDENT) || '{}');
                     state.className = String(s.className || '').trim().slice(0, 20);
                     state.seatNo = String(s.seatNo || '').trim().slice(0, 10);
+                    state.checkedIn = !!s.checkedIn;
                 } catch (_) {}
                 try {
                     const t = JSON.parse(localStorage.getItem(KEY_TEACHER) || '{}');
                     state.teacherLabel = String(t.label || '').trim().slice(0, 40);
                     state.sheetUrl = isValidSheetUrl(t.url) ? t.url.trim() : '';
+                    state.lastClassCode = String(t.code || '').trim().toUpperCase().slice(0, 8);
                 } catch (_) {}
             }
 
@@ -16521,7 +16978,8 @@ button { cursor: pointer; }
                 try {
                     localStorage.setItem(KEY_TEACHER, JSON.stringify({
                         label: state.teacherLabel,
-                        url: state.sheetUrl
+                        url: state.sheetUrl,
+                        code: state.lastClassCode || ''
                     }));
                 } catch (_) {}
             }
@@ -16534,7 +16992,8 @@ button { cursor: pointer; }
                 try {
                     localStorage.setItem(KEY_STUDENT, JSON.stringify({
                         className: state.className,
-                        seatNo: state.seatNo
+                        seatNo: state.seatNo,
+                        checkedIn: state.checkedIn
                     }));
                 } catch (_) {}
             }
@@ -16800,6 +17259,7 @@ button { cursor: pointer; }
             function clearLocalTeacherBinding() {
                 state.teacherLabel = '';
                 state.sheetUrl = '';
+                state.lastClassCode = '';
                 saveTeacherStorage();
                 const lblEl = document.getElementById('input-teacher-label');
                 const urlEl = document.getElementById('input-teacher-sheet-url');
@@ -16809,26 +17269,333 @@ button { cursor: pointer; }
                 setModalStatus('🗑️ 已清除此裝置的老師試算表綁定。', true);
             }
 
-            function init() {
+            async function resolvePublicBaseUrl() {
+                const isLocalhost = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+                if (isLocalhost && /^https?:/i.test(window.location.protocol)) {
+                    try {
+                        const r = await fetch('/api/lan-info', { cache: 'no-store' });
+                        if (r.ok) {
+                            const info = await r.json();
+                            if (info && Array.isArray(info.urls) && info.urls.length > 0) {
+                                state.lanOriginHint = info.urls[0].replace(/\/$/, '');
+                                return state.lanOriginHint + '/';
+                            }
+                        }
+                    } catch (_) {}
+                }
+                return `${window.location.origin}${window.location.pathname}`;
+            }
+
+            async function openQrProjectionModal() {
+                const urlEl = document.getElementById('input-teacher-sheet-url');
+                const lblEl = document.getElementById('input-teacher-label');
+                const customCodeEl = document.getElementById('input-teacher-custom-code');
+                const url = urlEl ? urlEl.value.trim() : state.sheetUrl;
+                const label = lblEl ? lblEl.value.trim().slice(0, 40) : state.teacherLabel;
+                const customCode = customCodeEl ? customCodeEl.value.trim().toUpperCase() : '';
+
+                if (!isValidSheetUrl(url)) {
+                    setModalStatus('⚠️ 請先在步驟 2 貼上有效的 Google Apps Script 網址（結尾 /exec）！', false);
+                    return;
+                }
+                state.teacherLabel = label;
+                state.sheetUrl = url;
+                saveTeacherStorage();
+                syncUI();
+
+                let shortCode = '';
+                if (/^https?:/i.test(window.location.protocol)) {
+                    try {
+                        const resp = await fetch('/api/class-code', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ label, sheetUrl: url, customCode: customCode || undefined })
+                        });
+                        const res = await resp.json();
+                        if (resp.ok && res.ok && res.code) {
+                            shortCode = res.code;
+                            state.lastClassCode = shortCode;
+                            saveTeacherStorage();
+                        } else if (!resp.ok && res.error) {
+                            setModalStatus(`⚠️ ${res.error}`, false);
+                            return;
+                        }
+                    } catch (_) {}
+                }
+
+                const baseUrl = await resolvePublicBaseUrl();
+                let qrTargetUrl = '';
+                if (shortCode) {
+                    qrTargetUrl = `${baseUrl}?code=${encodeURIComponent(shortCode)}`;
+                } else {
+                    const token = encodeBase64UrlUtf8({ label, url });
+                    qrTargetUrl = `${baseUrl}?tcfg=${token}`;
+                }
+                state.lastProjectedLink = qrTargetUrl;
+
+                const titleEl = document.getElementById('teacher-qr-title');
+                const codeEl = document.getElementById('teacher-qr-code-display');
+                const urlHintEl = document.getElementById('teacher-qr-url-hint');
+                const toastEl = document.getElementById('teacher-qr-copy-toast');
+                const canvas = document.getElementById('teacher-qr-canvas');
+
+                if (titleEl) titleEl.textContent = label ? `📺 【${label}】學生報到投影畫面` : '📺 班級報到投影畫面';
+                if (codeEl) codeEl.textContent = shortCode || '掃碼加入';
+                if (urlHintEl) urlHintEl.textContent = shortCode ? `${baseUrl}（代碼：${shortCode}）` : qrTargetUrl;
+                if (toastEl) toastEl.classList.add('hidden');
+
+                if (canvas) {
+                    const ok = OfflineQrEncoder.drawToCanvas(canvas, qrTargetUrl);
+                    if (!ok && shortCode) {
+                        OfflineQrEncoder.drawToCanvas(canvas, `${baseUrl}?code=${shortCode}`);
+                    }
+                }
+
+                closeTeacherModal();
+                const qrModal = document.getElementById('teacher-qr-modal');
+                if (qrModal) qrModal.classList.remove('hidden');
+            }
+
+            function closeQrProjectionModal() {
+                const qrModal = document.getElementById('teacher-qr-modal');
+                if (qrModal) qrModal.classList.add('hidden');
+            }
+
+            async function copyProjectedLink() {
+                const link = state.lastProjectedLink || '';
+                if (!link) return;
+                const toastEl = document.getElementById('teacher-qr-copy-toast');
+                try {
+                    await navigator.clipboard.writeText(link);
+                    if (toastEl) {
+                        toastEl.textContent = '✅ 已複製班級快速加入連結！';
+                        toastEl.classList.remove('hidden');
+                    }
+                } catch (_) {
+                    window.prompt('請複製以下班級快速加入連結：', link);
+                }
+            }
+
+            function syncCheckinModalUI() {
+                const badgeEl = document.getElementById('checkin-teacher-badge');
+                const clsEl = document.getElementById('checkin-class');
+                const seatEl = document.getElementById('checkin-seatno');
+                const nameEl = document.getElementById('checkin-name');
+                const activeLabel = state.teacherLabel || state.serverInfo.serverLabel || '';
+
+                if (badgeEl) {
+                    if (state.sheetUrl) {
+                        badgeEl.textContent = `✅ 已連結：${state.teacherLabel || '老師試算表'}`;
+                        badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                    } else if (state.serverInfo.serverConfigured) {
+                        badgeEl.textContent = `🏫 教室自動連結：${state.serverInfo.serverLabel || '老師試算表'}`;
+                        badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/60';
+                    } else if (state.serverInfo.hasLocalCsvBackup) {
+                        badgeEl.textContent = '💾 教室本機成績備份';
+                        badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
+                    } else {
+                        badgeEl.textContent = '尚未綁定（可輸入 4 碼代碼）';
+                        badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                    }
+                }
+                if (clsEl && !clsEl.value) clsEl.value = state.className || activeLabel;
+                if (seatEl && !seatEl.value) seatEl.value = state.seatNo || '';
+                if (nameEl && !nameEl.value && window.PilotAccountManager && window.PilotAccountManager.currentPilotId !== '飛行員_01') {
+                    nameEl.value = window.PilotAccountManager.currentPilotId;
+                }
+            }
+
+            function openCheckinModal() {
+                const errEl = document.getElementById('checkin-form-err');
+                const codeMsgEl = document.getElementById('checkin-code-msg');
+                if (errEl) errEl.classList.add('hidden');
+                if (codeMsgEl) codeMsgEl.classList.add('hidden');
+                const clsEl = document.getElementById('checkin-class');
+                const seatEl = document.getElementById('checkin-seatno');
+                const nameEl = document.getElementById('checkin-name');
+                const activeLabel = state.teacherLabel || state.serverInfo.serverLabel || '';
+                if (clsEl) clsEl.value = state.className || activeLabel;
+                if (seatEl) seatEl.value = state.seatNo || '';
+                if (nameEl) {
+                    const curName = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || '';
+                    nameEl.value = curName && curName !== '飛行員_01' ? curName : '';
+                }
+                syncCheckinModalUI();
+                const modal = document.getElementById('student-checkin-modal');
+                if (modal) modal.classList.remove('hidden');
+                setTimeout(() => {
+                    const hasTeacher = !!(state.sheetUrl || state.serverInfo.serverConfigured);
+                    const focusTarget = hasTeacher ? (seatEl && !seatEl.value ? seatEl : nameEl) : document.getElementById('checkin-code-input');
+                    if (focusTarget) focusTarget.focus();
+                }, 80);
+            }
+
+            function closeCheckinModal(skipped = false) {
+                if (skipped) {
+                    try { sessionStorage.setItem('fai_f9a_checkin_skipped', '1'); } catch (_) {}
+                }
+                const modal = document.getElementById('student-checkin-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            async function lookupAndApplyShortCode(rawCode, silent = false) {
+                const code = String(rawCode || '').trim().toUpperCase();
+                if (!/^[A-Z0-9]{4,8}$/.test(code)) {
+                    return { ok: false, error: '請輸入 4～6 碼英文或數字代碼（例如 1018）' };
+                }
+                try {
+                    const resp = await fetch(`/api/class-code?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+                    const res = await resp.json();
+                    if (!resp.ok || !res.ok || !isValidSheetUrl(res.sheetUrl)) {
+                        return { ok: false, error: (res && res.error) || '找不到此班級代碼，請向老師確認！' };
+                    }
+                    state.teacherLabel = String(res.label || code).trim().slice(0, 40);
+                    state.sheetUrl = res.sheetUrl.trim();
+                    state.lastClassCode = res.code;
+                    if (!state.className && state.teacherLabel) {
+                        state.className = state.teacherLabel.slice(0, 20);
+                    }
+                    saveTeacherStorage();
+                    syncUI();
+                    syncCheckinModalUI();
+                    const clsEl = document.getElementById('checkin-class');
+                    if (clsEl && (!clsEl.value || clsEl.value === '未填班級') && state.teacherLabel) {
+                        clsEl.value = state.teacherLabel.slice(0, 20);
+                    }
+                    if (!silent && typeof showRefereeBanner === 'function') {
+                        showRefereeBanner(`📊 已透過代碼 ${res.code} 連結老師成績表：【${state.teacherLabel}】`);
+                    }
+                    return { ok: true, code: res.code, label: state.teacherLabel };
+                } catch (err) {
+                    return { ok: false, error: '無法連線伺服器查詢代碼，請確認網路連線。' };
+                }
+            }
+
+            async function applyShortCodeFromInput() {
+                const inp = document.getElementById('checkin-code-input');
+                const msgEl = document.getElementById('checkin-code-msg');
+                const raw = inp ? inp.value.trim() : '';
+                if (!raw) {
+                    if (msgEl) {
+                        msgEl.textContent = '⚠️ 請先輸入黑板上的 4 碼班級代碼！';
+                        msgEl.className = 'text-[11px] font-black text-rose-400';
+                        msgEl.classList.remove('hidden');
+                    }
+                    return false;
+                }
+                const res = await lookupAndApplyShortCode(raw, false);
+                if (msgEl) {
+                    msgEl.textContent = res.ok
+                        ? `✅ 代碼 ${res.code} 綁定成功！已連結【${res.label}】`
+                        : `⚠️ ${res.error}`;
+                    msgEl.className = `text-[11px] font-black ${res.ok ? 'text-emerald-300' : 'text-rose-400'}`;
+                    msgEl.classList.remove('hidden');
+                }
+                if (res.ok && inp) inp.value = '';
+                return res.ok;
+            }
+
+            async function submitCheckin() {
+                const codeInp = document.getElementById('checkin-code-input');
+                const clsEl = document.getElementById('checkin-class');
+                const seatEl = document.getElementById('checkin-seatno');
+                const nameEl = document.getElementById('checkin-name');
+                const errEl = document.getElementById('checkin-form-err');
+
+                if (codeInp && codeInp.value.trim()) {
+                    const codeOk = await applyShortCodeFromInput();
+                    if (!codeOk) return;
+                }
+
+                const nameVal = nameEl ? nameEl.value.trim().slice(0, 18) : '';
+                const classVal = clsEl ? clsEl.value.trim().slice(0, 20) : '';
+                const seatVal = seatEl ? seatEl.value.trim().slice(0, 10) : '';
+
+                if (!nameVal || nameVal === '飛行員_01') {
+                    if (errEl) {
+                        errEl.textContent = '⚠️ 請輸入你的真實姓名或學號（避免與預設名稱重複）！';
+                        errEl.classList.remove('hidden');
+                    }
+                    if (nameEl) nameEl.focus();
+                    return;
+                }
+
+                state.className = classVal || state.teacherLabel || state.serverInfo.serverLabel || '';
+                state.seatNo = seatVal;
+                state.checkedIn = true;
+                try {
+                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                        className: state.className,
+                        seatNo: state.seatNo,
+                        checkedIn: true
+                    }));
+                } catch (_) {}
+
+                if (window.PilotAccountManager) {
+                    window.PilotAccountManager.switchAccount(nameVal);
+                }
+                if (window.lanManager) {
+                    window.lanManager.playerName = nameVal;
+                    const lanInp = document.getElementById('input-lan-name');
+                    if (lanInp) lanInp.value = nameVal;
+                }
+
+                syncUI();
+                closeCheckinModal(false);
+                const fullTag = [state.className, state.seatNo ? `${state.seatNo}號` : '', nameVal].filter(Boolean).join(' ');
+                if (typeof showRefereeBanner === 'function') {
+                    showRefereeBanner(`🎉 報到成功！歡迎【${fullTag}】，所有成績將自動登記到您的名下！`);
+                }
+            }
+
+            function maybeAutoPromptCheckin(forceFromLink = false) {
+                try {
+                    if (!forceFromLink && sessionStorage.getItem('fai_f9a_checkin_skipped') === '1') return;
+                } catch (_) {}
+                const tModal = document.getElementById('teacher-sheet-modal');
+                const qModal = document.getElementById('teacher-qr-modal');
+                if ((tModal && !tModal.classList.contains('hidden')) || (qModal && !qModal.classList.contains('hidden'))) return;
+
+                const curPilot = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || '飛行員_01';
+                const hasTeacherTarget = !!(state.sheetUrl || state.serverInfo.serverConfigured);
+                const needsName = (!state.checkedIn || curPilot === '飛行員_01');
+                if (hasTeacherTarget && needsName) {
+                    openCheckinModal();
+                }
+            }
+
+            async function init() {
                 loadStorage();
-                // 解析老師專屬課堂連結參數 ?tcfg=... 並自動綁定，隨後清理網址列保持清爽
+                let boundViaUrl = false;
+                // 解析老師專屬課堂連結參數 (?tcfg=... 或 ?code=1018) 並自動綁定，隨後清理網址列保持清爽
                 try {
                     const params = new URLSearchParams(window.location.search);
                     const tcfg = params.get('tcfg');
+                    const shortCode = params.get('code');
                     if (tcfg) {
                         const parsed = decodeBase64UrlUtf8(tcfg);
                         if (parsed && isValidSheetUrl(parsed.url)) {
                             state.teacherLabel = String(parsed.label || '').trim().slice(0, 40);
                             state.sheetUrl = parsed.url.trim();
                             saveTeacherStorage();
+                            boundViaUrl = true;
                             if (typeof showRefereeBanner === 'function') {
                                 showRefereeBanner(`📊 已自動連結老師成績表：【${state.teacherLabel || 'Google 試算表'}】`);
                             }
                         }
                         params.delete('tcfg');
+                    }
+                    if (shortCode) {
+                        params.delete('code');
+                    }
+                    if (tcfg || shortCode) {
                         const nextQs = params.toString();
                         const cleanUrl = window.location.pathname + (nextQs ? `?${nextQs}` : '') + window.location.hash;
                         window.history.replaceState({}, '', cleanUrl);
+                    }
+                    if (shortCode) {
+                        const codeRes = await lookupAndApplyShortCode(shortCode, false);
+                        if (codeRes.ok) boundViaUrl = true;
                     }
                 } catch (_) {}
 
@@ -16836,10 +17603,10 @@ button { cursor: pointer; }
 
                 // 偵測是否有本機/Render server.js 並同步教室區網老師設定
                 if (/^https?:/i.test(window.location.protocol)) {
-                    fetch('/api/teacher-config', { cache: 'no-store' })
-                        .then(r => r.ok ? r.json() : null)
-                        .then(cfg => {
-                            if (!cfg) return;
+                    try {
+                        const r = await fetch('/api/teacher-config', { cache: 'no-store' });
+                        const cfg = r.ok ? await r.json() : null;
+                        if (cfg) {
                             state.serverInfo = {
                                 available: true,
                                 isCloudProduction: !!cfg.isCloudProduction,
@@ -16848,9 +17615,12 @@ button { cursor: pointer; }
                                 serverLabel: cfg.label || ''
                             };
                             syncUI();
-                        })
-                        .catch(() => {});
+                        }
+                    } catch (_) {}
                 }
+
+                // 若已綁定老師成績表且學生尚未報到改名，自動彈出一次友善報到視窗防忘記改名！
+                setTimeout(() => maybeAutoPromptCheckin(boundViaUrl), 450);
             }
 
             return {
@@ -16862,6 +17632,13 @@ button { cursor: pointer; }
                 reportMultiplayerMatch,
                 openTeacherModal,
                 closeTeacherModal,
+                openQrProjectionModal,
+                closeQrProjectionModal,
+                copyProjectedLink,
+                openCheckinModal,
+                closeCheckinModal,
+                applyShortCodeFromInput,
+                submitCheckin,
                 copyAppsScript,
                 testConnection,
                 generateAndCopyStudentLink,
