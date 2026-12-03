@@ -193,6 +193,7 @@ function serializeRoomState(room) {
     seatMap[seat] = c ? {
       clientId: c.id,
       name: c.name,
+      classCode: c.classCode || '',
       className: c.className || '',
       seatNo: c.seatNo || '',
       hasGamepad: c.hasGamepad,
@@ -204,6 +205,7 @@ function serializeRoomState(room) {
     players.push({
       id: c.id,
       name: c.name,
+      classCode: c.classCode || '',
       className: c.className || '',
       seatNo: c.seatNo || '',
       seat: c.seat,
@@ -218,6 +220,7 @@ function serializeRoomState(room) {
         seatId: sId,
         clientId: rec.clientId,
         name: rec.name,
+        classCode: rec.classCode || '',
         className: rec.className || '',
         seatNo: rec.seatNo || ''
       };
@@ -404,6 +407,7 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'create_room') {
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (typeof msg.classCode === 'string') client.classCode = msg.classCode.trim().toUpperCase().slice(0, 8);
     if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
     if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
     if (typeof msg.teacherSheetUrl === 'string' && isValidGoogleAppsScriptUrl(msg.teacherSheetUrl)) {
@@ -456,6 +460,7 @@ function handleWsMessage(client, msg) {
     const targetRoomId = String(msg.roomId || '').trim().slice(0, 40);
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (typeof msg.classCode === 'string') client.classCode = msg.classCode.trim().toUpperCase().slice(0, 8);
     if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
     if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
     if (typeof msg.teacherSheetUrl === 'string' && isValidGoogleAppsScriptUrl(msg.teacherSheetUrl)) {
@@ -855,6 +860,7 @@ function handleWsMessage(client, msg) {
           seatId: seat,
           clientId: occ.id,
           name: occ.name || seat,
+          classCode: occ.classCode || '',
           className: occ.className || '',
           seatNo: occ.seatNo || '',
           teacherSheetUrl: occ.teacherSheetUrl || ''
@@ -1464,6 +1470,457 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
+const APP_VERSION = 'v0.02';
+const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
+const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
+const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
+
+/**************************************************************************
+ * ☁️ v0.02 多老師帳號後台 ＋ 學生雲端永久存檔引擎 (CloudAccountDB)
+ * - 若設定了 MASTER_CLOUD_DB_URL + MASTER_CLOUD_DB_SECRET (Render 環境變數或教室
+ *   master_db_config.json)，即自動連線管理者 Google 雲端硬碟總管試算表（Render
+ *   與電腦教室區網 100% 共用所有老師班級、學生帳號與 ⭐星星進度！）
+ * - 若尚未設定外部總管試算表，自動以本機 cloud_db.json 提供完整相同功能（離線可用）
+ **************************************************************************/
+function loadMasterCloudConfig() {
+  const envUrl = String(process.env.MASTER_CLOUD_DB_URL || '').trim();
+  const envSecret = String(process.env.MASTER_CLOUD_DB_SECRET || '').trim();
+  if (isValidGoogleAppsScriptUrl(envUrl) && envSecret) {
+    return { url: envUrl, secret: envSecret, source: 'ENV' };
+  }
+  if (!IS_CLOUD_PRODUCTION) {
+    try {
+      if (fs.existsSync(MASTER_DB_CONFIG_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(MASTER_DB_CONFIG_FILE, 'utf8'));
+        if (isValidGoogleAppsScriptUrl(parsed.url) && String(parsed.secret || '').trim()) {
+          return { url: parsed.url.trim(), secret: String(parsed.secret).trim(), source: 'LOCAL_FILE' };
+        }
+      }
+    } catch (_) {}
+  }
+  return { url: '', secret: '', source: 'NONE' };
+}
+
+const SESSION_HMAC_KEY = (process.env.MASTER_CLOUD_DB_SECRET || process.env.SESSION_SECRET || crypto.createHash('sha256').update(__dirname + '|FAI_F9A_V002').digest('hex'));
+
+function hashTeacherPassword(password, salt) {
+  return crypto.scryptSync(String(password || ''), String(salt || ''), 32).toString('hex');
+}
+
+function signTeacherToken(payload) {
+  const data = {
+    teacherId: payload.teacherId,
+    email: payload.email,
+    displayName: payload.displayName,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+  };
+  const b64 = Buffer.from(JSON.stringify(data), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_HMAC_KEY).update(b64).digest('base64url');
+  return `${b64}.${sig}`;
+}
+
+function verifyTeacherToken(req) {
+  const auth = String(req.headers['authorization'] || '');
+  const m = auth.match(/^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
+  if (!m) return null;
+  const [b64, sig] = m[1].split('.');
+  const expected = crypto.createHmac('sha256', SESSION_HMAC_KEY).update(b64).digest('base64url');
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8'));
+    if (!parsed || !parsed.teacherId || (parsed.exp && Date.now() > parsed.exp)) return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function loadLocalCloudDb() {
+  const empty = { teachers: [], classes: [], students: [], personalBest: [], multiplayerMatches: [] };
+  try {
+    if (fs.existsSync(LOCAL_CLOUD_DB_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_CLOUD_DB_FILE, 'utf8'));
+      return {
+        teachers: Array.isArray(parsed.teachers) ? parsed.teachers : [],
+        classes: Array.isArray(parsed.classes) ? parsed.classes : [],
+        students: Array.isArray(parsed.students) ? parsed.students : [],
+        personalBest: Array.isArray(parsed.personalBest) ? parsed.personalBest : [],
+        multiplayerMatches: Array.isArray(parsed.multiplayerMatches) ? parsed.multiplayerMatches : []
+      };
+    }
+  } catch (_) {}
+  return empty;
+}
+
+function saveLocalCloudDb(db) {
+  try {
+    fs.mkdirSync(LOCAL_CLOUD_DB_DIR, { recursive: true });
+    fs.writeFileSync(LOCAL_CLOUD_DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[CloudDB] Local save warning:', err.message);
+  }
+}
+
+async function callMasterCloudDb(action, payload = {}) {
+  const cfg = loadMasterCloudConfig();
+  if (cfg.url && cfg.secret) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      const resp = await fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain; charset=UTF-8' },
+        body: JSON.stringify({ ...payload, action, secret: cfg.secret }),
+        redirect: 'follow',
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const text = await resp.text();
+      return JSON.parse(text);
+    } catch (err) {
+      return { ok: false, error: `雲端資料庫連線失敗：${err.message}` };
+    }
+  }
+
+  // 本機備援引擎 (完整鏡像 Google 總管試算表行為，離線教室 / 尚未綁定雲端時立即運作)
+  const db = loadLocalCloudDb();
+  const ts = formatNowTaipei();
+
+  if (action === 'register_teacher') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const displayName = String(payload.displayName || '').trim().slice(0, 24);
+    const schoolName = String(payload.schoolName || '').trim().slice(0, 30);
+    if (!email || !displayName || !payload.passwordHash || !payload.salt) {
+      return { ok: false, error: '請填寫完整的老師姓名、帳號與密碼' };
+    }
+    if (db.teachers.some(t => t.email === email)) {
+      return { ok: false, error: '此老師帳號已被註冊，請直接登入！' };
+    }
+    const teacher = {
+      teacherId: 'T_' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+      email,
+      displayName,
+      schoolName,
+      passwordHash: String(payload.passwordHash),
+      salt: String(payload.salt),
+      status: 'APPROVED',
+      spreadsheetId: '',
+      spreadsheetUrl: '',
+      createdAt: ts
+    };
+    db.teachers.push(teacher);
+    saveLocalCloudDb(db);
+    return {
+      ok: true,
+      teacher: {
+        teacherId: teacher.teacherId,
+        email: teacher.email,
+        displayName: teacher.displayName,
+        schoolName: teacher.schoolName,
+        status: teacher.status,
+        spreadsheetUrl: ''
+      }
+    };
+  }
+
+  if (action === 'find_teacher') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const t = db.teachers.find(x => x.email === email);
+    if (!t) return { ok: false, error: '找不到此老師帳號' };
+    return { ok: true, teacher: t };
+  }
+
+  if (action === 'get_teacher_overview') {
+    const t = db.teachers.find(x => x.teacherId === String(payload.teacherId));
+    if (!t) return { ok: false, error: '老師帳號不存在' };
+    const classes = db.classes
+      .filter(c => c.teacherId === t.teacherId)
+      .map(c => ({
+        classCode: c.classCode,
+        className: c.className,
+        allowSelfRegister: !!c.allowSelfRegister,
+        studentCount: db.students.filter(s => s.classCode === c.classCode).length,
+        createdAt: c.createdAt
+      }));
+    return {
+      ok: true,
+      teacher: {
+        teacherId: t.teacherId,
+        email: t.email,
+        displayName: t.displayName,
+        schoolName: t.schoolName,
+        status: t.status,
+        spreadsheetUrl: t.spreadsheetUrl || ''
+      },
+      classes
+    };
+  }
+
+  if (action === 'create_class') {
+    const t = db.teachers.find(x => x.teacherId === String(payload.teacherId));
+    if (!t) return { ok: false, error: '老師帳號不存在' };
+    const className = String(payload.className || '').trim().slice(0, 24);
+    if (!className) return { ok: false, error: '請輸入班級名稱' };
+    const allowSelfRegister = !!payload.allowSelfRegister;
+    const studentCount = Math.max(0, Math.min(60, parseInt(payload.studentCount, 10) || 0));
+
+    let code = String(payload.customCode || '').trim().toUpperCase();
+    const used = new Set(db.classes.map(c => c.classCode));
+    if (code) {
+      if (!/^[A-Z0-9]{4,6}$/.test(code)) return { ok: false, error: '班級代碼需為 4～6 碼英文或數字' };
+      if (used.has(code)) return { ok: false, error: `代碼 ${code} 已被使用，請換一組代碼` };
+    } else {
+      for (let k = 0; k < 50; k++) {
+        const cand = String(1000 + crypto.randomInt(9000));
+        if (!used.has(cand)) { code = cand; break; }
+      }
+    }
+
+    const cls = { classCode: code, teacherId: t.teacherId, className, allowSelfRegister, studentCount, createdAt: ts };
+    db.classes.push(cls);
+
+    const students = [];
+    for (let n = 1; n <= studentCount; n++) {
+      const seatNo = String(n).padStart(2, '0');
+      const pin = String(1000 + crypto.randomInt(9000));
+      const rec = {
+        classCode: code,
+        className,
+        seatNo,
+        nickname: `${seatNo}號選手`,
+        pin,
+        totalStars: 0,
+        stages: {},
+        customAppearance: {},
+        lastLoginAt: ''
+      };
+      db.students.push(rec);
+      students.push({ seatNo: rec.seatNo, nickname: rec.nickname, pin: rec.pin, totalStars: 0, lastLoginAt: '' });
+    }
+    saveLocalCloudDb(db);
+    return { ok: true, classInfo: cls, students };
+  }
+
+  if (action === 'lookup_class_code') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls) return { ok: false, error: '找不到此班級代碼' };
+    const t = db.teachers.find(x => x.teacherId === cls.teacherId);
+    return {
+      ok: true,
+      classInfo: {
+        classCode: cls.classCode,
+        className: cls.className,
+        allowSelfRegister: !!cls.allowSelfRegister,
+        teacherName: t ? t.displayName : '',
+        schoolName: t ? t.schoolName : ''
+      }
+    };
+  }
+
+  if (action === 'get_class_detail') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls || cls.teacherId !== String(payload.teacherId)) {
+      return { ok: false, error: '無權限存取此班級或班級不存在' };
+    }
+    const students = db.students
+      .filter(s => s.classCode === code)
+      .map(s => ({ seatNo: s.seatNo, nickname: s.nickname, pin: s.pin, totalStars: s.totalStars || 0, lastLoginAt: s.lastLoginAt || '' }));
+    const personalBest = db.personalBest.filter(p => p.classCode === code);
+    const multiplayerMatches = db.multiplayerMatches.filter(m => m.classCode === code);
+    return { ok: true, classInfo: cls, students, personalBest, multiplayerMatches };
+  }
+
+  if (action === 'reset_student_pin') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls || cls.teacherId !== String(payload.teacherId)) return { ok: false, error: '無權限' };
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
+    if (!stu) return { ok: false, error: '找不到此座號' };
+    stu.pin = String(payload.newPin || (1000 + crypto.randomInt(9000))).trim();
+    saveLocalCloudDb(db);
+    return { ok: true, seatNo: stu.seatNo, pin: stu.pin };
+  }
+
+  if (action === 'student_login') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls) return { ok: false, error: '找不到此班級代碼，請向老師確認！' };
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const pin = String(payload.pin || '').trim();
+    const reqNick = String(payload.nickname || '').trim().slice(0, 18);
+    if (!seatNo || !pin) return { ok: false, error: '請輸入座號與 4 碼登入碼！' };
+
+    let stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
+    if (stu) {
+      if (String(stu.pin).trim() !== pin) {
+        return { ok: false, error: '4 碼登入碼不正確！若忘記請老師在後台協助查詢或重設。' };
+      }
+      if (reqNick) stu.nickname = reqNick;
+      stu.lastLoginAt = ts;
+      saveLocalCloudDb(db);
+      return {
+        ok: true,
+        student: {
+          classCode: cls.classCode,
+          className: cls.className,
+          seatNo: stu.seatNo,
+          nickname: stu.nickname,
+          totalStars: stu.totalStars || 0,
+          stages: stu.stages || {},
+          customAppearance: stu.customAppearance || {}
+        }
+      };
+    }
+
+    if (!cls.allowSelfRegister) {
+      return { ok: false, error: `此班級查無 ${seatNo} 號，請確認座號是否正確！` };
+    }
+    stu = {
+      classCode: cls.classCode,
+      className: cls.className,
+      seatNo,
+      nickname: reqNick || `${seatNo}號選手`,
+      pin,
+      totalStars: 0,
+      stages: {},
+      customAppearance: {},
+      lastLoginAt: ts
+    };
+    db.students.push(stu);
+    saveLocalCloudDb(db);
+    return {
+      ok: true,
+      isNew: true,
+      student: {
+        classCode: cls.classCode,
+        className: cls.className,
+        seatNo: stu.seatNo,
+        nickname: stu.nickname,
+        totalStars: 0,
+        stages: {},
+        customAppearance: {}
+      }
+    };
+  }
+
+  if (action === 'student_save') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const pin = String(payload.pin || '').trim();
+    const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
+    if (!stu) return { ok: false, error: '找不到學生紀錄' };
+    if (String(stu.pin).trim() !== pin) return { ok: false, error: '登入碼驗證失敗' };
+    if (payload.nickname) stu.nickname = String(payload.nickname).trim().slice(0, 18);
+    stu.totalStars = Number(payload.totalStars || 0);
+    stu.stages = payload.stages || {};
+    stu.customAppearance = payload.customAppearance || {};
+    stu.lastLoginAt = ts;
+    saveLocalCloudDb(db);
+    return { ok: true };
+  }
+
+  if (action === 'report_personal_best') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls) return { ok: false, skipped: true };
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const nick = String(payload.nickname || payload.studentName || '選手').trim();
+    const modeKey = String(payload.modeKey || 'UNKNOWN').trim();
+    const modeTitle = String(payload.modeTitle || modeKey).trim();
+    const stars = Math.max(0, Math.min(3, Number(payload.stars || 0)));
+    const starsText = '★'.repeat(stars) || '0★';
+    const scoreVal = Number(payload.scoreVal || 0);
+    const scoreDisplay = String(payload.scoreDisplay || (payload.metricType === 'GOALS' ? `${scoreVal} 球` : `${Number(payload.elapsedSec || 0).toFixed(1)} 秒`));
+    const elapsedSec = Number(Number(payload.elapsedSec || 0).toFixed(1));
+    const key = `${code}|${seatNo}|${modeKey}`;
+
+    const idx = db.personalBest.findIndex(r => r.key === key);
+    if (idx === -1) {
+      db.personalBest.push({
+        key, updatedAt: ts, classCode: code, className: cls.className, seatNo, nickname: nick,
+        modeKey, modeTitle, stars, starsText, scoreVal, scoreDisplay, elapsedSec, attempts: 1,
+        stabMode: String(payload.stabMode || ''), subclass: String(payload.subclass || ''), device: String(payload.device || '')
+      });
+    } else {
+      const old = db.personalBest[idx];
+      let better = false;
+      if (stars !== (old.stars || 0)) better = stars > (old.stars || 0);
+      else if (payload.metricType === 'GOALS') better = (scoreVal > (old.scoreVal || 0)) || (scoreVal === (old.scoreVal || 0) && elapsedSec < (old.elapsedSec || 9999));
+      else better = elapsedSec < (old.elapsedSec || 9999);
+      if (better) {
+        db.personalBest[idx] = {
+          key, updatedAt: ts, classCode: code, className: cls.className, seatNo, nickname: nick,
+          modeKey, modeTitle, stars, starsText, scoreVal, scoreDisplay, elapsedSec, attempts: (old.attempts || 1) + 1,
+          stabMode: String(payload.stabMode || ''), subclass: String(payload.subclass || ''), device: String(payload.device || '')
+        };
+      } else {
+        old.attempts = (old.attempts || 1) + 1;
+      }
+    }
+    saveLocalCloudDb(db);
+    return { ok: true };
+  }
+
+  if (action === 'report_multiplayer_match') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls) return { ok: false, skipped: true };
+    const matchId = String(payload.matchId || ('M_' + Date.now())).trim();
+    const players = Array.isArray(payload.players) ? payload.players : [];
+    const existing = new Set(db.multiplayerMatches.map(m => m.dedupKey));
+    let added = 0;
+    players.forEach(p => {
+      const dKey = `${code}|${matchId}|${String(p.seatId || p.studentName || '')}`;
+      if (existing.has(dKey)) return;
+      existing.add(dKey);
+      db.multiplayerMatches.push({
+        dedupKey: dKey,
+        playedAt: ts,
+        matchId,
+        classCode: code,
+        roomName: String(payload.roomName || '多人房間'),
+        mpModeLabel: String(payload.mpModeLabel || '3v3 正式賽'),
+        subclass: String(payload.subclass || '20cm'),
+        className: String(p.className || cls.className),
+        seatNo: String(p.seatNo || ''),
+        nickname: String(p.studentName || '選手'),
+        teamLabel: String(p.teamLabel || ''),
+        roleLabel: String(p.roleLabel || ''),
+        goals: p.isStriker ? Number(p.goals || 0) : '-',
+        offenseFouls: p.isStriker ? Number(p.offenseFouls || 0) : '-',
+        successfulDefenses: p.isDefender ? Number(p.successfulDefenses || 0) : '-',
+        defenseFouls: p.isDefender ? Number(p.defenseFouls || 0) : '-',
+        redScore: Number(payload.redScore || 0),
+        blueScore: Number(payload.blueScore || 0),
+        resultLabel: String(p.resultLabel || '')
+      });
+      added++;
+    });
+    if (added > 0) saveLocalCloudDb(db);
+    return { ok: true, appended: added };
+  }
+
+  return { ok: false, error: 'UNKNOWN_ACTION' };
+}
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=UTF-8',
+    'Cache-Control': 'no-cache',
+    'Access-Control-Allow-Origin': '*'
+  });
+  res.end(JSON.stringify(obj));
+}
+
 function serveStatic(req, res) {
   let reqUrl = req.url.split('?')[0];
 
@@ -1471,9 +1928,158 @@ function serveStatic(req, res) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
     });
     res.end();
+    return;
+  }
+
+  if (reqUrl === '/api/version' && req.method === 'GET') {
+    const mCfg = loadMasterCloudConfig();
+    sendJson(res, 200, {
+      version: APP_VERSION,
+      cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
+      isCloudProduction: IS_CLOUD_PRODUCTION
+    });
+    return;
+  }
+
+  // ==================== 👩‍🏫 老師後台 API (v0.02) ====================
+  if (reqUrl === '/api/teacher/register' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const displayName = String(body.displayName || '').trim().slice(0, 24);
+      const schoolName = String(body.schoolName || '').trim().slice(0, 30);
+      if (!email || !email.includes('@')) return sendJson(res, 400, { ok: false, error: '請輸入正確的老師帳號（Email）！' });
+      if (password.length < 4) return sendJson(res, 400, { ok: false, error: '老師密碼至少需 4 個字元！' });
+      if (!displayName) return sendJson(res, 400, { ok: false, error: '請輸入老師姓名或稱呼！' });
+
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = hashTeacherPassword(password, salt);
+      const regRes = await callMasterCloudDb('register_teacher', { email, displayName, schoolName, passwordHash, salt });
+      if (!regRes.ok) return sendJson(res, 400, regRes);
+
+      const token = regRes.teacher.status === 'APPROVED' ? signTeacherToken(regRes.teacher) : '';
+      sendJson(res, 200, { ok: true, token, teacher: regRes.teacher, classes: [] });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/login' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (!email || !password) return sendJson(res, 400, { ok: false, error: '請輸入老師帳號與密碼！' });
+      const found = await callMasterCloudDb('find_teacher', { email });
+      if (!found.ok || !found.teacher) return sendJson(res, 401, { ok: false, error: '帳號或密碼錯誤！' });
+      const t = found.teacher;
+      const calcHash = hashTeacherPassword(password, t.salt);
+      if (calcHash !== t.passwordHash) return sendJson(res, 401, { ok: false, error: '帳號或密碼錯誤！' });
+      if (t.status !== 'APPROVED') return sendJson(res, 403, { ok: false, error: '帳號審核中，請待管理者核准後再登入！' });
+
+      const token = signTeacherToken(t);
+      const ov = await callMasterCloudDb('get_teacher_overview', { teacherId: t.teacherId });
+      sendJson(res, 200, {
+        ok: true,
+        token,
+        teacher: (ov && ov.teacher) || { teacherId: t.teacherId, email: t.email, displayName: t.displayName, schoolName: t.schoolName, spreadsheetUrl: t.spreadsheetUrl || '' },
+        classes: (ov && ov.classes) || []
+      });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/overview' && req.method === 'GET') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    callMasterCloudDb('get_teacher_overview', { teacherId: auth.teacherId })
+      .then(r => sendJson(res, r.ok ? 200 : 400, r))
+      .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/classes' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('create_class', {
+        teacherId: auth.teacherId,
+        className: body.className,
+        studentCount: body.studentCount,
+        allowSelfRegister: !!body.allowSelfRegister,
+        customCode: body.customCode
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/classes' && req.method === 'GET') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    const queryStr = req.url.includes('?') ? req.url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+    const code = String(params.get('code') || '').trim().toUpperCase();
+    if (!code) return sendJson(res, 400, { ok: false, error: '請指定班級代碼' });
+    callMasterCloudDb('get_class_detail', { teacherId: auth.teacherId, classCode: code })
+      .then(r => sendJson(res, r.ok ? 200 : 403, r))
+      .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/reset-pin' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('reset_student_pin', {
+        teacherId: auth.teacherId,
+        classCode: body.classCode,
+        seatNo: body.seatNo,
+        newPin: body.newPin
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  // ==================== 🎓 學生雲端帳號登入與永久存檔 API (v0.02) ====================
+  if (reqUrl === '/api/cloud/class-info' && req.method === 'GET') {
+    const queryStr = req.url.includes('?') ? req.url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+    const code = String(params.get('code') || '').trim().toUpperCase();
+    callMasterCloudDb('lookup_class_code', { classCode: code })
+      .then(r => sendJson(res, r.ok ? 200 : 404, r))
+      .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/student/login' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('student_login', {
+        classCode: body.classCode,
+        seatNo: body.seatNo,
+        pin: body.pin,
+        nickname: body.nickname
+      });
+      sendJson(res, r.ok ? 200 : 401, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/student/save' && req.method === 'POST') {
+    readJsonBody(req, 131072).then(async (body) => {
+      const r = await callMasterCloudDb('student_save', {
+        classCode: body.classCode,
+        seatNo: body.seatNo,
+        pin: body.pin,
+        nickname: body.nickname,
+        totalStars: body.totalStars,
+        stages: body.stages,
+        customAppearance: body.customAppearance
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
     return;
   }
 
@@ -1584,6 +2190,33 @@ function serveStatic(req, res) {
         else if (kind === 'multiplayer_match') appendLocalMultiplayerCsv(body);
       }
 
+      // 1.5 v0.02 雲端班級資料庫寫入（個人最佳成績 + 多人競賽依各學生所屬班級代碼自動分流寫入各老師後台！）
+      let cloudDbOk = false;
+      if (kind === 'personal_best' && body.classCode) {
+        const cr = await callMasterCloudDb('report_personal_best', body);
+        if (cr && cr.ok) cloudDbOk = true;
+      } else if (kind === 'multiplayer_match') {
+        const codesInMatch = new Set();
+        if (body.classCode) codesInMatch.add(String(body.classCode).trim().toUpperCase());
+        if (Array.isArray(body.players)) {
+          body.players.forEach(p => {
+            if (p && p.classCode) codesInMatch.add(String(p.classCode).trim().toUpperCase());
+          });
+        }
+        if (body.roomId && rooms.has(body.roomId)) {
+          const rm = rooms.get(body.roomId);
+          if (rm && rm.matchRoster) {
+            Object.values(rm.matchRoster).forEach(rec => {
+              if (rec && rec.classCode) codesInMatch.add(String(rec.classCode).trim().toUpperCase());
+            });
+          }
+        }
+        for (const cCode of codesInMatch) {
+          const cr = await callMasterCloudDb('report_multiplayer_match', { ...body, classCode: cCode });
+          if (cr && cr.ok) cloudDbOk = true;
+        }
+      }
+
       // 2. 收集所有合法的 Google Apps Script 收件網址（學生專屬連結 + 教室區網預設 + 房內同場不同老師網址）
       const targetUrls = new Set();
       if (body.targetSheetUrl && isValidGoogleAppsScriptUrl(body.targetSheetUrl)) {
@@ -1617,11 +2250,12 @@ function serveStatic(req, res) {
         forwardResults.push(r);
       }
 
-      const anySheetOk = forwardResults.some(r => r.ok);
+      const anySheetOk = cloudDbOk || forwardResults.some(r => r.ok);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
       res.end(JSON.stringify({
         ok: true,
         localCsvSaved: !IS_CLOUD_PRODUCTION && kind !== 'ping_test',
+        cloudDbOk,
         forwardedCount: targetUrls.size,
         sheetOk: anySheetOk
       }));
@@ -1651,9 +2285,9 @@ function serveStatic(req, res) {
     let decodedUrl = reqUrl;
     try { decodedUrl = decodeURIComponent(reqUrl); } catch (_) {}
     const sanitizedPath = path.normalize(decodedUrl).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
-    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_config.json / teacher_codes.json / .csv / .bat / .md 等伺服器檔
+    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_*.json / master_db_config.json / cloud_db.json / .csv / .bat / .md 等伺服器檔
     const lowerSan = sanitizedPath.replace(/\\/g, '/').toLowerCase();
-    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|teacher_codes\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
+    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|teacher_codes\.json|master_db_config\.json|cloud_db\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
     if (isBlockedFile || lowerSan.includes('..')) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=UTF-8' });
       res.end('403 Forbidden');
