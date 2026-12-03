@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.08 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.09 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -2416,7 +2416,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.08</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.09</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -2985,7 +2985,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.08</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.09</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -13348,6 +13348,11 @@ button { cursor: pointer; }
                 this.activeRoomId = null;         // 當前已建立或已加入的房間 ID (在瀏覽大廳時為 null)
                 this.activeRoomName = '';
                 this.activeRoomHasPassword = false;
+                this.activeRoomPassword = '';
+                this._everConnectedWs = false;
+                this.lastServerRxAt = 0;
+                this.wakeProbeTimer = null;
+                this._isRejoiningRoom = false;
                 this.availableRooms = [];
                 this.pendingSwapRequest = null;
                 this._pendingWsAction = null;
@@ -13414,11 +13419,26 @@ button { cursor: pointer; }
             }
 
             bindUnloadCleanup() {
-                const cleanup = () => {
-                    this.leaveMultiplayerRoom(false);
-                };
-                window.addEventListener('beforeunload', cleanup);
-                window.addEventListener('pagehide', cleanup);
+                // 僅在桌面瀏覽器真正關閉/重整分頁 (beforeunload) 時送出離房訊號；
+                // 絕不在 pagehide 呼叫 leaveMultiplayerRoom()，避免手機螢幕黑屏 / 切換 App 被誤判成主動退房！
+                window.addEventListener('beforeunload', () => {
+                    try {
+                        if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(JSON.stringify({ type: 'leave_room', deviceId: this.deviceId }));
+                        } else if (this.transportMode === 'CLOUD_RELAY') {
+                            this.publishToCloudRelay({ type: 'peer_leave', deviceId: this.deviceId });
+                        }
+                    } catch (_) {}
+                });
+                window.addEventListener('pageshow', () => {
+                    this.ensureAliveOnResume();
+                });
+                window.addEventListener('online', () => {
+                    this.ensureAliveOnResume();
+                });
+                window.addEventListener('focus', () => {
+                    this.ensureAliveOnResume();
+                });
             }
 
             enterMultiplayerRoom() {
@@ -13459,6 +13479,7 @@ button { cursor: pointer; }
 
             createRoom(cfg) {
                 const prof = window.ScoreReporter ? window.ScoreReporter.getStudentProfile() : { className: '', seatNo: '', sheetUrl: '' };
+                this.activeRoomPassword = cfg.hasPassword ? (cfg.password || '') : '';
                 const payload = {
                     type: 'create_room',
                     roomName: cfg.roomName,
@@ -13507,6 +13528,7 @@ button { cursor: pointer; }
 
             joinRoomById(roomId, password = '') {
                 const prof = window.ScoreReporter ? window.ScoreReporter.getStudentProfile() : { className: '', seatNo: '', sheetUrl: '' };
+                this.activeRoomPassword = password || '';
                 const payload = {
                     type: 'join_room',
                     roomId,
@@ -13531,6 +13553,12 @@ button { cursor: pointer; }
                 this.activeRoomId = null;
                 this.activeRoomName = '';
                 this.activeRoomHasPassword = false;
+                this.activeRoomPassword = '';
+                this._isRejoiningRoom = false;
+                if (this.wakeProbeTimer) {
+                    clearTimeout(this.wakeProbeTimer);
+                    this.wakeProbeTimer = null;
+                }
                 this.seats = {};
                 if (this.matchHumanSeats) this.matchHumanSeats.clear();
                 allDrones.forEach(d => { d.isDisconnectedFrozen = false; });
@@ -13566,6 +13594,10 @@ button { cursor: pointer; }
                 if (this.wsKeepAliveTimer) {
                     clearInterval(this.wsKeepAliveTimer);
                     this.wsKeepAliveTimer = null;
+                }
+                if (this.wakeProbeTimer) {
+                    clearTimeout(this.wakeProbeTimer);
+                    this.wakeProbeTimer = null;
                 }
                 if (this.transportMode === 'WS' && this.ws) {
                     const oldWs = this.ws;
@@ -13607,6 +13639,8 @@ button { cursor: pointer; }
                 this.activeRoomId = null;
                 this.activeRoomName = '';
                 this.activeRoomHasPassword = false;
+                this.activeRoomPassword = '';
+                this._isRejoiningRoom = false;
                 this.pendingSwapRequest = null;
                 this._pendingWsAction = null;
                 this.isConnected = false;
@@ -13823,10 +13857,14 @@ button { cursor: pointer; }
             }
 
             connectWebSocket() {
-                // 若有待執行的重連計時器，先清除
+                // 若有待執行的重連計時器或喚醒探測計時器，先清除
                 if (this.wsReconnectTimer) {
                     clearTimeout(this.wsReconnectTimer);
                     this.wsReconnectTimer = null;
+                }
+                if (this.wakeProbeTimer) {
+                    clearTimeout(this.wakeProbeTimer);
+                    this.wakeProbeTimer = null;
                 }
                 // 先安全關閉舊的 WebSocket 並解除事件綁定，避免舊 Socket 的 onclose 觸發二次重連風暴
                 if (this.ws) {
@@ -13880,22 +13918,43 @@ button { cursor: pointer; }
                     wsInstance = new WebSocket(wsUrl);
                     this.ws = wsInstance;
                 } catch (_) {
-                    this.connectCloudRelayFallback();
+                    if (this._everConnectedWs || this.activeRoomId || this.isLanMatch) {
+                        this.wsReconnectTimer = setTimeout(() => {
+                            if (this.isInMultiplayerRoom || this.isLanMatch) this.connectWebSocket();
+                        }, 1500);
+                    } else {
+                        this.connectCloudRelayFallback();
+                    }
                     return;
                 }
 
+                // 若曾連上專用 WS 伺服器或正在房間/比賽中，絕不降級到不相容的 MQTT，改以重試等待手機 Wi-Fi/4G 恢復！
+                const shouldStayOnWs = !!(this._everConnectedWs || this.activeRoomId || this.isLanMatch || this.customWsEndpoint);
+                const connectTimeoutMs = shouldStayOnWs ? 5500 : 2200;
                 const fallbackTimer = setTimeout(() => {
                     if (!wsOpened && this.ws === wsInstance) {
                         wsInstance.onclose = null;
                         try { wsInstance.close(); } catch (_) {}
                         this.ws = null;
-                        this.connectCloudRelayFallback();
+                        if (shouldStayOnWs) {
+                            this.isConnected = false;
+                            this.updateConnectionUI(false, '📡 網路恢復中，正在持續重新連線回原房間...');
+                            if (this.isInMultiplayerRoom || this.isLanMatch) {
+                                this.wsReconnectTimer = setTimeout(() => {
+                                    if (this.isInMultiplayerRoom || this.isLanMatch) this.connectWebSocket();
+                                }, 1200);
+                            }
+                        } else {
+                            this.connectCloudRelayFallback();
+                        }
                     }
-                }, 2200);
+                }, connectTimeoutMs);
 
                 wsInstance.onopen = () => {
                     if (this.ws !== wsInstance) return;
                     wsOpened = true;
+                    this._everConnectedWs = true;
+                    this.lastServerRxAt = Date.now();
                     clearTimeout(fallbackTimer);
                     // 停用雲端 MQTT 輪詢，專注使用 1ms 零延遲專用 WebSocket 伺服器
                     if (this.cloudHeartbeatTimer) {
@@ -13908,7 +13967,9 @@ button { cursor: pointer; }
                     }
                     this.transportMode = 'WS';
                     this.isConnected = true;
-                    this.updateConnectionUI(true, '⚡ 零延遲專用伺服器已連線（線上大廳即時同步中）');
+                    this.updateConnectionUI(true, this.activeRoomId
+                        ? `⚡ 連線已恢復，正在自動回到房間：${this.activeRoomName || this.activeRoomId}`
+                        : '⚡ 零延遲專用伺服器已連線（線上大廳即時同步中）');
                     this.send({
                         type: 'list_rooms',
                         deviceId: this.deviceId,
@@ -13918,17 +13979,48 @@ button { cursor: pointer; }
                         const pendingAct = this._pendingWsAction;
                         this._pendingWsAction = null;
                         this.send(pendingAct);
+                    } else if (this.activeRoomId && (this.isLanMatch || this.isInMultiplayerRoom)) {
+                        // 核心修復 (v0.09)：斷線重連或手機螢幕喚醒後，自動帶上原房間 ID 與席位直接歸隊！
+                        const prof = window.ScoreReporter
+                            ? window.ScoreReporter.getStudentProfile()
+                            : { classCode: '', className: '', seatNo: '', sheetUrl: '' };
+                        this._isRejoiningRoom = true;
+                        this.send({
+                            type: 'join_room',
+                            roomId: this.activeRoomId,
+                            password: this.activeRoomPassword || '',
+                            rejoin: true,
+                            preferredSeat: this.mySeat || '',
+                            deviceId: this.deviceId,
+                            name: this.playerName,
+                            classCode: prof.classCode || '',
+                            className: prof.className || '',
+                            seatNo: prof.seatNo || '',
+                            teacherSheetUrl: prof.sheetUrl || '',
+                            subclass: currentSubclassKey,
+                            mpMode: window.selectedMultiplayerMode || 'MATCH',
+                            hasGamepad: this.checkHasGamepad()
+                        });
                     }
                     if (this.wsKeepAliveTimer) clearInterval(this.wsKeepAliveTimer);
                     this.wsKeepAliveTimer = setInterval(() => {
-                        if (this.ws === wsInstance && wsInstance.readyState === WebSocket.OPEN) {
-                            try { wsInstance.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (_) {}
+                        if (this.ws !== wsInstance || wsInstance.readyState !== WebSocket.OPEN) return;
+                        // 若超過 9.5 秒未收到任何伺服器封包 (含 pong)，代表處於手機黑屏後的半開殭屍連線 -> 立即強制重連
+                        if (this.lastServerRxAt > 0 && (Date.now() - this.lastServerRxAt) > 9500) {
+                            this.forceReconnectNow('📡 偵測到連線逾時，正在自動重新連線回原比賽...');
+                            return;
                         }
+                        try { wsInstance.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (_) {}
                     }, 3000);
                 };
 
                 wsInstance.onmessage = (ev) => {
                     if (this.ws !== wsInstance) return;
+                    this.lastServerRxAt = Date.now();
+                    if (this.wakeProbeTimer) {
+                        clearTimeout(this.wakeProbeTimer);
+                        this.wakeProbeTimer = null;
+                    }
                     try {
                         const msg = JSON.parse(ev.data);
                         this.handleServerMessage(msg);
@@ -13942,17 +14034,68 @@ button { cursor: pointer; }
                         clearInterval(this.wsKeepAliveTimer);
                         this.wsKeepAliveTimer = null;
                     }
-                    if (!this.isInMultiplayerRoom) return;
-                    if (this.transportMode === 'WS') {
+                    if (this.wakeProbeTimer) {
+                        clearTimeout(this.wakeProbeTimer);
+                        this.wakeProbeTimer = null;
+                    }
+                    if (!this.isInMultiplayerRoom && !this.isLanMatch) return;
+                    if (this.transportMode === 'WS' || shouldStayOnWs) {
                         this.isConnected = false;
-                        this.updateConnectionUI(false, '專用伺服器連線中斷，正在自動重連...');
+                        this.updateConnectionUI(false, this.isLanMatch
+                            ? '📡 網路中斷，正在自動重新連線回原比賽...'
+                            : '專用伺服器連線中斷，正在自動重連...');
+                        if (this.isLanMatch) {
+                            showRefereeBanner('📡 偵測到網路中斷，正在自動重新連線回原比賽...');
+                        }
                         this.wsReconnectTimer = setTimeout(() => {
-                            if (this.isInMultiplayerRoom) this.connectWebSocket();
-                        }, 2000);
+                            if (this.isInMultiplayerRoom || this.isLanMatch) this.connectWebSocket();
+                        }, 1000);
                     } else if (!wsOpened) {
                         this.connectCloudRelayFallback();
                     }
                 };
+            }
+
+            forceReconnectNow(bannerMsg) {
+                if (!this.isInMultiplayerRoom && !this.isLanMatch) return;
+                if (this.wakeProbeTimer) {
+                    clearTimeout(this.wakeProbeTimer);
+                    this.wakeProbeTimer = null;
+                }
+                this.isConnected = false;
+                this.updateConnectionUI(false, '📡 正在重新連線回原房間...');
+                if (bannerMsg && this.isLanMatch) {
+                    showRefereeBanner(bannerMsg);
+                }
+                this.connectWebSocket();
+            }
+
+            ensureAliveOnResume() {
+                if (!this.isInMultiplayerRoom && !this.isLanMatch) return;
+                if (this.transportMode === 'CLOUD_RELAY' && !this._everConnectedWs && !this.customWsEndpoint) return;
+                // 1. Socket 已關閉或尚未建立 -> 立即重連並自動歸隊
+                if (!this.ws || this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING) {
+                    this.forceReconnectNow('📡 畫面已恢復，正在自動重新連線回原比賽...');
+                    return;
+                }
+                // 2. 正在重連中 -> 等待完成即可
+                if (this.ws.readyState === WebSocket.CONNECTING) return;
+                // 3. Socket 表面上仍顯示 OPEN（手機螢幕黑屏喚醒後常見「半開殭屍連線」）：
+                //    立刻發送 ping 並在 1.6 秒內確認是否收到伺服器 pong，若無回應立即重建連線並自動歸隊！
+                const probeAt = Date.now();
+                try {
+                    this.ws.send(JSON.stringify({ type: 'ping', t: probeAt }));
+                } catch (_) {
+                    this.forceReconnectNow('📡 偵測到連線失效，正在自動重新連線回原比賽...');
+                    return;
+                }
+                if (this.wakeProbeTimer) clearTimeout(this.wakeProbeTimer);
+                this.wakeProbeTimer = setTimeout(() => {
+                    this.wakeProbeTimer = null;
+                    if ((this.isInMultiplayerRoom || this.isLanMatch) && this.lastServerRxAt < probeAt) {
+                        this.forceReconnectNow('📡 偵測到手機休眠斷線，正在自動重新連線回原比賽...');
+                    }
+                }, 1600);
             }
 
             // =========================================================================
@@ -14532,7 +14675,25 @@ button { cursor: pointer; }
                 }
 
                 if (msg.type === 'join_error') {
+                    this._isRejoiningRoom = false;
                     soundEngine.playBeep(240, 0.22);
+                    if (this.isLanMatch && (msg.reason === 'NOT_FOUND' || msg.reason === 'ROOM_FULL')) {
+                        this.activeRoomId = null;
+                        this.activeRoomName = '';
+                        this.activeRoomHasPassword = false;
+                        this.activeRoomPassword = '';
+                        this._handleLocalReturnToMultiplayerRoom(
+                            msg.reason === 'NOT_FOUND'
+                                ? '⚠️ 原對戰房間已關閉，已為您返回多人連線大廳！'
+                                : '⚠️ 原對戰房間人數已滿，已為您返回多人連線大廳！'
+                        );
+                        if (window.MultiplayerLobbyUI) {
+                            window.MultiplayerLobbyUI.closePasswordModal();
+                            window.MultiplayerLobbyUI.showLobbyView();
+                        }
+                        this.refreshRoomList(false);
+                        return;
+                    }
                     if (msg.reason === 'WRONG_PASSWORD' && window.MultiplayerLobbyUI) {
                         window.MultiplayerLobbyUI.showPasswordError(msg.message || '房間密碼錯誤，請重新輸入！');
                     } else {
@@ -14598,15 +14759,69 @@ button { cursor: pointer; }
                 }
 
                 if (msg.type === 'welcome') {
+                    const wasRejoining = !!msg.rejoined || this._isRejoiningRoom;
+                    this._isRejoiningRoom = false;
                     this.clientId = msg.clientId;
-                    this.mySeat = msg.seat || 'RED_0';
+                    this.mySeat = msg.seat || this.mySeat || 'RED_0';
                     this.activeRoomId = msg.roomId || this.activeRoomId;
                     this.roomId = this.activeRoomId || 'ROOM-1';
                     this.activeRoomName = msg.roomName || this.activeRoomName || this.roomId;
                     this.updateConnectionUI(true, `⚡ 已進入房間：${this.activeRoomName}`);
+
+                    if (this.isLanMatch && wasRejoining) {
+                        if (msg.matchActive) {
+                            // 比賽仍在進行中：保持在 3D 球場畫面中直接歸隊，不跳出至大廳！
+                            if (this.mySeat && this.mySeat !== 'SPECTATOR') {
+                                delete this.remoteDroneStates[this.mySeat];
+                                const assigned = allDrones.find(d => d.id === this.mySeat);
+                                if (assigned) {
+                                    playerDrone = assigned;
+                                    playerDrone.isDisconnectedFrozen = false;
+                                    playerDrone.applyCustomAppearance(playerCustomAppearance);
+                                }
+                            }
+                            this._lastSentStyleSig = '';
+                            this.lastInputSentAt = 0;
+                            this.lastWorldSentAt = 0;
+                            const lanPill = document.getElementById('ingame-lan-seat-pill');
+                            if (lanPill) {
+                                lanPill.classList.remove('hidden');
+                                lanPill.textContent = `🌐 ${this.activeRoomName || this.roomId} | ${SEAT_LABELS[this.mySeat] || this.mySeat}`;
+                            }
+                            soundEngine.playBeep(880, 0.1);
+                            showRefereeBanner(`✅ 已自動重新連線並回到原比賽席位（${SEAT_LABELS[this.mySeat] || this.mySeat}）！`);
+                        } else {
+                            // 離線期間比賽已結束：優雅返回原房間選位頁
+                            this._handleLocalReturnToMultiplayerRoom('🏁 比賽已在您離線期間結束，已自動為您返回原對戰房間！');
+                            if (window.MultiplayerLobbyUI) {
+                                window.MultiplayerLobbyUI.closePasswordModal();
+                                window.MultiplayerLobbyUI.showRoomView();
+                            }
+                        }
+                        return;
+                    }
+
                     if (window.MultiplayerLobbyUI) {
                         window.MultiplayerLobbyUI.closePasswordModal();
                         window.MultiplayerLobbyUI.showRoomView();
+                    }
+                    return;
+                }
+
+                if (msg.type === 'player_rejoined') {
+                    if (msg.seat) {
+                        const rejoinedDrone = allDrones.find(d => d.id === msg.seat);
+                        if (rejoinedDrone) rejoinedDrone.isDisconnectedFrozen = false;
+                    }
+                    if (msg.clientId !== this.clientId) {
+                        showRefereeBanner(`✅ 選手【${msg.name || '隊友'}】已重新連線歸隊！`);
+                    }
+                    if (this.isLanMatch) {
+                        // 立刻推送本機球機位置與（若為房主）最新賽況，讓歸隊者瞬間看到所有球機同步移動
+                        this.lastInputSentAt = 0;
+                        if (this.isHost()) {
+                            this.lastWorldSentAt = 0;
+                        }
                     }
                     return;
                 }
@@ -14768,8 +14983,13 @@ button { cursor: pointer; }
                     const st = msg.state;
                     this.hostClientId = msg.hostClientId;
 
-                    // 非房主同步比賽分數、時間與 Clear 旗標
+                    // 非房主同步比賽分數、時間、階段與 Clear 旗標
                     if (!this.isHost()) {
+                        if (st.phase === 'PLAYING' && this.isLanMatch && matchState.phase !== 'PLAYING') {
+                            stopCountdownOverlay();
+                            matchState.phase = 'PLAYING';
+                            matchState.isPaused = false;
+                        }
                         if (typeof st.timeRemaining === 'number' && matchState.timeRemaining !== st.timeRemaining) {
                             matchState.timeRemaining = st.timeRemaining;
                             const mins = String(Math.floor(matchState.timeRemaining / 60)).padStart(2, '0');
@@ -15364,6 +15584,7 @@ button { cursor: pointer; }
                     this.send({
                         type: 'world_state',
                         state: {
+                            phase: matchState.phase,
                             timeRemaining: matchState.timeRemaining,
                             redScore: matchState.redScore,
                             blueScore: matchState.blueScore,
@@ -19291,7 +19512,7 @@ button { cursor: pointer; }
         }
         document.addEventListener('visibilitychange', () => {
             const isHidden = !!document.hidden;
-            if (window.lanManager && window.lanManager.isConnected && window.lanManager.activeRoomId) {
+            if (window.lanManager && window.lanManager.isConnected && window.lanManager.activeRoomId && window.lanManager.ws && window.lanManager.ws.readyState === WebSocket.OPEN) {
                 window.lanManager.send({ type: 'visibility_state', hidden: isHidden });
             }
             if (isHidden) {
@@ -19301,6 +19522,9 @@ button { cursor: pointer; }
             } else {
                 stopBackgroundPhysicsTicker();
                 lastTime = performance.now();
+                if (window.lanManager) {
+                    window.lanManager.ensureAliveOnResume();
+                }
             }
         });
     </script>
