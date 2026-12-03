@@ -1470,7 +1470,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.05';
+const APP_VERSION = 'v0.07';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -2056,7 +2056,158 @@ async function callMasterCloudDb(action, payload = {}) {
     return { ok: true, appended: added };
   }
 
+  if (action === 'get_leaderboard') {
+    const scope = (String(payload.scope || 'global').toLowerCase() === 'class') ? 'class' : 'global';
+    const reqCode = String(payload.classCode || '').trim().toUpperCase();
+    const teacherById = new Map(db.teachers.map(t => [t.teacherId, t]));
+    const classByCode = new Map(db.classes.map(c => [c.classCode, c]));
+    let targetStudents = db.students;
+    let classInfo = null;
+    if (scope === 'class') {
+      if (!reqCode || !classByCode.has(reqCode)) {
+        return { ok: false, error: '找不到此班級代碼，請先登入班級！' };
+      }
+      const cls = classByCode.get(reqCode);
+      const t = teacherById.get(cls.teacherId);
+      classInfo = { classCode: cls.classCode, className: cls.className, schoolName: t ? (t.schoolName || '') : '' };
+      targetStudents = db.students.filter(s => s.classCode === reqCode);
+    }
+    const entries = targetStudents.map(s => {
+      const cls = classByCode.get(s.classCode);
+      const t = cls ? teacherById.get(cls.teacherId) : null;
+      return {
+        studentKey: `${s.classCode}|${s.seatNo}`,
+        classCode: s.classCode,
+        className: s.className || (cls ? cls.className : ''),
+        schoolName: t ? (t.schoolName || '') : '',
+        seatNo: s.seatNo,
+        nickname: s.nickname || '',
+        totalStars: Number(s.totalStars || 0),
+        stages: (s.stages && typeof s.stages === 'object') ? s.stages : {},
+        updatedAt: s.lastLoginAt || ''
+      };
+    });
+    return { ok: true, scope, classInfo, entries };
+  }
+
   return { ok: false, error: 'UNKNOWN_ACTION' };
+}
+
+// =========================================================================
+// 🏆 v0.06 雲端排行榜聚合、個資姓名中間字遮罩與 45 秒快取引擎（僅含學生，不含老師）
+// =========================================================================
+const GOALS_STAGE_KEYS = new Set(['DRILL_TIMED_1MIN', 'MP_TIMED_SHOOTING', 'MP_1V1_DUEL']);
+const leaderboardCache = new Map(); // cacheKey -> { expiresAt, payload }
+const LEADERBOARD_CACHE_TTL_MS = 45000;
+
+function maskStudentDisplayName(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '匿名選手';
+  if (s.includes('○')) return s; // 已遮罩過不再重複遮罩
+  if (/^序號\S+_尚未報到$/.test(s) || /^\d+號選手$/.test(s)) return s;
+  // 支援「班級座號＋中文姓名」（如 60105王小明 -> 60105王○明、601-05 王明 -> 601-05 王○）
+  const m = s.match(/^([A-Za-z0-9_\-\s]*?)([\u4e00-\u9fff]{2,6})$/);
+  if (m) {
+    const prefix = m[1];
+    const cjk = m[2];
+    if (cjk.length === 2) return prefix + cjk[0] + '○';
+    return prefix + cjk[0] + '○'.repeat(cjk.length - 2) + cjk[cjk.length - 1];
+  }
+  if (s.length <= 1) return s;
+  if (s.length === 2) return s[0] + '○';
+  if (s.length <= 4) return s[0] + '○'.repeat(s.length - 2) + s[s.length - 1];
+  return s.slice(0, 2) + '○'.repeat(Math.min(3, s.length - 3)) + s[s.length - 1];
+}
+
+function invalidateLeaderboardCache(classCode) {
+  leaderboardCache.delete('global');
+  if (classCode) leaderboardCache.delete(`class:${String(classCode).trim().toUpperCase()}`);
+}
+
+function buildLeaderboardPayload(rawEntries, scope, classInfo) {
+  const entries = Array.isArray(rawEntries) ? rawEntries : [];
+  const totalList = [];
+  const stageMap = {}; // stageKey -> array
+
+  for (const e of entries) {
+    const stages = (e && e.stages && typeof e.stages === 'object') ? e.stages : {};
+    const stageKeys = Object.keys(stages);
+    let calcStars = 0;
+    let clearedCount = 0;
+    for (const k of stageKeys) {
+      const rec = stages[k];
+      if (!rec || typeof rec !== 'object') continue;
+      const st = Math.max(0, Math.min(3, Number(rec.stars || 0)));
+      if (st > 0) {
+        calcStars += st;
+        clearedCount++;
+      }
+    }
+    const totalStars = Math.max(Number(e.totalStars || 0), calcStars);
+    const maskedName = maskStudentDisplayName(e.maskedName || e.nickname || `序號${e.seatNo || ''}`);
+    const sKey = String(e.studentKey || `${e.classCode || ''}|${e.seatNo || ''}`);
+    const baseInfo = {
+      studentKey: sKey,
+      maskedName,
+      classCode: String(e.classCode || ''),
+      className: String(e.className || ''),
+      schoolName: String(e.schoolName || ''),
+      seatNo: String(e.seatNo || ''),
+      updatedAt: String(e.updatedAt || '')
+    };
+
+    if (totalStars > 0 || clearedCount > 0) {
+      totalList.push({
+        ...baseInfo,
+        totalStars,
+        clearedCount
+      });
+    }
+
+    for (const k of stageKeys) {
+      const rec = stages[k];
+      if (!rec || typeof rec !== 'object') continue;
+      const st = Math.max(0, Math.min(3, Number(rec.stars || 0)));
+      if (st <= 0) continue;
+      const isGoals = GOALS_STAGE_KEYS.has(k);
+      const bestGoals = Number(rec.bestGoals || 0);
+      const bestTimeSec = Number(rec.bestTimeSec || 9999);
+      if (!stageMap[k]) stageMap[k] = [];
+      stageMap[k].push({
+        ...baseInfo,
+        stars: st,
+        metricType: isGoals ? 'GOALS' : 'TIME',
+        goals: bestGoals,
+        timeSec: Number(bestTimeSec.toFixed(1)),
+        recUpdatedAt: Number(rec.updatedAt || 0)
+      });
+    }
+  }
+
+  const stageBoards = {};
+  for (const [k, list] of Object.entries(stageMap)) {
+    const isGoals = GOALS_STAGE_KEYS.has(k);
+    // 各關卡直接依「進球數由高到低」或「完賽秒數由短到長」精準排名（同成績再比星等）
+    list.sort((a, b) => {
+      if (isGoals) {
+        if (b.goals !== a.goals) return b.goals - a.goals;
+        if (b.stars !== a.stars) return b.stars - a.stars;
+        return a.timeSec - b.timeSec;
+      }
+      if (a.timeSec !== b.timeSec) return a.timeSec - b.timeSec;
+      return b.stars - a.stars;
+    });
+    stageBoards[k] = list.slice(0, 25).map((r, i) => ({ ...r, rank: i + 1 }));
+  }
+
+  return {
+    ok: true,
+    scope,
+    classInfo: classInfo || null,
+    totalStudentsRanked: totalList.length,
+    stageBoards,
+    generatedAt: formatNowTaipei()
+  };
 }
 
 function sendJson(res, status, obj) {
@@ -2287,8 +2438,36 @@ function serveStatic(req, res) {
         stages: body.stages,
         customAppearance: body.customAppearance
       });
+      if (r && r.ok) invalidateLeaderboardCache(body.classCode);
       sendJson(res, r.ok ? 200 : 400, r);
     }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/leaderboard' && req.method === 'GET') {
+    const queryStr = req.url.includes('?') ? req.url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+    const scope = (String(params.get('scope') || 'global').toLowerCase() === 'class') ? 'class' : 'global';
+    const classCode = String(params.get('classCode') || '').trim().toUpperCase();
+    const forceRefresh = params.get('refresh') === '1';
+    if (scope === 'class' && !classCode) {
+      return sendJson(res, 400, { ok: false, error: '請先登入班級後再查看本班排行榜！' });
+    }
+    const cacheKey = scope === 'class' ? `class:${classCode}` : 'global';
+    const cached = leaderboardCache.get(cacheKey);
+    if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+      return sendJson(res, 200, { ...cached.payload, cached: true });
+    }
+    callMasterCloudDb('get_leaderboard', { scope, classCode })
+      .then(r => {
+        if (!r || !r.ok) {
+          return sendJson(res, 400, r || { ok: false, error: '無法讀取雲端排行榜' });
+        }
+        const payload = buildLeaderboardPayload(r.entries || [], scope, r.classInfo || null);
+        leaderboardCache.set(cacheKey, { expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS, payload });
+        sendJson(res, 200, { ...payload, cached: false });
+      })
+      .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
     return;
   }
 
