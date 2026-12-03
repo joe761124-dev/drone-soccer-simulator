@@ -1470,7 +1470,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.07';
+const APP_VERSION = 'v0.08';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -1495,13 +1495,21 @@ function loadMasterCloudConfig() {
     } catch (_) {}
   }
   const googleClientId = envGoogleClientId || String((localCfg && localCfg.googleClientId) || '').trim();
+  const teacherInviteCode = String(process.env.TEACHER_INVITE_CODE || (localCfg && localCfg.teacherInviteCode) || '').trim();
   if (isValidGoogleAppsScriptUrl(envUrl) && envSecret) {
-    return { url: envUrl, secret: envSecret, googleClientId, source: 'ENV' };
+    return { url: envUrl, secret: envSecret, googleClientId, teacherInviteCode, source: 'ENV' };
   }
   if (localCfg && isValidGoogleAppsScriptUrl(localCfg.url) && String(localCfg.secret || '').trim()) {
-    return { url: localCfg.url.trim(), secret: String(localCfg.secret).trim(), googleClientId, source: 'LOCAL_FILE' };
+    return { url: localCfg.url.trim(), secret: String(localCfg.secret).trim(), googleClientId, teacherInviteCode, source: 'LOCAL_FILE' };
   }
-  return { url: '', secret: '', googleClientId, source: 'NONE' };
+  return { url: '', secret: '', googleClientId, teacherInviteCode, source: 'NONE' };
+}
+
+function isAllowedTeacherGoogleEmail(email) {
+  const s = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return false;
+  // 限用 Google 帳號（@gmail.com / @googlemail.com 或台灣各校 Google Workspace 教育帳號 *.edu.tw）
+  return /@(gmail\.com|googlemail\.com)$|\.edu\.tw$/i.test(s);
 }
 
 async function verifyGoogleIdToken(idToken) {
@@ -2239,19 +2247,27 @@ function serveStatic(req, res) {
       cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
       isCloudProduction: IS_CLOUD_PRODUCTION,
       googleClientId: mCfg.googleClientId || '',
-      googleAuthEnabled: !!mCfg.googleClientId
+      googleAuthEnabled: !!mCfg.googleClientId,
+      teacherInviteRequired: !!mCfg.teacherInviteCode
     });
     return;
   }
 
-  // ==================== 👩‍🏫 老師後台 API (v0.02) ====================
+  // ==================== 👩‍🏫 老師後台 API (v0.08) ====================
   if (reqUrl === '/api/teacher/register' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
+      const mCfg = loadMasterCloudConfig();
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
       const displayName = String(body.displayName || '').trim().slice(0, 24);
       const schoolName = String(body.schoolName || '').trim().slice(0, 30);
-      if (!email || !email.includes('@')) return sendJson(res, 400, { ok: false, error: '請輸入正確的老師帳號（Email）！' });
+      const inviteCode = String(body.inviteCode || '').trim();
+      if (!isAllowedTeacherGoogleEmail(email)) {
+        return sendJson(res, 400, { ok: false, error: '老師帳號限用 Google 帳號（@gmail.com 或 .edu.tw 教育帳號，以教育帳號為佳）！' });
+      }
+      if (mCfg.teacherInviteCode && inviteCode !== mCfg.teacherInviteCode) {
+        return sendJson(res, 403, { ok: false, error: '老師註冊邀請碼不正確，請向系統管理者索取邀請碼！' });
+      }
       if (password.length < 4) return sendJson(res, 400, { ok: false, error: '老師密碼至少需 4 個字元！' });
       if (!displayName) return sendJson(res, 400, { ok: false, error: '請輸入老師姓名或稱呼！' });
 
