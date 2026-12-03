@@ -1470,7 +1470,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.03';
+const APP_VERSION = 'v0.04';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -1608,6 +1608,9 @@ async function callMasterCloudDb(action, payload = {}) {
       status: 'APPROVED',
       spreadsheetId: '',
       spreadsheetUrl: '',
+      totalStars: 0,
+      stages: {},
+      customAppearance: {},
       createdAt: ts
     };
     db.teachers.push(teacher);
@@ -1620,7 +1623,10 @@ async function callMasterCloudDb(action, payload = {}) {
         displayName: teacher.displayName,
         schoolName: teacher.schoolName,
         status: teacher.status,
-        spreadsheetUrl: ''
+        spreadsheetUrl: '',
+        totalStars: 0,
+        stages: {},
+        customAppearance: {}
       }
     };
   }
@@ -1652,10 +1658,24 @@ async function callMasterCloudDb(action, payload = {}) {
         displayName: t.displayName,
         schoolName: t.schoolName,
         status: t.status,
-        spreadsheetUrl: t.spreadsheetUrl || ''
+        spreadsheetUrl: t.spreadsheetUrl || '',
+        totalStars: Number(t.totalStars || 0),
+        stages: (t.stages && typeof t.stages === 'object') ? t.stages : {},
+        customAppearance: (t.customAppearance && typeof t.customAppearance === 'object') ? t.customAppearance : {}
       },
       classes
     };
+  }
+
+  if (action === 'teacher_save_pilot') {
+    const t = db.teachers.find(x => x.teacherId === String(payload.teacherId));
+    if (!t) return { ok: false, error: '老師帳號不存在' };
+    t.totalStars = Number(payload.totalStars || 0);
+    t.stages = (payload.stages && typeof payload.stages === 'object') ? payload.stages : {};
+    t.customAppearance = (payload.customAppearance && typeof payload.customAppearance === 'object') ? payload.customAppearance : {};
+    t.pilotUpdatedAt = ts;
+    saveLocalCloudDb(db);
+    return { ok: true };
   }
 
   if (action === 'create_class') {
@@ -2037,6 +2057,21 @@ function serveStatic(req, res) {
         classCode: body.classCode,
         seatNo: body.seatNo,
         newPin: body.newPin
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/pilot-save' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req, 131072).then(async (body) => {
+      const r = await callMasterCloudDb('teacher_save_pilot', {
+        teacherId: auth.teacherId,
+        totalStars: Number(body.totalStars || 0),
+        stages: body.stages || {},
+        customAppearance: body.customAppearance || {}
       });
       sendJson(res, r.ok ? 200 : 400, r);
     }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
