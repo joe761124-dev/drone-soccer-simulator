@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.05 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.07 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -2059,7 +2059,7 @@ button { cursor: pointer; }
     </div>
 
     <!-- ==================================================================
-         📊 各模式 1~3 星評定標準 & 歷次排名榜總覽中心 Modal (#leaderboard-modal)
+         📊 雲端各關卡英雄榜（🏫 本班單關排行 ＋ 🌍 全站單關排行）& 1~3 星標準 Modal (#leaderboard-modal - v0.07)
          ================================================================== -->
     <div id="leaderboard-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 hidden select-none" style="z-index: 9999 !important;">
         <div class="glass-panel w-full max-w-2xl rounded-3xl p-4 sm:p-5 border-2 border-sky-400/80 shadow-[0_0_55px_rgba(56,189,248,0.3)] space-y-3 max-h-[92vh] overflow-y-auto">
@@ -2067,54 +2067,72 @@ button { cursor: pointer; }
                 <div class="flex items-center gap-2.5">
                     <span class="text-2xl">🏆</span>
                     <div>
-                        <h3 class="text-lg sm:text-xl font-black text-white leading-none">各模式 1~3 星評定標準 & 歷次英雄排行榜</h3>
-                        <p class="text-[11px] text-sky-300 font-bold mt-1">由遊戲大師與無人機專業大師聯合評定標準 ｜ 自動記錄歷次排名、姓名、進球數與秒數</p>
+                        <h3 class="text-lg sm:text-xl font-black text-white leading-none">各關卡雲端排行榜 & 1~3 星評定標準</h3>
+                        <p id="lb-modal-subtitle" class="text-[11px] text-sky-300 font-bold mt-1">☁️ 各關卡依「完賽秒數」或「進球數」即時排名（姓名已遮罩保護個資 ｜ 老師不列入學生榜）</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.closeModal()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
             </div>
 
-            <!-- 選擇要檢視的模式 / 關卡下拉選單 -->
+            <!-- 雙頁籤切換：🏫 本班單關排行 / 🌍 全站單關排行 + 立即更新 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 bg-slate-950/85 p-1 rounded-full border border-slate-700 text-xs">
+                    <button type="button" id="lb-scope-btn-class" onclick="window.LeaderboardManager && window.LeaderboardManager.switchScope('class')" class="px-4 py-1.5 rounded-full font-black text-slate-950 transition" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        🏫 本班單關排行
+                    </button>
+                    <button type="button" id="lb-scope-btn-global" onclick="window.LeaderboardManager && window.LeaderboardManager.switchScope('global')" class="px-4 py-1.5 rounded-full font-black text-slate-300 hover:text-white transition">
+                        🌍 全站單關排行
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="lb-scope-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-600">載入中...</span>
+                    <button type="button" id="btn-lb-refresh" onclick="window.LeaderboardManager && window.LeaderboardManager.refreshCloud(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[11px] font-black px-3 py-1 rounded-full transition">
+                        🔄 更新
+                    </button>
+                </div>
+            </div>
+
+            <!-- 選擇要檢視的模式關卡下拉選單 -->
             <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 p-2.5 rounded-2xl border border-slate-700">
                 <div class="flex items-center gap-2 flex-1">
-                    <span class="text-xs font-black text-amber-300">📋 選擇模式關卡：</span>
+                    <span class="text-xs font-black text-amber-300 shrink-0">📋 選擇關卡：</span>
                     <select id="select-leaderboard-stage" onchange="window.LeaderboardManager && window.LeaderboardManager.renderSelectedStage(this.value)" class="flex-1 bg-slate-950 border-2 border-sky-400/70 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-black text-white focus:outline-none"></select>
                 </div>
-                <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.clearCurrentStageRecords()" class="bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-500/50 text-[11px] font-bold px-3 py-1.5 rounded-full transition" title="清空此關卡的歷次排行紀錄">
-                    🗑️ 清空本關紀錄
+                <button type="button" id="btn-lb-clear-local" onclick="window.LeaderboardManager && window.LeaderboardManager.clearCurrentStageRecords()" class="hidden bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-500/50 text-[11px] font-bold px-3 py-1.5 rounded-full transition" title="清空此關卡的本機排行紀錄">
+                    🗑️ 清空本機紀錄
                 </button>
             </div>
 
-            <!-- 該關卡的 1顆星 / 2顆星 / 3顆星 明確標準展示卡 -->
+            <!-- 該關卡的 1顆星 / 2顆星 / 3顆星（或段位稱號）標準展示卡 -->
             <div class="grid grid-cols-3 gap-2 text-center text-xs">
                 <div class="bg-slate-950/90 p-2.5 rounded-2xl border border-slate-700">
-                    <div class="text-amber-300 font-black text-sm">⭐ 一顆星標準</div>
+                    <div id="lb-modal-star1-title" class="text-amber-300 font-black text-sm">⭐ 一顆星標準</div>
                     <div id="lb-modal-star1-desc" class="text-slate-200 font-bold mt-1">完成所有檢核點完賽</div>
                 </div>
                 <div class="bg-slate-950/90 p-2.5 rounded-2xl border border-amber-400/50">
-                    <div class="text-amber-300 font-black text-sm">⭐⭐ 兩顆星標準</div>
+                    <div id="lb-modal-star2-title" class="text-amber-300 font-black text-sm">⭐⭐ 兩顆星標準</div>
                     <div id="lb-modal-star2-desc" class="text-amber-200 font-bold mt-1">總耗時 ≤ 35 秒</div>
                 </div>
                 <div class="bg-slate-950/90 p-2.5 rounded-2xl border-2 border-emerald-400/70 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                    <div class="text-emerald-300 font-black text-sm">⭐⭐⭐ 三顆星標準</div>
+                    <div id="lb-modal-star3-title" class="text-emerald-300 font-black text-sm">⭐⭐⭐ 三顆星標準</div>
                     <div id="lb-modal-star3-desc" class="text-emerald-200 font-black mt-1">總耗時 ≤ 22 秒</div>
                 </div>
             </div>
 
-            <!-- 歷次排行榜表格 (排名 / 姓名 / 秒數或進球數目 / 星等 / 飛控模式) -->
+            <!-- 排行榜表格 -->
             <div class="bg-slate-950/90 rounded-2xl border border-slate-700 overflow-hidden">
                 <div class="grid grid-cols-5 bg-slate-900 px-3.5 py-2 text-[11px] font-black text-slate-300 border-b border-slate-700">
-                    <span>歷次排名</span>
-                    <span>飛行員姓名</span>
-                    <span id="lb-modal-metric-header" class="text-center">成績 (秒數/進球)</span>
-                    <span class="text-center">獲得星等</span>
-                    <span class="text-right">規格 / 飛控</span>
+                    <span>排名</span>
+                    <span>飛行員（個資遮罩）</span>
+                    <span id="lb-modal-col3-header" class="text-center">班級 / 學校</span>
+                    <span id="lb-modal-metric-header" class="text-center">最佳成績</span>
+                    <span id="lb-modal-col5-header" class="text-right">星等 / 通關</span>
                 </div>
-                <div id="lb-modal-table-body" class="max-h-56 overflow-y-auto divide-y divide-slate-800/80 text-xs mono"></div>
+                <div id="lb-modal-table-body" class="max-h-60 overflow-y-auto divide-y divide-slate-800/80 text-xs mono"></div>
             </div>
 
-            <div class="flex items-center justify-between pt-1">
-                <span class="text-[11px] font-bold text-slate-400">💡 提示：使用「半自穩」或「無自穩 Acro」完賽可獲得進階技術 +1 顆星獎勵！</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] font-bold text-slate-400">💡 提示：登入班級帳號通關後成績將自動上榜；使用半自穩／無自穩過關可獲 +1 顆星加成！</span>
                 <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.closeModal()" class="arcade-pill-btn-back py-2 px-8 text-sm">
                     關 閉 榜 單
                 </button>
@@ -2398,7 +2416,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.05</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.07</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -2963,7 +2981,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.05</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.07</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -8190,11 +8208,37 @@ button { cursor: pointer; }
         }
 
         // =====================================================================
-        // 📊 歷次排行榜管理器 (LeaderboardManager — 自動記錄排名、姓名、秒數或進球數目)
+        // 📊 雲端即時英雄榜管理器 (LeaderboardManager - v0.06)
+        //    - 雙頁籤：🏫 本班排行榜 ＋ 🌍 全校／全站總排行榜（含 🌟 累計總星數總榜 + 全關卡分榜）
+        //    - 所有榜單一律自動遮罩姓名中間字保護個資；老師帳號不列入學生榜
+        //    - 離線單檔 (file://) 自動降級顯示本機紀錄
         // =====================================================================
+        function maskPilotNameForBoard(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return '匿名選手';
+            if (s.includes('○')) return s;
+            if (/^序號\S+_尚未報到$/.test(s) || /^\d+號選手$/.test(s) || s === '飛行員_01') return s;
+            const m = s.match(/^([A-Za-z0-9_\-\s]*?)([\u4e00-\u9fff]{2,6})$/);
+            if (m) {
+                const prefix = m[1];
+                const cjk = m[2];
+                if (cjk.length === 2) return prefix + cjk[0] + '○';
+                return prefix + cjk[0] + '○'.repeat(cjk.length - 2) + cjk[cjk.length - 1];
+            }
+            if (s.length <= 1) return s;
+            if (s.length === 2) return s[0] + '○';
+            if (s.length <= 4) return s[0] + '○'.repeat(s.length - 2) + s[s.length - 1];
+            return s.slice(0, 2) + '○'.repeat(Math.min(3, s.length - 3)) + s[s.length - 1];
+        }
+
+        const escBoardHtml = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
         window.LeaderboardManager = {
-            boards: {}, // recKey -> Array of { id, pilotName, metricType, goals, timeSec, stars, stabMode, subclass, note, timestamp }
+            boards: {}, // 本機紀錄快取（離線單檔保底 + 過關小榜）
             currentViewKey: 'DRILL_TIMED_1MIN',
+            activeScope: 'class', // 'class' | 'global'
+            cloudData: { class: null, global: null },
+            isLoadingCloud: false,
             lastInsertedId: null,
 
             init() {
@@ -8213,6 +8257,32 @@ button { cursor: pointer; }
                 try {
                     localStorage.setItem(STAGE_LEADERBOARDS_STORAGE_KEY, JSON.stringify(this.boards));
                 } catch (_) {}
+            },
+
+            isCloudAvailable() {
+                return /^https?:/i.test(window.location.protocol);
+            },
+
+            getActiveClassCodeForBoard() {
+                if (window.ScoreReporter && window.ScoreReporter.getStudentProfile) {
+                    const prof = window.ScoreReporter.getStudentProfile();
+                    if (prof && prof.classCode) return String(prof.classCode).trim().toUpperCase();
+                }
+                if (window.TeacherPortalUI && window.TeacherPortalUI.getSelectedClassCode) {
+                    const tc = window.TeacherPortalUI.getSelectedClassCode();
+                    if (tc) return String(tc).trim().toUpperCase();
+                }
+                return '';
+            },
+
+            getCurrentStudentKey() {
+                if (window.ScoreReporter && window.ScoreReporter.getStudentProfile) {
+                    const prof = window.ScoreReporter.getStudentProfile();
+                    if (prof && prof.classCode && prof.seatNo) {
+                        return `${String(prof.classCode).trim().toUpperCase()}|${String(prof.seatNo).trim()}`;
+                    }
+                }
+                return '';
             },
 
             populateStageSelector() {
@@ -8267,6 +8337,9 @@ button { cursor: pointer; }
 
                 this.lastInsertedId = recId;
                 this.save();
+                // 破紀錄後清掉前端排行榜舊快取，下次開啟立即看到最新排名
+                this.cloudData.class = null;
+                this.cloudData.global = null;
                 const rankIdx = this.boards[recKey].findIndex(r => r.id === recId);
                 return { record: newItem, rank: rankIdx >= 0 ? rankIdx + 1 : 1, total: this.boards[recKey].length };
             },
@@ -8291,12 +8364,12 @@ button { cursor: pointer; }
                 const meta = getCatalogMeta(recKey);
                 if (titleEl && meta) {
                     const colName = (meta.metricType === 'GOALS' || meta.metricType === 'DUEL') ? '進球數目' : '完賽秒數';
-                    titleEl.textContent = `🏆 【${meta.title}】歷次排名榜 (排名 / 姓名 / ${colName})`;
+                    titleEl.textContent = `🏆 【${meta.title}】本機近期排名 (排名 / 姓名 / ${colName})`;
                 }
                 if (!listEl) return;
                 const recs = this.getRecords(recKey);
                 if (recs.length === 0) {
-                    listEl.innerHTML = `<div class="text-slate-400 text-center py-2">尚無歷次紀錄</div>`;
+                    listEl.innerHTML = `<div class="text-slate-400 text-center py-2">尚無紀錄</div>`;
                     return;
                 }
                 listEl.innerHTML = recs.slice(0, 8).map((r, idx) => {
@@ -8311,7 +8384,7 @@ button { cursor: pointer; }
                         <div class="${rowCls}">
                             <div class="flex items-center gap-2 truncate">
                                 <span class="w-12 text-amber-300 font-black">${medal}</span>
-                                <span class="truncate">${r.pilotName}${isJustNow ? ' (本次)' : ''}</span>
+                                <span class="truncate">${escBoardHtml(maskPilotNameForBoard(r.pilotName))}${isJustNow ? ' (本次)' : ''}</span>
                             </div>
                             <div class="flex items-center gap-3">
                                 <span class="text-sky-300 font-black">${this.formatMetricText(r)}</span>
@@ -8322,20 +8395,88 @@ button { cursor: pointer; }
                 }).join('');
             },
 
+            syncScopeTabButtons() {
+                const bCls = document.getElementById('lb-scope-btn-class');
+                const bGlb = document.getElementById('lb-scope-btn-global');
+                const isClass = this.activeScope === 'class';
+                if (bCls) {
+                    bCls.style.background = isClass ? 'linear-gradient(90deg,#10b981,#14b8a6)' : 'transparent';
+                    bCls.className = isClass ? 'px-4 py-1.5 rounded-full font-black text-slate-950 transition' : 'px-4 py-1.5 rounded-full font-black text-slate-300 hover:text-white transition';
+                }
+                if (bGlb) {
+                    bGlb.style.background = !isClass ? 'linear-gradient(90deg,#38bdf8,#0ea5e9)' : 'transparent';
+                    bGlb.className = !isClass ? 'px-4 py-1.5 rounded-full font-black text-slate-950 transition' : 'px-4 py-1.5 rounded-full font-black text-slate-300 hover:text-white transition';
+                }
+                const clearBtn = document.getElementById('btn-lb-clear-local');
+                if (clearBtn) clearBtn.classList.toggle('hidden', this.isCloudAvailable());
+            },
+
+            async switchScope(scope) {
+                this.activeScope = (scope === 'class') ? 'class' : 'global';
+                this.syncScopeTabButtons();
+                await this.refreshCloud(false);
+            },
+
+            async refreshCloud(force = false) {
+                const badge = document.getElementById('lb-scope-badge');
+                const bodyEl = document.getElementById('lb-modal-table-body');
+                if (!this.isCloudAvailable()) {
+                    if (badge) badge.textContent = '💾 離線本機模式';
+                    this.renderSelectedStage(this.currentViewKey);
+                    return;
+                }
+                const scope = this.activeScope;
+                const classCode = this.getActiveClassCodeForBoard();
+                if (scope === 'class' && !classCode) {
+                    if (badge) badge.textContent = '尚未登入班級';
+                    this.renderSelectedStage(this.currentViewKey);
+                    return;
+                }
+                if (!force && this.cloudData[scope] && (scope === 'global' || (this.cloudData.class && this.cloudData.class._reqCode === classCode))) {
+                    this.renderSelectedStage(this.currentViewKey);
+                    return;
+                }
+                this.isLoadingCloud = true;
+                if (badge) badge.textContent = '⏳ 同步雲端榜單...';
+                if (bodyEl) bodyEl.innerHTML = '<div class="py-8 text-center text-sky-300 font-bold">⏳ 正在讀取最新雲端英雄榜...</div>';
+                try {
+                    const qs = scope === 'class'
+                        ? `scope=class&classCode=${encodeURIComponent(classCode)}${force ? '&refresh=1' : ''}`
+                        : `scope=global${force ? '&refresh=1' : ''}`;
+                    const resp = await fetch(`/api/leaderboard?${qs}`, { cache: 'no-store' });
+                    const data = await resp.json();
+                    if (resp.ok && data && data.ok) {
+                        data._reqCode = classCode;
+                        this.cloudData[scope] = data;
+                    } else {
+                        this.cloudData[scope] = { ok: false, error: (data && data.error) || '暫無法載入雲端排行榜' };
+                    }
+                } catch (err) {
+                    this.cloudData[scope] = { ok: false, error: `連線異常：${err.message}` };
+                } finally {
+                    this.isLoadingCloud = false;
+                }
+                this.renderSelectedStage(this.currentViewKey);
+            },
+
             openModal(defaultKey) {
                 if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) {
                     soundEngine.init();
                     soundEngine.playBeep(780, 0.08);
                 }
                 this.populateStageSelector();
+                const hasClass = !!this.getActiveClassCodeForBoard();
+                this.activeScope = hasClass ? 'class' : 'global';
+                this.syncScopeTabButtons();
+
                 const targetKey = defaultKey || (typeof drillManager !== 'undefined' && drillManager ? resolveStageRecordKey(drillManager.currentMode) : 'DRILL_TIMED_1MIN');
                 const validKey = getCatalogMeta(targetKey) ? targetKey : 'DRILL_TIMED_1MIN';
                 this.currentViewKey = validKey;
                 const sel = document.getElementById('select-leaderboard-stage');
                 if (sel) sel.value = validKey;
-                this.renderSelectedStage(validKey);
                 const modal = document.getElementById('leaderboard-modal');
                 if (modal) modal.classList.remove('hidden');
+                this.refreshCloud(false);
             },
 
             closeModal() {
@@ -8348,28 +8489,99 @@ button { cursor: pointer; }
             },
 
             renderSelectedStage(recKey) {
-                this.currentViewKey = recKey;
-                const meta = getCatalogMeta(recKey) || STAR_STAGE_CATALOG.CAMPAIGN_1;
+                const validKey = getCatalogMeta(recKey) ? recKey : 'DRILL_TIMED_1MIN';
+                this.currentViewKey = validKey;
+                const meta = getCatalogMeta(validKey) || STAR_STAGE_CATALOG.CAMPAIGN_1;
+                const s1T = document.getElementById('lb-modal-star1-title');
+                const s2T = document.getElementById('lb-modal-star2-title');
+                const s3T = document.getElementById('lb-modal-star3-title');
                 const s1El = document.getElementById('lb-modal-star1-desc');
                 const s2El = document.getElementById('lb-modal-star2-desc');
                 const s3El = document.getElementById('lb-modal-star3-desc');
+                const col3El = document.getElementById('lb-modal-col3-header');
                 const headerEl = document.getElementById('lb-modal-metric-header');
+                const col5El = document.getElementById('lb-modal-col5-header');
+                const badge = document.getElementById('lb-scope-badge');
                 const bodyEl = document.getElementById('lb-modal-table-body');
 
+                if (s1T) s1T.textContent = '⭐ 一顆星標準';
+                if (s2T) s2T.textContent = '⭐⭐ 兩顆星標準';
+                if (s3T) s3T.textContent = '⭐⭐⭐ 三顆星標準';
                 if (s1El) s1El.textContent = meta.star1Desc || '完成關卡目標';
                 if (s2El) s2El.textContent = meta.star2Desc || '進階標準達標';
                 if (s3El) s3El.textContent = meta.star3Desc || '大師標準達標';
-                if (headerEl) {
-                    headerEl.textContent = (meta.metricType === 'GOALS' || meta.metricType === 'DUEL') ? '進球數目' : '完賽秒數';
-                }
+                if (col3El) col3El.textContent = this.isCloudAvailable() ? '班級 / 學校' : '規格 / 飛控';
+                if (headerEl) headerEl.textContent = (meta.metricType === 'GOALS' || meta.metricType === 'DUEL') ? '進球數目' : '完賽秒數';
+                if (col5El) col5El.textContent = '獲得星等';
                 if (!bodyEl) return;
 
-                const recs = this.getRecords(recKey);
-                if (recs.length === 0) {
-                    bodyEl.innerHTML = `<div class="py-8 text-center text-slate-400 font-bold">目前尚無【${meta.title}】的歷次紀錄，快進入關卡挑戰奪取第一名吧！</div>`;
+                // 雲端模式渲染（支援 🏫 本班單關排行 ＋ 🌍 全站單關排行）
+                if (this.isCloudAvailable()) {
+                    const scope = this.activeScope;
+                    const classCode = this.getActiveClassCodeForBoard();
+                    if (scope === 'class' && !classCode) {
+                        if (badge) badge.textContent = '尚未登入班級';
+                        bodyEl.innerHTML = `<div class="py-8 px-4 text-center space-y-2.5">
+                            <div class="text-slate-300 font-bold">您尚未登入班級，請先登入班級即可查看「🏫 本班單關排行」！</div>
+                            <button type="button" onclick="window.LeaderboardManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openCheckinModal();" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-4 py-1.5 rounded-full transition shadow">
+                                🎫 立即班級報到
+                            </button>
+                        </div>`;
+                        return;
+                    }
+                    const payload = this.cloudData[scope];
+                    if (!payload) {
+                        bodyEl.innerHTML = '<div class="py-8 text-center text-sky-300 font-bold">⏳ 載入雲端榜單中...</div>';
+                        return;
+                    }
+                    if (!payload.ok) {
+                        if (badge) badge.textContent = '⚠️ 載入失敗';
+                        bodyEl.innerHTML = `<div class="py-8 text-center text-rose-400 font-bold">⚠️ ${escBoardHtml(payload.error || '無法讀取雲端榜單')}</div>`;
+                        return;
+                    }
+
+                    const myKey = this.getCurrentStudentKey();
+                    const list = (payload.stageBoards && payload.stageBoards[validKey]) || [];
+                    if (badge) {
+                        if (scope === 'class' && payload.classInfo) {
+                            badge.textContent = `🏫 ${payload.classInfo.className}（本關 ${list.length} 人上榜）`;
+                        } else {
+                            badge.textContent = `🌍 全站本關（共 ${list.length} 人上榜）`;
+                        }
+                    }
+
+                    if (list.length === 0) {
+                        bodyEl.innerHTML = `<div class="py-8 text-center text-slate-400 font-bold">目前尚無【${escBoardHtml(meta.title)}】的雲端上榜紀錄，快登入班級通關搶下第一名吧！</div>`;
+                        return;
+                    }
+
+                    bodyEl.innerHTML = list.map((r, idx) => {
+                        const rankNum = r.rank || (idx + 1);
+                        const medal = rankNum === 1 ? '🥇 第 1 名' : (rankNum === 2 ? '🥈 第 2 名' : (rankNum === 3 ? '🥉 第 3 名' : `第 ${rankNum} 名`));
+                        const isMe = !!(myKey && r.studentKey === myKey);
+                        const rowBg = isMe ? 'bg-emerald-500/20 border-l-4 border-emerald-400' : 'hover:bg-slate-900/70';
+                        const meTag = isMe ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black ml-1">你</span>' : '';
+                        const originText = [r.schoolName, r.className].filter(Boolean).join(' · ') || '-';
+                        const starStr = '⭐'.repeat(Math.max(1, Math.min(3, r.stars || 1))) + '☆'.repeat(Math.max(0, 3 - (r.stars || 1)));
+                        return `
+                            <div class="grid grid-cols-5 items-center px-3.5 py-2 ${rowBg} transition">
+                                <span class="font-black ${rankNum <= 3 ? 'text-amber-300' : 'text-slate-300'}">${medal}</span>
+                                <span class="font-black text-white truncate">${escBoardHtml(r.maskedName)}${meTag}</span>
+                                <span class="text-center text-[11px] text-slate-300 truncate">${escBoardHtml(originText)}</span>
+                                <span class="text-center font-black text-sky-300">${this.formatMetricText(r)}</span>
+                                <span class="text-right text-amber-300">${starStr}</span>
+                            </div>
+                        `;
+                    }).join('');
                     return;
                 }
 
+                // 離線單檔 (file://) 本機保底渲染（一樣遮罩姓名）
+                const recs = this.getRecords(validKey);
+                if (recs.length === 0) {
+                    bodyEl.innerHTML = `<div class="py-8 text-center text-slate-400 font-bold">目前尚無【${escBoardHtml(meta.title)}】的歷次紀錄，快進入關卡挑戰奪取第一名吧！</div>`;
+                    return;
+                }
                 const stabNames = { FULL_STAB: '全自穩', SEMI_STAB: '半自穩', ACRO_MANUAL: '無自穩' };
                 bodyEl.innerHTML = recs.map((r, idx) => {
                     const rankNum = idx + 1;
@@ -8380,10 +8592,10 @@ button { cursor: pointer; }
                     return `
                         <div class="grid grid-cols-5 items-center px-3.5 py-2 hover:bg-slate-900/70 transition">
                             <span class="font-black ${rankNum <= 3 ? 'text-amber-300' : 'text-slate-300'}">${medal}</span>
-                            <span class="font-black text-white truncate">${r.pilotName}</span>
+                            <span class="font-black text-white truncate">${escBoardHtml(maskPilotNameForBoard(r.pilotName))}</span>
+                            <span class="text-center text-[11px] text-slate-400">${clsLabel} / ${stabLabel}</span>
                             <span class="text-center font-black text-sky-300">${this.formatMetricText(r)}</span>
-                            <span class="text-center text-amber-300">${starStr}</span>
-                            <span class="text-right text-[11px] text-slate-400">${clsLabel} / ${stabLabel}</span>
+                            <span class="text-right text-amber-300">${starStr}</span>
                         </div>
                     `;
                 }).join('');
@@ -18355,6 +18567,10 @@ button { cursor: pointer; }
                 return st.teacher;
             }
 
+            function getSelectedClassCode() {
+                return st.selectedCode || (st.classes && st.classes[0] ? st.classes[0].classCode : '');
+            }
+
             function applyTeacherPilotRestore(teacher, silent = false) {
                 if (!teacher) return;
                 // 切換老師飛行員前，清除任何學生班級報到狀態，確保老師試飛絕不會寫入學生成績單！
@@ -18798,13 +19014,24 @@ button { cursor: pointer; }
                 }
 
                 // students tab
+                const formatCompactTime = (raw) => {
+                    const s = String(raw || '').trim();
+                    if (!s) return '尚未登入';
+                    if (/^\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}/.test(s)) return s.slice(0, 16);
+                    const d = new Date(s);
+                    if (!isNaN(d.getTime())) {
+                        const p2 = n => String(n).padStart(2, '0');
+                        return `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+                    }
+                    return s;
+                };
                 const students = (st.detail.students || []).filter(matchSearch);
                 if (students.length === 0) {
                     container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">${searchQuery ? '查無符合搜尋條件的學生名單' : '目前尚無預建序號（此班級若已開放自助報到，學生掃碼登入後會自動出現在此清單！）'}</div>`;
                     return;
                 }
                 container.innerHTML = `<table class="w-full text-left border-collapse">
-                    <thead><tr class="border-b border-slate-700 text-sky-300">
+                    <thead><tr class="border-b border-slate-700 text-sky-300 whitespace-nowrap">
                         <th class="py-1.5 px-2">序號</th><th class="py-1.5 px-2">班級座號姓名</th><th class="py-1.5 px-2">4 碼登入碼</th>
                         <th class="py-1.5 px-2">Google 綁定</th><th class="py-1.5 px-2">累計 ⭐ 星星</th><th class="py-1.5 px-2">最後登入時間</th><th class="py-1.5 px-2 text-right">操作</th>
                     </tr></thead>
@@ -18814,18 +19041,18 @@ button { cursor: pointer; }
                         const nameLabel = isPending ? '（尚未報到）' : s.nickname;
                         const gEmail = String(s.googleEmail || '').trim();
                         const gBadge = gEmail
-                            ? `<span class="text-[11px] font-bold text-sky-300 select-text">🔵 ${esc(gEmail)}</span>`
-                            : `<span class="text-[11px] text-slate-500">未綁定</span>`;
+                            ? `<span class="text-[11px] font-bold text-sky-300 select-text whitespace-nowrap">🔵 ${esc(gEmail)}</span>`
+                            : `<span class="text-[11px] text-slate-500 whitespace-nowrap">未綁定</span>`;
                         const unbindBtn = gEmail
                             ? `<button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.unbindStudentGoogle('${esc(s.seatNo)}')" class="ml-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-rose-600 hover:text-white text-rose-300 border border-rose-400/50 font-black text-[11px] transition">🔓 解綁 Google</button>`
                             : '';
                         return `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
-                        <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(s.seatNo)}</td>
-                        <td class="py-1.5 px-2 ${nameCls}">${esc(nameLabel)}</td>
-                        <td class="py-1.5 px-2 mono font-black text-emerald-300 tracking-widest select-text">${esc(s.pin)}</td>
-                        <td class="py-1.5 px-2">${gBadge}</td>
-                        <td class="py-1.5 px-2 mono font-black text-amber-300">⭐ ${esc(s.totalStars || 0)}</td>
-                        <td class="py-1.5 px-2 mono text-slate-400 text-[11px]">${esc(s.lastLoginAt || '尚未登入')}</td>
+                        <td class="py-1.5 px-2 mono font-black text-amber-300 whitespace-nowrap">${esc(s.seatNo)}</td>
+                        <td class="py-1.5 px-2 ${nameCls} whitespace-nowrap">${esc(nameLabel)}</td>
+                        <td class="py-1.5 px-2 mono font-black text-emerald-300 tracking-widest select-text whitespace-nowrap">${esc(s.pin)}</td>
+                        <td class="py-1.5 px-2 whitespace-nowrap">${gBadge}</td>
+                        <td class="py-1.5 px-2 mono font-black text-amber-300 whitespace-nowrap">⭐ ${esc(s.totalStars || 0)}</td>
+                        <td class="py-1.5 px-2 mono text-slate-400 text-[11px] whitespace-nowrap">${esc(formatCompactTime(s.lastLoginAt))}</td>
                         <td class="py-1.5 px-2 text-right whitespace-nowrap">
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.resetPin('${esc(s.seatNo)}')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/50 font-black text-[11px] transition">
                                 🔑 重設登入碼
@@ -18928,6 +19155,7 @@ button { cursor: pointer; }
                 init,
                 isLoggedIn,
                 getTeacher,
+                getSelectedClassCode,
                 syncTeacherPilotSave,
                 open,
                 close,
