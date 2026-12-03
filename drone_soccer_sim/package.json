@@ -1,6 +1,6 @@
 {
   "name": "drone-soccer-web-sim",
-  "version": "0.04",
+  "version": "0.05",
   "description": "High-fidelity FAI F9A Drone Soccer Web Simulator with Three.js, Gamepad API, and 6-DOF physics",
   "type": "module",
   "main": "server.js",

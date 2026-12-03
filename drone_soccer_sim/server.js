@@ -1470,35 +1470,84 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.04';
+const APP_VERSION = 'v0.05';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
 
 /**************************************************************************
- * ☁️ v0.02 多老師帳號後台 ＋ 學生雲端永久存檔引擎 (CloudAccountDB)
+ * ☁️ v0.05 多老師帳號後台 ＋ 學生雲端存檔 ＋ Google 帳號綁定一鍵登入引擎
  * - 若設定了 MASTER_CLOUD_DB_URL + MASTER_CLOUD_DB_SECRET (Render 環境變數或教室
- *   master_db_config.json)，即自動連線管理者 Google 雲端硬碟總管試算表（Render
- *   與電腦教室區網 100% 共用所有老師班級、學生帳號與 ⭐星星進度！）
- * - 若尚未設定外部總管試算表，自動以本機 cloud_db.json 提供完整相同功能（離線可用）
+ *   master_db_config.json)，即自動連線管理者 Google 雲端硬碟總管試算表
+ * - 若設定了 GOOGLE_CLIENT_ID (Render 環境變數或本機 master_db_config.json)，
+ *   即啟用學生「首次 4 碼登入 ➔ 綁定 Google 帳號（自動寄出登入碼備份信）➔ 下次一鍵登入」
  **************************************************************************/
 function loadMasterCloudConfig() {
   const envUrl = String(process.env.MASTER_CLOUD_DB_URL || '').trim();
   const envSecret = String(process.env.MASTER_CLOUD_DB_SECRET || '').trim();
-  if (isValidGoogleAppsScriptUrl(envUrl) && envSecret) {
-    return { url: envUrl, secret: envSecret, source: 'ENV' };
-  }
+  const envGoogleClientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  let localCfg = null;
   if (!IS_CLOUD_PRODUCTION) {
     try {
       if (fs.existsSync(MASTER_DB_CONFIG_FILE)) {
-        const parsed = JSON.parse(fs.readFileSync(MASTER_DB_CONFIG_FILE, 'utf8'));
-        if (isValidGoogleAppsScriptUrl(parsed.url) && String(parsed.secret || '').trim()) {
-          return { url: parsed.url.trim(), secret: String(parsed.secret).trim(), source: 'LOCAL_FILE' };
-        }
+        localCfg = JSON.parse(fs.readFileSync(MASTER_DB_CONFIG_FILE, 'utf8'));
       }
     } catch (_) {}
   }
-  return { url: '', secret: '', source: 'NONE' };
+  const googleClientId = envGoogleClientId || String((localCfg && localCfg.googleClientId) || '').trim();
+  if (isValidGoogleAppsScriptUrl(envUrl) && envSecret) {
+    return { url: envUrl, secret: envSecret, googleClientId, source: 'ENV' };
+  }
+  if (localCfg && isValidGoogleAppsScriptUrl(localCfg.url) && String(localCfg.secret || '').trim()) {
+    return { url: localCfg.url.trim(), secret: String(localCfg.secret).trim(), googleClientId, source: 'LOCAL_FILE' };
+  }
+  return { url: '', secret: '', googleClientId, source: 'NONE' };
+}
+
+async function verifyGoogleIdToken(idToken) {
+  const cfg = loadMasterCloudConfig();
+  const clientId = cfg.googleClientId;
+  if (!clientId) {
+    return { ok: false, error: '尚未設定 GOOGLE_CLIENT_ID，暫無法使用 Google 帳號登入。' };
+  }
+  const rawToken = String(idToken || '').trim();
+  if (!rawToken || rawToken.length < 40) {
+    return { ok: false, error: 'Google 登入憑證無效，請重新點擊 Google 登入！' };
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(rawToken)}`, {
+      method: 'GET',
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      return { ok: false, error: 'Google 身分驗證失敗或已過期，請重新登入！' };
+    }
+    const info = await resp.json();
+    const aud = String(info.aud || '');
+    const iss = String(info.iss || '');
+    const emailVerified = (info.email_verified === true || String(info.email_verified) === 'true');
+    const expMs = Number(info.exp || 0) * 1000;
+    const sub = String(info.sub || '').trim();
+    const email = String(info.email || '').trim().toLowerCase();
+    if (aud !== clientId) {
+      return { ok: false, error: 'Google 應用程式識別碼不符，驗證失敗！' };
+    }
+    if (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com') {
+      return { ok: false, error: 'Google 簽發來源不符！' };
+    }
+    if (!emailVerified || !email || !sub) {
+      return { ok: false, error: '此 Google 帳號信箱尚未通過驗證！' };
+    }
+    if (expMs && Date.now() > expMs + 30000) {
+      return { ok: false, error: 'Google 登入憑證已過期，請重新操作！' };
+    }
+    return { ok: true, sub, email, name: String(info.name || '').trim().slice(0, 40) };
+  } catch (err) {
+    return { ok: false, error: `無法連線 Google 驗證伺服器：${err.message}` };
+  }
 }
 
 const SESSION_HMAC_KEY = (process.env.MASTER_CLOUD_DB_SECRET || process.env.SESSION_SECRET || crypto.createHash('sha256').update(__dirname + '|FAI_F9A_V002').digest('hex'));
@@ -1748,7 +1797,7 @@ async function callMasterCloudDb(action, payload = {}) {
     }
     const students = db.students
       .filter(s => s.classCode === code)
-      .map(s => ({ seatNo: s.seatNo, nickname: s.nickname, pin: s.pin, totalStars: s.totalStars || 0, lastLoginAt: s.lastLoginAt || '' }));
+      .map(s => ({ seatNo: s.seatNo, nickname: s.nickname, pin: s.pin, googleEmail: s.googleEmail || '', totalStars: s.totalStars || 0, lastLoginAt: s.lastLoginAt || '' }));
     const personalBest = db.personalBest.filter(p => p.classCode === code);
     const multiplayerMatches = db.multiplayerMatches.filter(m => m.classCode === code);
     return { ok: true, classInfo: cls, students, personalBest, multiplayerMatches };
@@ -1764,7 +1813,81 @@ async function callMasterCloudDb(action, payload = {}) {
     if (!stu) return { ok: false, error: '找不到此序號' };
     stu.pin = String(payload.newPin || (1000 + crypto.randomInt(9000))).trim();
     saveLocalCloudDb(db);
-    return { ok: true, seatNo: stu.seatNo, pin: stu.pin };
+    return { ok: true, seatNo: stu.seatNo, pin: stu.pin, emailSent: false };
+  }
+
+  if (action === 'unbind_student_google') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls || cls.teacherId !== String(payload.teacherId)) return { ok: false, error: '無權限' };
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
+    if (!stu) return { ok: false, error: '找不到此序號' };
+    stu.googleEmail = '';
+    stu.googleSub = '';
+    saveLocalCloudDb(db);
+    return { ok: true, seatNo: stu.seatNo };
+  }
+
+  if (action === 'bind_student_google') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls) return { ok: false, error: '找不到此班級代碼' };
+    const rawSeat = String(payload.seatNo || '').trim();
+    const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
+    const pin = String(payload.pin || '').trim();
+    const gSub = String(payload.googleSub || '').trim();
+    const gEmail = String(payload.googleEmail || '').trim().toLowerCase();
+    if (!gSub || !gEmail) return { ok: false, error: '缺少 Google 帳號資訊' };
+    const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
+    if (!stu) return { ok: false, error: '找不到此序號' };
+    if (String(stu.pin).trim() !== pin) return { ok: false, error: '4 碼登入碼驗證失敗，無法綁定！' };
+    const conflict = db.students.find(s =>
+      (s.classCode !== code || s.seatNo !== seatNo) &&
+      ((s.googleSub && s.googleSub === gSub) || (s.googleEmail && s.googleEmail.toLowerCase() === gEmail))
+    );
+    if (conflict) {
+      return { ok: false, error: `此 Google 帳號（${gEmail}）已綁定於【${conflict.className} 序號 ${conflict.seatNo}】，如需改綁請先請老師於後台解除綁定！` };
+    }
+    stu.googleSub = gSub;
+    stu.googleEmail = gEmail;
+    saveLocalCloudDb(db);
+    return { ok: true, googleEmail: gEmail, emailSent: false };
+  }
+
+  if (action === 'student_google_login') {
+    const gSub = String(payload.googleSub || '').trim();
+    const gEmail = String(payload.googleEmail || '').trim().toLowerCase();
+    const stu = db.students.find(s =>
+      (gSub && s.googleSub === gSub) || (gEmail && String(s.googleEmail || '').toLowerCase() === gEmail)
+    );
+    if (!stu) {
+      return {
+        ok: false,
+        notBound: true,
+        googleEmail: gEmail,
+        error: `Google 帳號（${gEmail}）尚未綁定班級！首次使用請先輸入老師的「4 碼班級代碼＋序號＋4 碼登入碼」登入後再點「綁定 Google 帳號」。`
+      };
+    }
+    const cls = db.classes.find(c => c.classCode === stu.classCode);
+    if (!cls) return { ok: false, error: '綁定的班級資料已不存在，請聯繫老師！' };
+    stu.lastLoginAt = ts;
+    saveLocalCloudDb(db);
+    return {
+      ok: true,
+      student: {
+        classCode: cls.classCode,
+        className: cls.className,
+        seatNo: stu.seatNo,
+        nickname: stu.nickname,
+        pin: stu.pin,
+        googleEmail: stu.googleEmail || gEmail,
+        totalStars: stu.totalStars || 0,
+        stages: stu.stages || {},
+        customAppearance: stu.customAppearance || {}
+      }
+    };
   }
 
   if (action === 'student_login') {
@@ -1792,6 +1915,7 @@ async function callMasterCloudDb(action, payload = {}) {
           className: cls.className,
           seatNo: stu.seatNo,
           nickname: stu.nickname,
+          googleEmail: stu.googleEmail || '',
           totalStars: stu.totalStars || 0,
           stages: stu.stages || {},
           customAppearance: stu.customAppearance || {}
@@ -1808,6 +1932,8 @@ async function callMasterCloudDb(action, payload = {}) {
       seatNo,
       nickname: reqNick || `序號${seatNo}_尚未報到`,
       pin,
+      googleEmail: '',
+      googleSub: '',
       totalStars: 0,
       stages: {},
       customAppearance: {},
@@ -1823,6 +1949,7 @@ async function callMasterCloudDb(action, payload = {}) {
         className: cls.className,
         seatNo: stu.seatNo,
         nickname: stu.nickname,
+        googleEmail: '',
         totalStars: 0,
         stages: {},
         customAppearance: {}
@@ -1959,7 +2086,9 @@ function serveStatic(req, res) {
     sendJson(res, 200, {
       version: APP_VERSION,
       cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
-      isCloudProduction: IS_CLOUD_PRODUCTION
+      isCloudProduction: IS_CLOUD_PRODUCTION,
+      googleClientId: mCfg.googleClientId || '',
+      googleAuthEnabled: !!mCfg.googleClientId
     });
     return;
   }
@@ -2078,7 +2207,21 @@ function serveStatic(req, res) {
     return;
   }
 
-  // ==================== 🎓 學生雲端帳號登入與永久存檔 API (v0.02) ====================
+  if (reqUrl === '/api/teacher/unbind-google' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('unbind_student_google', {
+        teacherId: auth.teacherId,
+        classCode: body.classCode,
+        seatNo: body.seatNo
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  // ==================== 🎓 學生雲端帳號登入、Google 綁定與永久存檔 API (v0.05) ====================
   if (reqUrl === '/api/cloud/class-info' && req.method === 'GET') {
     const queryStr = req.url.includes('?') ? req.url.split('?')[1] : '';
     const params = new URLSearchParams(queryStr);
@@ -2098,6 +2241,37 @@ function serveStatic(req, res) {
         nickname: body.nickname
       });
       sendJson(res, r.ok ? 200 : 401, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/student/bind-google' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const v = await verifyGoogleIdToken(body.idToken);
+      if (!v.ok) return sendJson(res, 401, { ok: false, error: v.error });
+      const r = await callMasterCloudDb('bind_student_google', {
+        classCode: body.classCode,
+        seatNo: body.seatNo,
+        pin: body.pin,
+        googleSub: v.sub,
+        googleEmail: v.email,
+        googleName: v.name,
+        appUrl: String(body.appUrl || '').trim().slice(0, 200)
+      });
+      sendJson(res, r.ok ? 200 : 400, r);
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/student/google-login' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const v = await verifyGoogleIdToken(body.idToken);
+      if (!v.ok) return sendJson(res, 401, { ok: false, error: v.error });
+      const r = await callMasterCloudDb('student_google_login', {
+        googleSub: v.sub,
+        googleEmail: v.email
+      });
+      sendJson(res, r.ok ? 200 : (r.notBound ? 404 : 401), r);
     }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
     return;
   }
