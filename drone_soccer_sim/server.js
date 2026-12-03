@@ -393,7 +393,7 @@ function handleWsMessage(client, msg) {
 
   if (msg.type === 'list_rooms') {
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     sendWs(client, { type: 'room_list', rooms: serializeRoomList() });
     return;
   }
@@ -406,7 +406,7 @@ function handleWsMessage(client, msg) {
 
   if (msg.type === 'create_room') {
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.classCode === 'string') client.classCode = msg.classCode.trim().toUpperCase().slice(0, 8);
     if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
     if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
@@ -459,7 +459,7 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'join_room') {
     const targetRoomId = String(msg.roomId || '').trim().slice(0, 40);
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.classCode === 'string') client.classCode = msg.classCode.trim().toUpperCase().slice(0, 8);
     if (typeof msg.className === 'string') client.className = msg.className.trim().slice(0, 20);
     if (typeof msg.seatNo === 'string') client.seatNo = msg.seatNo.trim().slice(0, 12);
@@ -549,7 +549,7 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'claim_seat') {
     const desiredSeat = String(msg.seat || '');
     if (!VALID_SEATS.includes(desiredSeat)) return;
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.hasGamepad === 'boolean') client.hasGamepad = msg.hasGamepad;
 
     if (desiredSeat === 'SPECTATOR') {
@@ -578,7 +578,7 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'request_seat_swap') {
     const targetSeat = String(msg.targetSeat || '');
     if (!VALID_SEATS.includes(targetSeat) || targetSeat === 'SPECTATOR') return;
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     const targetClientId = room.seats.get(targetSeat);
     const targetClient = targetClientId ? room.clients.get(targetClientId) : null;
     if (!targetClient || targetClient.id === client.id) return;
@@ -686,7 +686,7 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'update_profile') {
-    if (msg.name) client.name = String(msg.name).slice(0, 20);
+    if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.hasGamepad === 'boolean') client.hasGamepad = msg.hasGamepad;
     broadcastRoom(room, serializeRoomState(room));
     broadcastRoomListToAll();
@@ -1291,7 +1291,7 @@ function upsertLocalPersonalBestCsv(data) {
   try {
     fs.mkdirSync(LOCAL_SCORES_DIR, { recursive: true });
     const header = [
-      '最後更新時間', '班級', '座號', '姓名/代號', '模式/關卡',
+      '最後更新時間', '班級', '序號', '班級座號姓名', '模式/關卡',
       '最佳星等', '最佳成績', '最佳耗時(秒)', '練習次數',
       '飛控模式', '球機規格', '裝置', '系統鍵'
     ];
@@ -1363,7 +1363,7 @@ function appendLocalMultiplayerCsv(data) {
     fs.mkdirSync(LOCAL_SCORES_DIR, { recursive: true });
     const header = [
       '比賽時間', '場次編號', '房間名稱', '比賽模式', '球機規格',
-      '班級', '座號', '姓名/代號', '隊伍', '擔任角色',
+      '班級', '序號', '班級座號姓名', '隊伍', '擔任角色',
       '攻擊手得分', '攻擊手犯規次數', '防守員成功防守次數', '防守員犯規次數',
       '紅隊總分', '藍隊總分', '勝負結果', '去重鍵'
     ];
@@ -1470,7 +1470,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.02';
+const APP_VERSION = 'v0.03';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -1689,7 +1689,7 @@ async function callMasterCloudDb(action, payload = {}) {
         classCode: code,
         className,
         seatNo,
-        nickname: `${seatNo}號選手`,
+        nickname: `序號${seatNo}_尚未報到`,
         pin,
         totalStars: 0,
         stages: {},
@@ -1741,7 +1741,7 @@ async function callMasterCloudDb(action, payload = {}) {
     const rawSeat = String(payload.seatNo || '').trim();
     const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
     const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
-    if (!stu) return { ok: false, error: '找不到此座號' };
+    if (!stu) return { ok: false, error: '找不到此序號' };
     stu.pin = String(payload.newPin || (1000 + crypto.randomInt(9000))).trim();
     saveLocalCloudDb(db);
     return { ok: true, seatNo: stu.seatNo, pin: stu.pin };
@@ -1754,8 +1754,8 @@ async function callMasterCloudDb(action, payload = {}) {
     const rawSeat = String(payload.seatNo || '').trim();
     const seatNo = /^\d+$/.test(rawSeat) ? rawSeat.padStart(2, '0') : rawSeat;
     const pin = String(payload.pin || '').trim();
-    const reqNick = String(payload.nickname || '').trim().slice(0, 18);
-    if (!seatNo || !pin) return { ok: false, error: '請輸入座號與 4 碼登入碼！' };
+    const reqNick = String(payload.nickname || '').trim().slice(0, 24);
+    if (!seatNo || !pin) return { ok: false, error: '請輸入序號與 4 碼登入碼！' };
 
     let stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
     if (stu) {
@@ -1780,13 +1780,13 @@ async function callMasterCloudDb(action, payload = {}) {
     }
 
     if (!cls.allowSelfRegister) {
-      return { ok: false, error: `此班級查無 ${seatNo} 號，請確認座號是否正確！` };
+      return { ok: false, error: `此班級查無序號 ${seatNo}，請確認序號是否正確！` };
     }
     stu = {
       classCode: cls.classCode,
       className: cls.className,
       seatNo,
-      nickname: reqNick || `${seatNo}號選手`,
+      nickname: reqNick || `序號${seatNo}_尚未報到`,
       pin,
       totalStars: 0,
       stages: {},
@@ -1818,7 +1818,7 @@ async function callMasterCloudDb(action, payload = {}) {
     const stu = db.students.find(s => s.classCode === code && s.seatNo === seatNo);
     if (!stu) return { ok: false, error: '找不到學生紀錄' };
     if (String(stu.pin).trim() !== pin) return { ok: false, error: '登入碼驗證失敗' };
-    if (payload.nickname) stu.nickname = String(payload.nickname).trim().slice(0, 18);
+    if (payload.nickname) stu.nickname = String(payload.nickname).trim().slice(0, 24);
     stu.totalStars = Number(payload.totalStars || 0);
     stu.stages = payload.stages || {};
     stu.customAppearance = payload.customAppearance || {};
