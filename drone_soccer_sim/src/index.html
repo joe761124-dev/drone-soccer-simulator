@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.02 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -971,6 +971,10 @@ button { cursor: pointer; }
                 font-size: 11px !important;
                 padding: 3px 8px !important;
             }
+            #lobby-teacher-entry-bar {
+                position: static !important;
+                margin-bottom: 8px;
+            }
             .arcade-big-title {
                 font-size: clamp(1.5rem, 6vw, 2.3rem) !important;
                 margin-bottom: 10px !important;
@@ -1374,7 +1378,7 @@ button { cursor: pointer; }
     <!-- ==================================================================
          📺 教室投影專用：大螢幕 QR Code ＋ Kahoot 式 4 碼班級短代碼 Modal (#teacher-qr-modal)
          ================================================================== -->
-    <div id="teacher-qr-modal" class="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4 hidden select-none">
+    <div id="teacher-qr-modal" class="fixed inset-0 z-60 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4 hidden select-none" style="z-index:60 !important;">
         <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 border-2 border-amber-400/85 shadow-[0_0_65px_rgba(245,158,11,0.35)] flex flex-col items-center space-y-4 max-h-[94vh] overflow-y-auto text-center">
             <div class="w-full flex items-center justify-between border-b border-slate-700 pb-2">
                 <div class="flex items-center gap-2 text-left">
@@ -1420,8 +1424,8 @@ button { cursor: pointer; }
     </div>
 
     <!-- ==================================================================
-         🎫 學生首次報到 / 輸入 4 碼班級代碼 Modal (#student-checkin-modal)
-         防止學生忘記改名（避免全員變成「飛行員_01」互相覆蓋成績）
+         🎫 學生雲端報到 / 輸入 4 碼班級代碼＋座號＋4 碼登入碼 Modal (#student-checkin-modal)
+         登入後自動從雲端還原 ⭐星星、通關進度與球機造型（電腦還原卡重開不洗掉！）
          ================================================================== -->
     <div id="student-checkin-modal" class="fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
         <div class="glass-panel w-full max-w-md rounded-3xl p-5 border-2 border-sky-400/85 shadow-[0_0_55px_rgba(56,189,248,0.35)] space-y-3.5 max-h-[92vh] overflow-y-auto">
@@ -1429,54 +1433,248 @@ button { cursor: pointer; }
                 <div class="flex items-center gap-2">
                     <span class="text-2xl">🎫</span>
                     <div>
-                        <h3 class="text-lg font-black text-white leading-none">學生飛行員報到</h3>
-                        <p class="text-[11px] text-sky-300 font-bold mt-1">填一次就會自動記住，成績會正確登記到你的名字喔！</p>
+                        <h3 class="text-lg font-black text-white leading-none">學生班級雲端登入 / 報到</h3>
+                        <p class="text-[11px] text-sky-300 font-bold mt-1">換電腦或還原卡重開機，輸入座號與 4 碼登入碼即可還原全部 ⭐星星！</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
             </div>
 
-            <!-- 老師試算表連結狀態 + 4 碼代碼輸入欄 -->
+            <!-- 班級代碼列 -->
             <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-black text-amber-300">🔑 老師班級代碼（4 碼）</span>
-                    <span id="checkin-teacher-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未綁定</span>
+                    <span id="checkin-teacher-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未輸入代碼</span>
                 </div>
                 <div id="checkin-code-row" class="flex gap-2">
-                    <input id="checkin-code-input" type="text" maxlength="6" inputmode="text" autocomplete="off" placeholder="輸入黑板上的 4 碼代碼（如 1018）" class="flex-1 bg-slate-900 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-1.5 text-sm font-black mono text-amber-200 uppercase focus:outline-none" />
+                    <input id="checkin-code-input" type="text" maxlength="6" inputmode="text" autocomplete="off" placeholder="輸入黑板上的 4 碼班級代碼（如 1018）" class="flex-1 bg-slate-900 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-1.5 text-sm font-black mono text-amber-200 uppercase focus:outline-none" />
                     <button type="button" id="btn-checkin-apply-code" onclick="window.ScoreReporter && window.ScoreReporter.applyShortCodeFromInput()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-1.5 rounded-full transition shrink-0">
-                        套用代碼
+                        查詢班級
                     </button>
                 </div>
                 <div id="checkin-code-msg" class="hidden text-[11px] font-black"></div>
             </div>
 
-            <!-- 學生班級 / 座號 / 姓名表單 -->
+            <!-- 學生座號 / 4 碼登入碼 / 暱稱表單 -->
             <form onsubmit="event.preventDefault(); window.ScoreReporter && window.ScoreReporter.submitCheckin();" class="space-y-2.5 text-xs">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div class="space-y-1">
-                        <label for="checkin-class" class="font-black text-slate-200 block">班級</label>
-                        <input id="checkin-class" type="text" maxlength="20" autocomplete="off" placeholder="例如：601" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                        <label for="checkin-seatno" class="font-black text-slate-200 block">座號（例如：05）</label>
+                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：05" class="w-full bg-slate-900 border-2 border-sky-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-white focus:outline-none" />
                     </div>
-                    <div class="space-y-1">
-                        <label for="checkin-seatno" class="font-black text-slate-200 block">座號</label>
-                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：05" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    <div id="checkin-pin-wrap" class="space-y-1">
+                        <label for="checkin-pin" class="font-black text-amber-200 block">4 碼登入碼（雲端還原用）</label>
+                        <input id="checkin-pin" type="password" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="4 碼數字" class="w-full bg-slate-900 border-2 border-amber-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-amber-200 focus:outline-none" />
                     </div>
                 </div>
-                <div class="space-y-1">
-                    <label for="checkin-name" class="font-black text-slate-200 block">姓名或學號（必填）</label>
-                    <input id="checkin-name" type="text" maxlength="18" autocomplete="off" placeholder="例如：王小明" class="w-full bg-slate-900 border-2 border-sky-400/80 focus:border-emerald-400 rounded-full px-4 py-2 text-base font-black text-white focus:outline-none" />
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label for="checkin-name" class="font-black text-slate-200 block">飛行員暱稱（選填）</label>
+                        <input id="checkin-name" type="text" maxlength="18" autocomplete="off" placeholder="例如：王小明" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label for="checkin-class" class="font-black text-slate-200 block">班級名稱</label>
+                        <input id="checkin-class" type="text" maxlength="20" autocomplete="off" placeholder="自動帶入" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    </div>
                 </div>
                 <div id="checkin-form-err" class="hidden text-xs font-black text-rose-400 text-center"></div>
                 <button type="submit" id="btn-checkin-submit" class="w-full py-3 px-6 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
-                    ✅ 完成報到，開始飛行！
+                    ✅ 雲端登入並開始飛行！
                 </button>
             </form>
 
             <div class="text-center">
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-xs font-bold text-slate-400 hover:text-slate-200 underline">
-                    暫時匿名試飛（略過報到）
+                    暫時免登入匿名試飛（略過）
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================
+         👩‍🏫 老師專屬後台 Modal (#teacher-portal-modal - v0.02)
+         支援老師自訂帳號密碼登入、上方班級膠囊一鍵快速切換、3 大成績與名單頁籤、一鍵 QR 投影 / 列印登入碼 / 匯出 Excel！
+         ================================================================== -->
+    <div id="teacher-portal-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
+        <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 border-2 border-emerald-400/85 shadow-[0_0_65px_rgba(16,185,129,0.3)] space-y-3.5 max-h-[94vh] overflow-y-auto">
+            <!-- 頂部標題列 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">👩‍🏫</span>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
+                            <span>老師專屬後台</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.02</span>
+                        </h3>
+                        <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">不同老師帳號資料 100% 獨立隔離 ｜ 一鍵點選班級立即查看個人最佳成績與多人攻防統計</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.close()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
+            </div>
+
+            <!-- VIEW 1：老師登入 / 申請新帳號 -->
+            <div id="tp-view-auth" class="max-w-md mx-auto py-2 space-y-4">
+                <div class="grid grid-cols-2 gap-2 bg-slate-950/80 p-1.5 rounded-full border border-slate-700">
+                    <button type="button" id="tp-auth-tab-login" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchAuthTab('login')" class="py-2 rounded-full font-black text-sm text-slate-950 transition" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        🔑 老師登入
+                    </button>
+                    <button type="button" id="tp-auth-tab-register" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchAuthTab('register')" class="py-2 rounded-full font-black text-sm text-slate-300 hover:text-white transition">
+                        📝 申請老師帳號
+                    </button>
+                </div>
+
+                <!-- 登入表單 -->
+                <form id="tp-form-login" onsubmit="event.preventDefault(); window.TeacherPortalUI && window.TeacherPortalUI.submitLogin();" class="bg-slate-900/80 rounded-2xl p-4 border border-slate-700 space-y-3 text-xs">
+                    <div class="space-y-1">
+                        <label class="font-black text-slate-200 block">老師帳號（Email）</label>
+                        <input id="tp-login-email" type="email" required placeholder="例如：teacher@school.edu.tw 或 gmail.com" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-black text-slate-200 block">密碼</label>
+                        <input id="tp-login-password" type="password" required placeholder="請輸入老師自訂密碼" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                    </div>
+                    <button type="submit" id="btn-tp-login-submit" class="w-full py-2.5 rounded-full font-black text-base text-slate-950 transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        🔑 登入我的老師後台
+                    </button>
+                </form>
+
+                <!-- 申請新老師帳號表單 -->
+                <form id="tp-form-register" onsubmit="event.preventDefault(); window.TeacherPortalUI && window.TeacherPortalUI.submitRegister();" class="hidden bg-slate-900/80 rounded-2xl p-4 border border-slate-700 space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-black text-slate-200 block">老師稱呼（必填）</label>
+                            <input id="tp-reg-name" type="text" maxlength="24" required placeholder="例如：廖老師" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-black text-slate-200 block">學校名稱（選填）</label>
+                            <input id="tp-reg-school" type="text" maxlength="30" placeholder="例如：大觀國中" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-black text-slate-200 block">老師帳號（Email，必填）</label>
+                        <input id="tp-reg-email" type="email" required placeholder="例如：teacher@school.edu.tw 或 gmail.com" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-bold text-white focus:outline-none" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-black text-slate-200 block">自訂密碼（至少4碼）</label>
+                            <input id="tp-reg-password" type="password" minlength="4" required placeholder="設定登入密碼" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-black text-slate-200 block">再次確認密碼</label>
+                            <input id="tp-reg-password2" type="password" minlength="4" required placeholder="再輸入一次密碼" class="w-full bg-slate-950 border-2 border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-2 text-sm font-bold text-white focus:outline-none" />
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-tp-reg-submit" class="w-full py-2.5 rounded-full font-black text-base text-slate-950 transition shadow-lg" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
+                        ✨ 立即申請並開通老師後台
+                    </button>
+                </form>
+
+                <div id="tp-auth-msg" class="hidden text-xs font-black text-center px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></div>
+
+                <div class="text-center pt-1">
+                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.openLegacySheetModal()" class="text-[11px] font-bold text-slate-400 hover:text-sky-300 underline">
+                        ⚙️ 進階：手動貼上個人專屬 Google Apps Script /exec 網址
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIEW 2：老師班級與成績儀表板（極簡一鍵切換班級！） -->
+            <div id="tp-view-dashboard" class="hidden space-y-3">
+                <!-- 老師資訊列 + 新增班級 + 登出 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/85 rounded-2xl px-4 py-2.5 border border-emerald-500/40">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span id="tp-dash-teacher-name" class="text-base font-black text-white">👩‍🏫 老師</span>
+                        <span id="tp-dash-storage-badge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/50">☁️ 雲端連線</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <button type="button" id="btn-tp-toggle-create" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleCreateClassBox()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                            ➕ 新增班級
+                        </button>
+                        <a id="tp-dash-sheet-link" href="#" target="_blank" rel="noopener" class="hidden bg-sky-600 hover:bg-sky-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                            📄 開啟我的 Google 試算表
+                        </a>
+                        <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.logout()" class="bg-slate-800 hover:bg-rose-700 text-slate-200 font-black px-3 py-1.5 rounded-full border border-slate-600 transition">
+                            登出
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 快速新增班級抽屜 -->
+                <form id="tp-create-class-box" onsubmit="event.preventDefault(); window.TeacherPortalUI && window.TeacherPortalUI.submitCreateClass();" class="hidden bg-slate-900/90 rounded-2xl p-3.5 border-2 border-emerald-400/60 space-y-2.5 text-xs">
+                    <div class="font-black text-emerald-300">➕ 一鍵建立新班級（輸入人數即自動產出 01～N 號專屬 4 碼登入碼）</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input id="tp-new-class-name" type="text" maxlength="24" required placeholder="班級名稱（例如：601 班）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                        <input id="tp-new-class-count" type="number" min="0" max="60" value="30" placeholder="班級人數（如 30）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                        <input id="tp-new-class-code" type="text" maxlength="6" placeholder="自訂 4 碼代碼（留空隨機）" class="bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-full px-3.5 py-1.5 text-xs font-black mono text-amber-200 uppercase focus:outline-none" />
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-1.5 text-slate-200 font-bold cursor-pointer">
+                            <input id="tp-new-class-selfreg" type="checkbox" checked class="accent-emerald-400 w-4 h-4" />
+                            <span>允許表單外座號自助報到（適合社團／新轉學生）</span>
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleCreateClassBox(false)" class="px-3.5 py-1.5 rounded-full bg-slate-800 text-slate-300 font-bold">取消</button>
+                            <button type="submit" id="btn-tp-create-class-submit" class="px-5 py-1.5 rounded-full font-black text-slate-950 shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">✅ 建立班級</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 班級快速切換膠囊列（點一下立即看該班資料！） -->
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-black text-slate-300">📚 點選要查看的班級：</div>
+                    <div id="tp-class-pills" class="flex flex-wrap items-center gap-2"></div>
+                </div>
+
+                <!-- 選中班級的快捷操作列 + 3 大頁籤 -->
+                <div id="tp-class-detail-panel" class="hidden space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 rounded-2xl px-3.5 py-2 border border-slate-700 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span id="tp-selected-class-title" class="text-sm font-black text-white">601 班</span>
+                            <span id="tp-selected-class-code" class="mono font-black px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">代碼：----</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btn-tp-show-qr" onclick="window.TeacherPortalUI && window.TeacherPortalUI.openSelectedClassQr()" class="px-3 py-1 rounded-full font-black text-slate-950 transition shadow" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
+                                📺 投影 QR 碼
+                            </button>
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.printStudentPins()" class="px-3 py-1 rounded-full font-black text-white bg-indigo-600 hover:bg-indigo-500 transition shadow">
+                                🖨️ 列印登入碼小紙條
+                            </button>
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.exportCurrentTabCsv()" class="px-3 py-1 rounded-full font-black text-white bg-emerald-600 hover:bg-emerald-500 transition shadow">
+                                📥 匯出 Excel
+                            </button>
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.refreshSelectedClass()" class="px-2.5 py-1 rounded-full font-black text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+                                🔄 重整
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 大資料頁籤 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <button type="button" id="tp-tab-btn-personal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchDataTab('personal')" class="px-3.5 py-1.5 rounded-full font-black text-slate-950 transition" style="background:#38bdf8;">
+                                🏆 個人最佳成績
+                            </button>
+                            <button type="button" id="tp-tab-btn-multi" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchDataTab('multi')" class="px-3.5 py-1.5 rounded-full font-black text-slate-300 bg-slate-900 border border-slate-700 transition">
+                                ⚔️ 多人競賽紀錄
+                            </button>
+                            <button type="button" id="tp-tab-btn-students" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchDataTab('students')" class="px-3.5 py-1.5 rounded-full font-black text-slate-300 bg-slate-900 border border-slate-700 transition">
+                                👥 學生名單與登入碼
+                            </button>
+                        </div>
+                        <select id="tp-personal-mode-filter" onchange="window.TeacherPortalUI && window.TeacherPortalUI.renderCurrentTab()" class="bg-slate-950 border border-slate-600 rounded-full px-3 py-1 text-xs font-bold text-slate-200 focus:outline-none">
+                            <option value="ALL">篩選：全部個人模式</option>
+                            <option value="考照">僅看：考照練習</option>
+                            <option value="闖關">僅看：闖關模式</option>
+                            <option value="穿環">僅看：個人穿環 / 射門</option>
+                            <option value="防守">僅看：防守攔截</option>
+                        </select>
+                    </div>
+
+                    <!-- 資料表格顯示區 -->
+                    <div id="tp-data-table-container" class="bg-slate-950/90 rounded-2xl border border-slate-700 p-2 overflow-x-auto max-h-[42vh] overflow-y-auto text-xs"></div>
+                </div>
+
+                <div id="tp-dash-toast" class="hidden text-xs font-black text-center text-emerald-300"></div>
             </div>
         </div>
     </div>
@@ -1866,6 +2064,14 @@ button { cursor: pointer; }
          極簡大標題電玩選單系統 (Clean Large-Title Pill Button Arcade Menus)
          ====================================================================== -->
     <div id="home-lobby-overlay" class="fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-center p-4 overflow-y-auto select-none">
+
+        <!-- 左上角常駐：老師專屬後台登入入口 ＋ 版本標示 (v0.02) -->
+        <div id="lobby-teacher-entry-bar" class="fixed top-3.5 left-4 z-40 glass-panel rounded-full px-3 py-1.5 border border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.22)] flex items-center gap-2">
+            <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1">
+                <span>👩‍🏫</span> <span>老師後台</span>
+            </button>
+            <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.02</span>
+        </div>
 
         <!-- 右上角常駐：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
         <div id="lobby-pilot-account-bar" class="fixed top-3.5 right-4 z-40 glass-panel rounded-full px-4 py-1.5 border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.28)] flex items-center gap-2.5">
@@ -2841,8 +3047,8 @@ button { cursor: pointer; }
                 <button type="button" id="btn-toggle-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="arcade-pill-btn">
                     📱 觸屏雙搖桿：自動偵測
                 </button>
-                <button type="button" id="btn-open-teacher-sheet-setup" onclick="window.ScoreReporter && window.ScoreReporter.openTeacherModal()" class="arcade-pill-btn">
-                    👩‍🏫 老師成績收集設定
+                <button type="button" id="btn-open-teacher-sheet-setup" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="arcade-pill-btn">
+                    👩‍🏫 老師後台（班級與成績管理）
                 </button>
             </div>
 
@@ -7461,20 +7667,26 @@ button { cursor: pointer; }
 
                 refreshClearedStageBadges();
 
-                // 自動將本關「個人最佳成績」靜默回傳給老師試算表 / 教室 CSV（僅保留該模式最佳成績）
+                // 自動將本關「個人最佳成績」靜默回傳給老師後台/試算表（僅保留該模式最佳成績，且僅破紀錄或首次通關時才更新雲端存檔省配額）
                 if (window.ScoreReporter) {
+                    const isNewBest = (bestStars > (prev.stars || 0))
+                        || (mType === 'GOALS' ? (goalsScored > (prev.bestGoals || 0)) : (cleanSec < (prev.bestTimeSec || 9999)))
+                        || !prev.updatedAt;
                     const metaInfo = getCatalogMeta(recKey) || {};
-                    window.ScoreReporter.reportPersonalBest({
-                        modeKey: recKey,
-                        modeTitle: metaInfo.title || recKey,
-                        metricType: mType,
-                        stars: bestStars,
-                        scoreVal: mType === 'GOALS' ? bestGoals : bestTimeSec,
-                        scoreDisplay: mType === 'GOALS' ? `${bestGoals} 球` : `${Number(bestTimeSec).toFixed(1)} 秒`,
-                        elapsedSec: bestTimeSec,
-                        stabMode: typeof currentStabMode !== 'undefined' ? currentStabMode : 'FULL_STAB',
-                        subclass: typeof currentSubclassKey !== 'undefined' ? currentSubclassKey : 'F9A-B'
-                    });
+                    if (isNewBest) {
+                        window.ScoreReporter.reportPersonalBest({
+                            modeKey: recKey,
+                            modeTitle: metaInfo.title || recKey,
+                            metricType: mType,
+                            stars: bestStars,
+                            scoreVal: mType === 'GOALS' ? bestGoals : bestTimeSec,
+                            scoreDisplay: mType === 'GOALS' ? `${bestGoals} 球` : `${Number(bestTimeSec).toFixed(1)} 秒`,
+                            elapsedSec: bestTimeSec,
+                            stabMode: typeof currentStabMode !== 'undefined' ? currentStabMode : 'FULL_STAB',
+                            subclass: typeof currentSubclassKey !== 'undefined' ? currentSubclassKey : 'F9A-B'
+                        });
+                        window.ScoreReporter.syncStudentCloudSave();
+                    }
                 }
 
                 return {
@@ -10224,6 +10436,7 @@ button { cursor: pointer; }
                     playerStats.push({
                         seatId,
                         studentName: (isMe && myProfile.studentName) ? myProfile.studentName : (info.name || seatId),
+                        classCode: (isMe && myProfile.classCode) ? myProfile.classCode : (info.classCode || ''),
                         className: (isMe && myProfile.className) ? myProfile.className : (info.className || ''),
                         seatNo: (isMe && myProfile.seatNo) ? myProfile.seatNo : (info.seatNo || ''),
                         teamLabel: isRedSeat ? '紅隊' : '藍隊',
@@ -12097,6 +12310,7 @@ button { cursor: pointer; }
                     password: cfg.password || '',
                     deviceId: this.deviceId,
                     name: this.playerName,
+                    classCode: prof.classCode || '',
                     className: prof.className || '',
                     seatNo: prof.seatNo || '',
                     teacherSheetUrl: prof.sheetUrl || '',
@@ -12140,6 +12354,7 @@ button { cursor: pointer; }
                     password: password || '',
                     deviceId: this.deviceId,
                     name: this.playerName,
+                    classCode: prof.classCode || '',
                     className: prof.className || '',
                     seatNo: prof.seatNo || '',
                     teacherSheetUrl: prof.sheetUrl || '',
@@ -14084,6 +14299,9 @@ button { cursor: pointer; }
             } catch (_) {}
             if (playerDrone) {
                 playerDrone.applyCustomAppearance(playerCustomAppearance);
+            }
+            if (window.ScoreReporter && !window._suppressCloudSaveSync) {
+                window.ScoreReporter.syncStudentCloudSave();
             }
             const statusEl = document.getElementById('custom-save-status');
             if (statusEl) {
@@ -16094,23 +16312,73 @@ button { cursor: pointer; }
             }
 
             function getStudentProfile() {
-                const studentName = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId)
+                const cloud = loadCloudStudentSession();
+                const studentName = (cloud && cloud.nickname)
+                    || (window.PilotAccountManager && window.PilotAccountManager.currentPilotId)
                     || (window.lanManager && window.lanManager.playerName)
                     || '匿名選手';
                 return {
-                    className: state.className || state.teacherLabel || state.serverInfo.serverLabel || '未填班級',
-                    seatNo: state.seatNo || '',
+                    classCode: (cloud && cloud.classCode) || state.cloudClassCode || '',
+                    className: (cloud && cloud.className) || state.className || state.teacherLabel || state.serverInfo.serverLabel || '未填班級',
+                    seatNo: (cloud && cloud.seatNo) || state.seatNo || '',
                     studentName,
                     sheetUrl: state.sheetUrl || ''
                 };
             }
 
+            const KEY_CLOUD_STU = 'fai_f9a_student_cloud_session_v2';
+            function loadCloudStudentSession() {
+                try {
+                    const raw = localStorage.getItem(KEY_CLOUD_STU);
+                    if (!raw) return null;
+                    const p = JSON.parse(raw);
+                    if (p && p.classCode && p.seatNo && p.pin) return p;
+                } catch (_) {}
+                return null;
+            }
+            function saveCloudStudentSession(sess) {
+                try {
+                    if (sess) localStorage.setItem(KEY_CLOUD_STU, JSON.stringify(sess));
+                    else localStorage.removeItem(KEY_CLOUD_STU);
+                } catch (_) {}
+            }
+
+            async function syncStudentCloudSave() {
+                const sess = loadCloudStudentSession();
+                if (!sess || !/^https?:/i.test(window.location.protocol)) return { ok: false, skipped: true };
+                const acct = (window.PilotAccountManager && window.PilotAccountManager.getCurrentAccount)
+                    ? window.PilotAccountManager.getCurrentAccount()
+                    : null;
+                const stats = (window.PilotAccountManager && window.PilotAccountManager.getPilotStats)
+                    ? window.PilotAccountManager.getPilotStats()
+                    : { totalStars: 0 };
+                try {
+                    const resp = await fetch('/api/student/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            classCode: sess.classCode,
+                            seatNo: sess.seatNo,
+                            pin: sess.pin,
+                            nickname: (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || sess.nickname,
+                            totalStars: Number(stats.totalStars || 0),
+                            stages: (acct && acct.stages) ? acct.stages : {},
+                            customAppearance: (typeof playerCustomAppearance !== 'undefined' && playerCustomAppearance) ? playerCustomAppearance : {}
+                        })
+                    });
+                    return resp.ok ? await resp.json() : { ok: false };
+                } catch (_) {
+                    return { ok: false };
+                }
+            }
+
             async function sendPayload(payload) {
                 const hasServer = state.serverInfo.available && /^https?:/i.test(window.location.protocol);
                 const targetUrl = payload.targetSheetUrl || state.sheetUrl || '';
+                const hasCloudClass = !!(payload.classCode || loadCloudStudentSession());
 
-                // 若本機既無伺服器備份、也無設定任何老師 Google 試算表網址，就不發無效網路請求
-                if (!targetUrl && !state.serverInfo.serverConfigured && !state.serverInfo.hasLocalCsvBackup) {
+                // 若無任何雲端班級、伺服器備份或老師 Google 試算表網址，就不發無效網路請求
+                if (!hasCloudClass && !targetUrl && !state.serverInfo.serverConfigured && !state.serverInfo.hasLocalCsvBackup) {
                     return { ok: false, skipped: true };
                 }
 
@@ -16151,8 +16419,10 @@ button { cursor: pointer; }
                 const stabMap = { FULL_STAB: '全自穩', SEMI_STAB: '半自穩', ACRO_MANUAL: '無自穩' };
                 const res = await sendPayload({
                     kind: 'personal_best',
+                    classCode: prof.classCode || '',
                     className: prof.className,
                     seatNo: prof.seatNo,
+                    nickname: prof.studentName,
                     studentName: prof.studentName,
                     modeKey: info.modeKey,
                     modeTitle: info.modeTitle,
@@ -16166,7 +16436,7 @@ button { cursor: pointer; }
                     device: detectDeviceLabel()
                 });
                 if (res && (res.sheetOk || res.localCsvSaved)) {
-                    showRefereeBanner(res.sheetOk ? '☁️ 本模式最佳成績已自動回傳老師試算表！' : '💾 本模式最佳成績已自動備份至教室成績表！');
+                    showRefereeBanner(res.sheetOk ? '☁️ 本模式最佳成績已自動同步至雲端與老師後台！' : '💾 本模式最佳成績已自動備份至教室成績表！');
                 }
                 return res;
             }
@@ -16491,17 +16761,70 @@ button { cursor: pointer; }
                 if (modal) modal.classList.add('hidden');
             }
 
+            async function openQrProjectionForCloudClass(classCode, className) {
+                const code = String(classCode || '').trim().toUpperCase();
+                if (!code) return;
+                const baseUrl = await resolvePublicBaseUrl();
+                const qrTargetUrl = `${baseUrl}?ccode=${encodeURIComponent(code)}`;
+                state.lastProjectedLink = qrTargetUrl;
+
+                const titleEl = document.getElementById('teacher-qr-title');
+                const codeEl = document.getElementById('teacher-qr-code-display');
+                const urlHintEl = document.getElementById('teacher-qr-url-hint');
+                const toastEl = document.getElementById('teacher-qr-copy-toast');
+                const canvas = document.getElementById('teacher-qr-canvas');
+
+                if (titleEl) titleEl.textContent = className ? `📺 【${className}】班級報到投影畫面` : '📺 班級報到投影畫面';
+                if (codeEl) codeEl.textContent = code;
+                if (urlHintEl) urlHintEl.textContent = `${baseUrl}（班級代碼：${code}）`;
+                if (toastEl) toastEl.classList.add('hidden');
+                if (canvas) OfflineQrEncoder.drawToCanvas(canvas, qrTargetUrl);
+
+                const qrModal = document.getElementById('teacher-qr-modal');
+                if (qrModal) qrModal.classList.remove('hidden');
+            }
+
             async function lookupAndApplyShortCode(rawCode, silent = false) {
                 const code = String(rawCode || '').trim().toUpperCase();
                 if (!/^[A-Z0-9]{4,8}$/.test(code)) {
                     return { ok: false, error: '請輸入 4～6 碼英文或數字代碼（例如 1018）' };
                 }
+                // 優先查詢 v0.02 老師後台雲端班級代碼 (/api/cloud/class-info)
+                try {
+                    const cResp = await fetch(`/api/cloud/class-info?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+                    if (cResp.ok) {
+                        const cRes = await cResp.json();
+                        if (cRes && cRes.ok && cRes.classInfo) {
+                            const ci = cRes.classInfo;
+                            state.cloudClassCode = ci.classCode;
+                            state.teacherLabel = ci.teacherName ? `${ci.className}（${ci.teacherName}）` : ci.className;
+                            state.className = ci.className;
+                            state.lastClassCode = ci.classCode;
+                            const badgeEl = document.getElementById('checkin-teacher-badge');
+                            if (badgeEl) {
+                                badgeEl.textContent = `☁️ 雲端班級：${state.teacherLabel}`;
+                                badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                            }
+                            const clsEl = document.getElementById('checkin-class');
+                            if (clsEl) clsEl.value = ci.className;
+                            const codeInp = document.getElementById('checkin-code-input');
+                            if (codeInp) codeInp.value = ci.classCode;
+                            if (!silent && typeof showRefereeBanner === 'function') {
+                                showRefereeBanner(`☁️ 已找到雲端班級【${state.teacherLabel}】，請輸入座號與 4 碼登入碼即可還原進度！`);
+                            }
+                            return { ok: true, isCloudClass: true, code: ci.classCode, label: state.teacherLabel, className: ci.className };
+                        }
+                    }
+                } catch (_) {}
+
+                // 相容舊版自訂個人 Apps Script 短代碼 (/api/class-code)
                 try {
                     const resp = await fetch(`/api/class-code?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
                     const res = await resp.json();
                     if (!resp.ok || !res.ok || !isValidSheetUrl(res.sheetUrl)) {
                         return { ok: false, error: (res && res.error) || '找不到此班級代碼，請向老師確認！' };
                     }
+                    state.cloudClassCode = '';
                     state.teacherLabel = String(res.label || code).trim().slice(0, 40);
                     state.sheetUrl = res.sheetUrl.trim();
                     state.lastClassCode = res.code;
@@ -16518,7 +16841,7 @@ button { cursor: pointer; }
                     if (!silent && typeof showRefereeBanner === 'function') {
                         showRefereeBanner(`📊 已透過代碼 ${res.code} 連結老師成績表：【${state.teacherLabel}】`);
                     }
-                    return { ok: true, code: res.code, label: state.teacherLabel };
+                    return { ok: true, isCloudClass: false, code: res.code, label: state.teacherLabel };
                 } catch (err) {
                     return { ok: false, error: '無法連線伺服器查詢代碼，請確認網路連線。' };
                 }
@@ -16539,34 +16862,146 @@ button { cursor: pointer; }
                 const res = await lookupAndApplyShortCode(raw, false);
                 if (msgEl) {
                     msgEl.textContent = res.ok
-                        ? `✅ 代碼 ${res.code} 綁定成功！已連結【${res.label}】`
+                        ? (res.isCloudClass
+                            ? `✅ 已找到雲端班級【${res.label}】！請輸入座號與 4 碼登入碼即可登入並還原進度。`
+                            : `✅ 代碼 ${res.code} 綁定成功！已連結【${res.label}】`)
                         : `⚠️ ${res.error}`;
                     msgEl.className = `text-[11px] font-black ${res.ok ? 'text-emerald-300' : 'text-rose-400'}`;
                     msgEl.classList.remove('hidden');
                 }
-                if (res.ok && inp) inp.value = '';
-                return res.ok;
+                if (res.ok && !res.isCloudClass && inp) inp.value = '';
+                return res;
+            }
+
+            function applyCloudStudentRestore(stu, pin) {
+                saveCloudStudentSession({
+                    classCode: stu.classCode,
+                    className: stu.className,
+                    seatNo: stu.seatNo,
+                    pin,
+                    nickname: stu.nickname
+                });
+                state.cloudClassCode = stu.classCode;
+                state.className = stu.className || state.className;
+                state.seatNo = stu.seatNo;
+                state.checkedIn = true;
+                try {
+                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                        className: state.className,
+                        seatNo: state.seatNo,
+                        checkedIn: true
+                    }));
+                } catch (_) {}
+
+                // 1. 還原飛行員帳戶與全部 ⭐星星、各關最佳成績
+                if (window.PilotAccountManager) {
+                    const cleanName = String(stu.nickname || `${stu.seatNo}號選手`).trim().slice(0, 18);
+                    if (!window.PilotAccountManager.accounts[cleanName]) {
+                        window.PilotAccountManager.accounts[cleanName] = { name: cleanName, stages: {}, updatedAt: Date.now() };
+                    }
+                    const acct = window.PilotAccountManager.accounts[cleanName];
+                    const cloudStages = (stu.stages && typeof stu.stages === 'object') ? stu.stages : {};
+                    // 合併雲端存檔與本機紀錄（取較佳星等/秒數）
+                    for (const [k, cs] of Object.entries(cloudStages)) {
+                        const loc = acct.stages[k];
+                        if (!loc || (cs.stars || 0) > (loc.stars || 0) || ((cs.stars || 0) === (loc.stars || 0) && (cs.bestTimeSec || 9999) < (loc.bestTimeSec || 9999))) {
+                            acct.stages[k] = { ...cs };
+                        }
+                    }
+                    window.PilotAccountManager.currentPilotId = cleanName;
+                    window.PilotAccountManager.save();
+                    window.PilotAccountManager.syncLegacyMap();
+                    refreshClearedStageBadges();
+                    window.PilotAccountManager.renderAccountModalList();
+                }
+
+                // 2. 還原球機外框、塗裝與尾燈造型
+                if (stu.customAppearance && typeof stu.customAppearance === 'object' && Object.keys(stu.customAppearance).length > 0 && typeof playerCustomAppearance !== 'undefined') {
+                    window._suppressCloudSaveSync = true;
+                    try {
+                        playerCustomAppearance = { ...DEFAULT_DRONE_CUSTOM, ...stu.customAppearance };
+                        if (typeof saveDroneCustomToStorage === 'function') saveDroneCustomToStorage(false);
+                        if (typeof syncDroneCustomUIFromState === 'function') syncDroneCustomUIFromState();
+                    } finally {
+                        window._suppressCloudSaveSync = false;
+                    }
+                }
+
+                if (window.lanManager) {
+                    window.lanManager.playerName = stu.nickname || `${stu.seatNo}號選手`;
+                    const lanInp = document.getElementById('input-lan-name');
+                    if (lanInp) lanInp.value = window.lanManager.playerName;
+                }
+                syncUI();
             }
 
             async function submitCheckin() {
                 const codeInp = document.getElementById('checkin-code-input');
                 const clsEl = document.getElementById('checkin-class');
                 const seatEl = document.getElementById('checkin-seatno');
+                const pinEl = document.getElementById('checkin-pin');
                 const nameEl = document.getElementById('checkin-name');
                 const errEl = document.getElementById('checkin-form-err');
+                if (errEl) errEl.classList.add('hidden');
 
-                if (codeInp && codeInp.value.trim()) {
-                    const codeOk = await applyShortCodeFromInput();
-                    if (!codeOk) return;
+                let typedCode = codeInp ? codeInp.value.trim().toUpperCase() : '';
+                if (typedCode && typedCode !== state.cloudClassCode) {
+                    const lookupRes = await applyShortCodeFromInput();
+                    if (!lookupRes || !lookupRes.ok) return;
                 }
 
+                const activeCloudCode = state.cloudClassCode || (loadCloudStudentSession() && loadCloudStudentSession().classCode) || '';
+                const seatVal = seatEl ? seatEl.value.trim().slice(0, 10) : '';
+                const pinVal = pinEl ? pinEl.value.trim() : '';
                 const nameVal = nameEl ? nameEl.value.trim().slice(0, 18) : '';
                 const classVal = clsEl ? clsEl.value.trim().slice(0, 20) : '';
-                const seatVal = seatEl ? seatEl.value.trim().slice(0, 10) : '';
 
+                // 模式 A：v0.02 雲端班級帳密登入與還原（Render 與電腦教室區網 100% 共用，永不洗掉！）
+                if (activeCloudCode && /^https?:/i.test(window.location.protocol)) {
+                    if (!seatVal) {
+                        if (errEl) { errEl.textContent = '⚠️ 請輸入你的座號（例如：05）！'; errEl.classList.remove('hidden'); }
+                        if (seatEl) seatEl.focus();
+                        return;
+                    }
+                    if (!pinVal) {
+                        if (errEl) { errEl.textContent = '⚠️ 請輸入老師發的 4 碼登入碼（若班級開放自助報到請自設 4 碼數字）！'; errEl.classList.remove('hidden'); }
+                        if (pinEl) pinEl.focus();
+                        return;
+                    }
+                    try {
+                        const resp = await fetch('/api/student/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                classCode: activeCloudCode,
+                                seatNo: seatVal,
+                                pin: pinVal,
+                                nickname: nameVal
+                            })
+                        });
+                        const res = await resp.json();
+                        if (!resp.ok || !res.ok || !res.student) {
+                            if (errEl) { errEl.textContent = `⚠️ ${(res && res.error) || '登入失敗，請確認座號與 4 碼登入碼！'}`; errEl.classList.remove('hidden'); }
+                            return;
+                        }
+                        applyCloudStudentRestore(res.student, pinVal);
+                        closeCheckinModal(false);
+                        const stats = window.PilotAccountManager ? window.PilotAccountManager.getPilotStats() : { totalStars: 0 };
+                        if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) { soundEngine.init(); soundEngine.playBeep(880, 0.12); }
+                        if (typeof showRefereeBanner === 'function') {
+                            showRefereeBanner(`☁️ 雲端登入成功！【${res.student.className} ${res.student.seatNo}號 ${res.student.nickname}】已還原 ⭐ ${stats.totalStars} 顆星與專屬球機造型！`);
+                        }
+                        return;
+                    } catch (err) {
+                        if (errEl) { errEl.textContent = `⚠️ 雲端連線錯誤：${err.message}`; errEl.classList.remove('hidden'); }
+                        return;
+                    }
+                }
+
+                // 模式 B：相容單純自訂 Google 試算表報到（免密碼）
                 if (!nameVal || nameVal === '飛行員_01') {
                     if (errEl) {
-                        errEl.textContent = '⚠️ 請輸入你的真實姓名或學號（避免與預設名稱重複）！';
+                        errEl.textContent = '⚠️ 請輸入你的飛行員名稱（或先輸入老師的 4 碼班級代碼進行雲端登入）！';
                         errEl.classList.remove('hidden');
                     }
                     if (nameEl) nameEl.focus();
@@ -16607,24 +17042,31 @@ button { cursor: pointer; }
                 } catch (_) {}
                 const tModal = document.getElementById('teacher-sheet-modal');
                 const qModal = document.getElementById('teacher-qr-modal');
-                if ((tModal && !tModal.classList.contains('hidden')) || (qModal && !qModal.classList.contains('hidden'))) return;
+                const pModal = document.getElementById('teacher-portal-modal');
+                if ((tModal && !tModal.classList.contains('hidden')) || (qModal && !qModal.classList.contains('hidden')) || (pModal && !pModal.classList.contains('hidden'))) return;
 
                 const curPilot = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || '飛行員_01';
-                const hasTeacherTarget = !!(state.sheetUrl || state.serverInfo.serverConfigured);
+                const hasTeacherTarget = !!(state.cloudClassCode || state.sheetUrl || state.serverInfo.serverConfigured);
                 const needsName = (!state.checkedIn || curPilot === '飛行員_01');
-                if (hasTeacherTarget && needsName) {
+                if (hasTeacherTarget && (forceFromLink || needsName)) {
                     openCheckinModal();
                 }
             }
 
             async function init() {
                 loadStorage();
+                const savedCloud = loadCloudStudentSession();
+                if (savedCloud) {
+                    state.cloudClassCode = savedCloud.classCode;
+                    state.className = savedCloud.className || state.className;
+                    state.seatNo = savedCloud.seatNo || state.seatNo;
+                }
                 let boundViaUrl = false;
-                // 解析老師專屬課堂連結參數 (?tcfg=... 或 ?code=1018) 並自動綁定，隨後清理網址列保持清爽
+                // 解析老師專屬課堂連結參數 (?ccode=1018 / ?code=1018 / ?tcfg=...) 並自動清理網址列
                 try {
                     const params = new URLSearchParams(window.location.search);
                     const tcfg = params.get('tcfg');
-                    const shortCode = params.get('code');
+                    const shortCode = params.get('ccode') || params.get('code');
                     if (tcfg) {
                         const parsed = decodeBase64UrlUtf8(tcfg);
                         if (parsed && isValidSheetUrl(parsed.url)) {
@@ -16638,9 +17080,8 @@ button { cursor: pointer; }
                         }
                         params.delete('tcfg');
                     }
-                    if (shortCode) {
-                        params.delete('code');
-                    }
+                    if (params.has('ccode')) params.delete('ccode');
+                    if (params.has('code')) params.delete('code');
                     if (tcfg || shortCode) {
                         const nextQs = params.toString();
                         const cleanUrl = window.location.pathname + (nextQs ? `?${nextQs}` : '') + window.location.hash;
@@ -16654,7 +17095,7 @@ button { cursor: pointer; }
 
                 syncUI();
 
-                // 偵測是否有本機/Render server.js 並同步教室區網老師設定
+                // 偵測伺服器模式並同步本機設定
                 if (/^https?:/i.test(window.location.protocol)) {
                     try {
                         const r = await fetch('/api/teacher-config', { cache: 'no-store' });
@@ -16672,7 +17113,17 @@ button { cursor: pointer; }
                     } catch (_) {}
                 }
 
-                // 若已綁定老師成績表且學生尚未報到改名，自動彈出一次友善報到視窗防忘記改名！
+                // 若曾雲端登入過，背景靜默重新向雲端核對同步最新進度
+                if (savedCloud && !boundViaUrl && /^https?:/i.test(window.location.protocol)) {
+                    fetch('/api/student/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ classCode: savedCloud.classCode, seatNo: savedCloud.seatNo, pin: savedCloud.pin })
+                    }).then(r => r.ok ? r.json() : null).then(res => {
+                        if (res && res.ok && res.student) applyCloudStudentRestore(res.student, savedCloud.pin);
+                    }).catch(() => {});
+                }
+
                 setTimeout(() => maybeAutoPromptCheckin(boundViaUrl), 450);
             }
 
@@ -16681,11 +17132,13 @@ button { cursor: pointer; }
                 syncUI,
                 getStudentProfile,
                 saveStudentClassInfo,
+                syncStudentCloudSave,
                 reportPersonalBest,
                 reportMultiplayerMatch,
                 openTeacherModal,
                 closeTeacherModal,
                 openQrProjectionModal,
+                openQrProjectionForCloudClass,
                 closeQrProjectionModal,
                 copyProjectedLink,
                 openCheckinModal,
@@ -16697,6 +17150,481 @@ button { cursor: pointer; }
                 generateAndCopyStudentLink,
                 applyToLanServer,
                 clearLocalTeacherBinding
+            };
+        })();
+
+        /**************************************************************************
+         * 14.11 老師專屬後台控制器 (TeacherPortalUI - v0.02)
+         *       - 自訂帳密登入 / 申請開通
+         *       - 上方班級膠囊一鍵快速切換、3 大成績與名單頁籤、一鍵 QR 投影 / 列印小紙條 / 匯出 Excel
+         **************************************************************************/
+        window.TeacherPortalUI = (() => {
+            const TOKEN_KEY = 'fai_f9a_teacher_token_v2';
+            const st = {
+                token: '',
+                teacher: null,
+                classes: [],
+                selectedCode: '',
+                detail: null, // { classInfo, students, personalBest, multiplayerMatches }
+                activeTab: 'personal' // 'personal' | 'multi' | 'students'
+            };
+            try { st.token = localStorage.getItem(TOKEN_KEY) || ''; } catch (_) {}
+
+            const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+            function setAuthMsg(msg, isOk = false) {
+                const el = document.getElementById('tp-auth-msg');
+                if (!el) return;
+                el.textContent = msg;
+                el.className = `text-xs font-black text-center px-3 py-2 rounded-xl bg-slate-900 border ${isOk ? 'border-emerald-400/60 text-emerald-300' : 'border-rose-500/60 text-rose-300'}`;
+                el.classList.remove('hidden');
+            }
+
+            function setDashToast(msg, isOk = true) {
+                const el = document.getElementById('tp-dash-toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.className = `text-xs font-black text-center ${isOk ? 'text-emerald-300' : 'text-rose-300'}`;
+                el.classList.remove('hidden');
+                setTimeout(() => { if (el.textContent === msg) el.classList.add('hidden'); }, 4500);
+            }
+
+            function switchAuthTab(tab) {
+                const isLogin = tab === 'login';
+                const fLogin = document.getElementById('tp-form-login');
+                const fReg = document.getElementById('tp-form-register');
+                const bLogin = document.getElementById('tp-auth-tab-login');
+                const bReg = document.getElementById('tp-auth-tab-register');
+                const msg = document.getElementById('tp-auth-msg');
+                if (msg) msg.classList.add('hidden');
+                if (fLogin) fLogin.classList.toggle('hidden', !isLogin);
+                if (fReg) fReg.classList.toggle('hidden', isLogin);
+                if (bLogin) {
+                    bLogin.style.background = isLogin ? 'linear-gradient(90deg,#10b981,#14b8a6)' : 'transparent';
+                    bLogin.className = isLogin ? 'py-2 rounded-full font-black text-sm text-slate-950 transition' : 'py-2 rounded-full font-black text-sm text-slate-300 hover:text-white transition';
+                }
+                if (bReg) {
+                    bReg.style.background = !isLogin ? 'linear-gradient(90deg,#fbbf24,#f59e0b)' : 'transparent';
+                    bReg.className = !isLogin ? 'py-2 rounded-full font-black text-sm text-slate-950 transition' : 'py-2 rounded-full font-black text-sm text-slate-300 hover:text-white transition';
+                }
+            }
+
+            function showView(view) {
+                const vAuth = document.getElementById('tp-view-auth');
+                const vDash = document.getElementById('tp-view-dashboard');
+                if (vAuth) vAuth.classList.toggle('hidden', view !== 'auth');
+                if (vDash) vDash.classList.toggle('hidden', view !== 'dashboard');
+            }
+
+            async function apiFetch(url, opts = {}) {
+                const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+                if (st.token) headers['Authorization'] = `Bearer ${st.token}`;
+                const resp = await fetch(url, { ...opts, headers });
+                const data = await resp.json().catch(() => ({ ok: false, error: '回應格式異常' }));
+                return { status: resp.status, data };
+            }
+
+            async function open() {
+                const modal = document.getElementById('teacher-portal-modal');
+                if (modal) modal.classList.remove('hidden');
+                const msg = document.getElementById('tp-auth-msg');
+                if (msg) msg.classList.add('hidden');
+
+                // 檢查雲端儲存模式狀態
+                try {
+                    const vr = await fetch('/api/version', { cache: 'no-store' });
+                    if (vr.ok) {
+                        const vInfo = await vr.json();
+                        const sb = document.getElementById('tp-dash-storage-badge');
+                        if (sb) {
+                            sb.textContent = vInfo.cloudDbMode === 'GOOGLE_DRIVE' ? '☁️ Google 雲端永久同步中' : '💾 本機資料庫運作中（可綁定 Google 雲端）';
+                        }
+                    }
+                } catch (_) {}
+
+                if (st.token) {
+                    const { status, data } = await apiFetch('/api/teacher/overview');
+                    if (status === 200 && data.ok) {
+                        st.teacher = data.teacher;
+                        st.classes = data.classes || [];
+                        enterDashboard();
+                        return;
+                    }
+                    st.token = '';
+                    try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+                }
+                switchAuthTab('login');
+                showView('auth');
+            }
+
+            function close() {
+                const modal = document.getElementById('teacher-portal-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            function openLegacySheetModal() {
+                close();
+                if (window.ScoreReporter) window.ScoreReporter.openTeacherModal();
+            }
+
+            async function submitLogin() {
+                const email = (document.getElementById('tp-login-email') || {}).value || '';
+                const password = (document.getElementById('tp-login-password') || {}).value || '';
+                setAuthMsg('⏳ 驗證登入中...', true);
+                const { status, data } = await apiFetch('/api/teacher/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password })
+                });
+                if (status !== 200 || !data.ok) {
+                    setAuthMsg(`⚠️ ${data.error || '帳號或密碼錯誤'}`, false);
+                    return;
+                }
+                st.token = data.token;
+                st.teacher = data.teacher;
+                st.classes = data.classes || [];
+                try { localStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                enterDashboard();
+            }
+
+            async function submitRegister() {
+                const displayName = (document.getElementById('tp-reg-name') || {}).value || '';
+                const schoolName = (document.getElementById('tp-reg-school') || {}).value || '';
+                const email = (document.getElementById('tp-reg-email') || {}).value || '';
+                const password = (document.getElementById('tp-reg-password') || {}).value || '';
+                const password2 = (document.getElementById('tp-reg-password2') || {}).value || '';
+                if (password !== password2) {
+                    setAuthMsg('⚠️ 兩次輸入的密碼不一致，請重新確認！', false);
+                    return;
+                }
+                setAuthMsg('⏳ 正在為您建立專屬老師帳號與獨立資料庫...', true);
+                const { status, data } = await apiFetch('/api/teacher/register', {
+                    method: 'POST',
+                    body: JSON.stringify({ displayName, schoolName, email, password })
+                });
+                if (status !== 200 || !data.ok) {
+                    setAuthMsg(`⚠️ ${data.error || '註冊失敗'}`, false);
+                    return;
+                }
+                if (data.token) {
+                    st.token = data.token;
+                    st.teacher = data.teacher;
+                    st.classes = [];
+                    try { localStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                    enterDashboard();
+                    toggleCreateClassBox(true);
+                    setDashToast('🎉 老師帳號開通成功！現在馬上建立您的第一個班級吧！', true);
+                } else {
+                    setAuthMsg('✅ 申請已送出！待管理者核准後即可用此帳密登入。', true);
+                }
+            }
+
+            function logout() {
+                st.token = '';
+                st.teacher = null;
+                st.classes = [];
+                st.selectedCode = '';
+                st.detail = null;
+                try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+                switchAuthTab('login');
+                showView('auth');
+            }
+
+            function enterDashboard() {
+                showView('dashboard');
+                const nameEl = document.getElementById('tp-dash-teacher-name');
+                const sheetLink = document.getElementById('tp-dash-sheet-link');
+                if (nameEl && st.teacher) {
+                    const sch = st.teacher.schoolName ? `（${st.teacher.schoolName}）` : '';
+                    nameEl.textContent = `👩‍🏫 ${st.teacher.displayName}${sch}`;
+                }
+                if (sheetLink) {
+                    if (st.teacher && st.teacher.spreadsheetUrl) {
+                        sheetLink.href = st.teacher.spreadsheetUrl;
+                        sheetLink.classList.remove('hidden');
+                    } else {
+                        sheetLink.classList.add('hidden');
+                    }
+                }
+                renderClassPills();
+                if (st.classes.length > 0) {
+                    const target = st.classes.some(c => c.classCode === st.selectedCode) ? st.selectedCode : st.classes[0].classCode;
+                    selectClass(target);
+                } else {
+                    const panel = document.getElementById('tp-class-detail-panel');
+                    if (panel) panel.classList.add('hidden');
+                }
+            }
+
+            function toggleCreateClassBox(force) {
+                const box = document.getElementById('tp-create-class-box');
+                if (!box) return;
+                const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
+                box.classList.toggle('hidden', !show);
+                if (show) {
+                    const inp = document.getElementById('tp-new-class-name');
+                    if (inp) inp.focus();
+                }
+            }
+
+            function renderClassPills() {
+                const wrap = document.getElementById('tp-class-pills');
+                if (!wrap) return;
+                if (st.classes.length === 0) {
+                    wrap.innerHTML = `<div class="text-xs font-bold text-amber-300 bg-slate-900/80 px-4 py-2 rounded-xl border border-amber-400/40">尚無班級，請點上方「➕ 新增班級」3 秒建立您的第一個班級！</div>`;
+                    return;
+                }
+                wrap.innerHTML = st.classes.map(c => {
+                    const active = c.classCode === st.selectedCode;
+                    const cls = active
+                        ? 'px-4 py-2 rounded-full font-black text-xs text-slate-950 shadow-lg border-2 border-white transition'
+                        : 'px-4 py-2 rounded-full font-black text-xs text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-600 transition';
+                    const bg = active ? 'style="background:linear-gradient(90deg,#38bdf8,#10b981);"' : '';
+                    return `<button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.selectClass('${esc(c.classCode)}')" class="${cls}" ${bg}>
+                        📘 ${esc(c.className)} <span class="mono opacity-90">(${esc(c.classCode)})</span>
+                    </button>`;
+                }).join('');
+            }
+
+            async function submitCreateClass() {
+                const className = (document.getElementById('tp-new-class-name') || {}).value || '';
+                const studentCount = parseInt((document.getElementById('tp-new-class-count') || {}).value, 10) || 0;
+                const customCode = (document.getElementById('tp-new-class-code') || {}).value || '';
+                const allowSelfRegister = !!(document.getElementById('tp-new-class-selfreg') || {}).checked;
+                setDashToast('⏳ 正在建立班級與批次產生全班 4 碼登入碼...', true);
+                const { status, data } = await apiFetch('/api/teacher/classes', {
+                    method: 'POST',
+                    body: JSON.stringify({ className, studentCount, customCode, allowSelfRegister })
+                });
+                if (status !== 200 || !data.ok) {
+                    setDashToast(`⚠️ ${data.error || '建立班級失敗'}`, false);
+                    return;
+                }
+                toggleCreateClassBox(false);
+                if (document.getElementById('tp-new-class-name')) document.getElementById('tp-new-class-name').value = '';
+                if (document.getElementById('tp-new-class-code')) document.getElementById('tp-new-class-code').value = '';
+                st.classes.push(data.classInfo);
+                st.activeTab = 'students';
+                await selectClass(data.classInfo.classCode);
+                setDashToast(`✅ 班級【${data.classInfo.className}】建立成功！代碼：${data.classInfo.classCode}（已自動產生 ${studentCount} 組座號登入碼）`, true);
+            }
+
+            async function selectClass(classCode) {
+                st.selectedCode = String(classCode || '').toUpperCase();
+                renderClassPills();
+                const panel = document.getElementById('tp-class-detail-panel');
+                const container = document.getElementById('tp-data-table-container');
+                if (panel) panel.classList.remove('hidden');
+                if (container) container.innerHTML = '<div class="text-center py-6 text-slate-400 font-bold">⏳ 載入班級資料中...</div>';
+
+                const { status, data } = await apiFetch(`/api/teacher/classes?code=${encodeURIComponent(st.selectedCode)}`);
+                if (status !== 200 || !data.ok) {
+                    if (container) container.innerHTML = `<div class="text-center py-6 text-rose-400 font-bold">⚠️ ${esc(data.error || '無法載入班級資料')}</div>`;
+                    return;
+                }
+                st.detail = data;
+                const tEl = document.getElementById('tp-selected-class-title');
+                const cEl = document.getElementById('tp-selected-class-code');
+                if (tEl) tEl.textContent = data.classInfo.className;
+                if (cEl) cEl.textContent = `代碼：${data.classInfo.classCode}`;
+                switchDataTab(st.activeTab);
+            }
+
+            function refreshSelectedClass() {
+                if (st.selectedCode) selectClass(st.selectedCode);
+            }
+
+            function switchDataTab(tab) {
+                st.activeTab = tab;
+                const tabs = ['personal', 'multi', 'students'];
+                tabs.forEach(t => {
+                    const btn = document.getElementById(`tp-tab-btn-${t}`);
+                    if (!btn) return;
+                    const active = (t === tab);
+                    btn.style.background = active ? '#38bdf8' : '';
+                    btn.className = active
+                        ? 'px-3.5 py-1.5 rounded-full font-black text-slate-950 transition'
+                        : 'px-3.5 py-1.5 rounded-full font-black text-slate-300 bg-slate-900 border border-slate-700 transition';
+                });
+                const filterEl = document.getElementById('tp-personal-mode-filter');
+                if (filterEl) filterEl.classList.toggle('hidden', tab !== 'personal');
+                renderCurrentTab();
+            }
+
+            function renderCurrentTab() {
+                const container = document.getElementById('tp-data-table-container');
+                if (!container || !st.detail) return;
+
+                if (st.activeTab === 'personal') {
+                    const filterVal = (document.getElementById('tp-personal-mode-filter') || {}).value || 'ALL';
+                    let rows = st.detail.personalBest || [];
+                    if (filterVal !== 'ALL') {
+                        rows = rows.filter(r => String(r.modeTitle || '').includes(filterVal));
+                    }
+                    if (rows.length === 0) {
+                        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無個人模式最佳成績紀錄（學生通關後會自動出現在這裡！）</div>';
+                        return;
+                    }
+                    container.innerHTML = `<table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-slate-700 text-sky-300">
+                            <th class="py-1.5 px-2">座號</th><th class="py-1.5 px-2">暱稱</th><th class="py-1.5 px-2">模式/關卡</th>
+                            <th class="py-1.5 px-2">最佳星等</th><th class="py-1.5 px-2">最佳成績</th><th class="py-1.5 px-2">耗時</th>
+                            <th class="py-1.5 px-2">次數</th><th class="py-1.5 px-2">飛控 / 裝置</th>
+                        </tr></thead>
+                        <tbody>${rows.map(r => `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
+                            <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(r.seatNo)}</td>
+                            <td class="py-1.5 px-2 font-bold text-white">${esc(r.nickname)}</td>
+                            <td class="py-1.5 px-2 text-slate-200">${esc(r.modeTitle)}</td>
+                            <td class="py-1.5 px-2 text-amber-300 font-black">${esc(r.starsText)}</td>
+                            <td class="py-1.5 px-2 mono font-black text-emerald-300">${esc(r.scoreDisplay)}</td>
+                            <td class="py-1.5 px-2 mono text-slate-300">${esc(r.elapsedSec)}秒</td>
+                            <td class="py-1.5 px-2 mono text-slate-400">${esc(r.attempts)}</td>
+                            <td class="py-1.5 px-2 text-slate-300">${esc(r.stabMode)} · ${esc(r.device)}</td>
+                        </tr>`).join('')}</tbody></table>`;
+                    return;
+                }
+
+                if (st.activeTab === 'multi') {
+                    const rows = st.detail.multiplayerMatches || [];
+                    if (rows.length === 0) {
+                        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無多人競賽紀錄（多人對戰結束後會自動列出每位學生的攻擊手得分/犯規與防守員成功防守/犯規！）</div>';
+                        return;
+                    }
+                    container.innerHTML = `<table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-slate-700 text-sky-300">
+                            <th class="py-1.5 px-2">時間 / 房間</th><th class="py-1.5 px-2">座號 / 暱稱</th><th class="py-1.5 px-2">隊伍 / 角色</th>
+                            <th class="py-1.5 px-2 text-emerald-300">攻得分</th><th class="py-1.5 px-2 text-amber-300">攻犯規</th>
+                            <th class="py-1.5 px-2 text-cyan-300">成功防守</th><th class="py-1.5 px-2 text-rose-300">守犯規</th>
+                            <th class="py-1.5 px-2">比分 / 勝負</th>
+                        </tr></thead>
+                        <tbody>${rows.map(r => `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
+                            <td class="py-1.5 px-2 text-slate-300"><div class="text-[10px] mono">${esc(r.playedAt)}</div><div class="font-bold text-white">${esc(r.roomName)}</div></td>
+                            <td class="py-1.5 px-2"><span class="mono font-black text-amber-300">${esc(r.seatNo)}</span> <span class="font-bold text-white">${esc(r.nickname)}</span></td>
+                            <td class="py-1.5 px-2 font-black ${r.teamLabel === '紅隊' ? 'text-rose-300' : 'text-sky-300'}">${esc(r.teamLabel)} · ${esc(r.roleLabel)}</td>
+                            <td class="py-1.5 px-2 mono font-black text-emerald-300">${esc(r.goals)}</td>
+                            <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(r.offenseFouls)}</td>
+                            <td class="py-1.5 px-2 mono font-black text-cyan-300">${esc(r.successfulDefenses)}</td>
+                            <td class="py-1.5 px-2 mono font-black text-rose-300">${esc(r.defenseFouls)}</td>
+                            <td class="py-1.5 px-2 mono font-bold text-white">${esc(r.redScore)}:${esc(r.blueScore)} (${esc(r.resultLabel)})</td>
+                        </tr>`).join('')}</tbody></table>`;
+                    return;
+                }
+
+                // students tab
+                const students = st.detail.students || [];
+                if (students.length === 0) {
+                    container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無預建座號（此班級若已開放自助報到，學生掃碼登入後會自動出現在此清單！）</div>';
+                    return;
+                }
+                container.innerHTML = `<table class="w-full text-left border-collapse">
+                    <thead><tr class="border-b border-slate-700 text-sky-300">
+                        <th class="py-1.5 px-2">座號</th><th class="py-1.5 px-2">飛行員暱稱</th><th class="py-1.5 px-2">4 碼登入碼</th>
+                        <th class="py-1.5 px-2">累計 ⭐ 星星</th><th class="py-1.5 px-2">最後登入時間</th><th class="py-1.5 px-2 text-right">操作</th>
+                    </tr></thead>
+                    <tbody>${students.map(s => `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
+                        <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(s.seatNo)}</td>
+                        <td class="py-1.5 px-2 font-bold text-white">${esc(s.nickname)}</td>
+                        <td class="py-1.5 px-2 mono font-black text-emerald-300 tracking-widest select-text">${esc(s.pin)}</td>
+                        <td class="py-1.5 px-2 mono font-black text-amber-300">⭐ ${esc(s.totalStars || 0)}</td>
+                        <td class="py-1.5 px-2 mono text-slate-400 text-[11px]">${esc(s.lastLoginAt || '尚未登入')}</td>
+                        <td class="py-1.5 px-2 text-right">
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.resetPin('${esc(s.seatNo)}')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/50 font-black text-[11px] transition">
+                                🔑 重設登入碼
+                            </button>
+                        </td>
+                    </tr>`).join('')}</tbody></table>`;
+            }
+
+            async function resetPin(seatNo) {
+                if (!st.selectedCode) return;
+                const { status, data } = await apiFetch('/api/teacher/reset-pin', {
+                    method: 'POST',
+                    body: JSON.stringify({ classCode: st.selectedCode, seatNo })
+                });
+                if (status === 200 && data.ok) {
+                    setDashToast(`✅ ${seatNo} 號的新 4 碼登入碼已重設為：${data.pin}`, true);
+                    refreshSelectedClass();
+                } else {
+                    setDashToast(`⚠️ ${data.error || '重設失敗'}`, false);
+                }
+            }
+
+            function openSelectedClassQr() {
+                if (!st.detail || !st.detail.classInfo || !window.ScoreReporter) return;
+                window.ScoreReporter.openQrProjectionForCloudClass(st.detail.classInfo.classCode, st.detail.classInfo.className);
+            }
+
+            function printStudentPins() {
+                if (!st.detail || !st.detail.students || st.detail.students.length === 0) {
+                    setDashToast('⚠️ 此班級目前沒有學生登入碼名單可列印！', false);
+                    return;
+                }
+                const ci = st.detail.classInfo;
+                const cards = st.detail.students.map(s => `
+                    <div style="border:1.5px dashed #334155;border-radius:10px;padding:10px 12px;break-inside:avoid;">
+                        <div style="font-size:12px;color:#475569;font-weight:700;">🛸 FAI F9A 無人機足球模擬器</div>
+                        <div style="font-size:15px;font-weight:900;margin:4px 0;">${esc(ci.className)} ｜ 座號：${esc(s.seatNo)} 號</div>
+                        <div style="font-size:13px;">班級代碼：<b style="font-family:monospace;font-size:16px;">${esc(ci.classCode)}</b></div>
+                        <div style="font-size:13px;">4 碼登入碼：<b style="font-family:monospace;font-size:18px;letter-spacing:2px;color:#0369a1;">${esc(s.pin)}</b></div>
+                    </div>`).join('');
+                const w = window.open('', '_blank', 'width=840,height=700');
+                if (!w) { setDashToast('⚠️ 瀏覽器阻擋了列印視窗，請允許彈出視窗！', false); return; }
+                w.document.write(`<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>${esc(ci.className)} 登入碼小紙條</title></head><body style="font-family:sans-serif;padding:16px;">
+                    <h2 style="margin:0 0 12px;">${esc(ci.className)}（班級代碼：${esc(ci.classCode)}）— 學生登入碼小紙條</h2>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">${cards}</div>
+                    <script>window.onload=function(){window.print();};<\/script></body></html>`);
+                w.document.close();
+            }
+
+            function exportCurrentTabCsv() {
+                if (!st.detail) return;
+                const ci = st.detail.classInfo;
+                const escCsv = (v) => {
+                    const s = String(v === undefined || v === null ? '' : v);
+                    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+                };
+                let filename = '';
+                let rows = [];
+                if (st.activeTab === 'personal') {
+                    filename = `${ci.className}_個人模式最佳成績.csv`;
+                    rows.push(['最後更新時間','班級','座號','暱稱','模式/關卡','最佳星等','最佳成績','最佳耗時(秒)','練習次數','飛控模式','球機規格','裝置']);
+                    (st.detail.personalBest || []).forEach(r => rows.push([r.updatedAt, r.className, r.seatNo, r.nickname, r.modeTitle, r.starsText, r.scoreDisplay, r.elapsedSec, r.attempts, r.stabMode, r.subclass, r.device]));
+                } else if (st.activeTab === 'multi') {
+                    filename = `${ci.className}_多人競賽攻防紀錄.csv`;
+                    rows.push(['比賽時間','場次編號','房間名稱','比賽模式','球機規格','班級','座號','暱稱','隊伍','擔任角色','攻擊手得分','攻擊手犯規次數','防守員成功防守次數','防守員犯規次數','紅隊總分','藍隊總分','勝負結果']);
+                    (st.detail.multiplayerMatches || []).forEach(r => rows.push([r.playedAt, r.matchId, r.roomName, r.mpModeLabel, r.subclass, r.className, r.seatNo, r.nickname, r.teamLabel, r.roleLabel, r.goals, r.offenseFouls, r.successfulDefenses, r.defenseFouls, r.redScore, r.blueScore, r.resultLabel]));
+                } else {
+                    filename = `${ci.className}_學生座號與登入碼.csv`;
+                    rows.push(['班級代碼','班級','座號','暱稱','4碼登入碼','累計星星','最後登入時間']);
+                    (st.detail.students || []).forEach(s => rows.push([ci.classCode, ci.className, s.seatNo, s.nickname, s.pin, s.totalStars || 0, s.lastLoginAt || '']));
+                }
+                const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\r\n') + '\r\n';
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = filename;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+                setDashToast(`📥 已下載 Excel 檔：${filename}`, true);
+            }
+
+            return {
+                open,
+                close,
+                openLegacySheetModal,
+                switchAuthTab,
+                submitLogin,
+                submitRegister,
+                logout,
+                toggleCreateClassBox,
+                submitCreateClass,
+                selectClass,
+                refreshSelectedClass,
+                switchDataTab,
+                renderCurrentTab,
+                resetPin,
+                openSelectedClassQr,
+                printStudentPins,
+                exportCurrentTabCsv
             };
         })();
 
