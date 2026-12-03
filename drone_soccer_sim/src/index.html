@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.04 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.05 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -1255,6 +1255,9 @@ button { cursor: pointer; }
                     <span id="student-teacher-sheet-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未登入雲端帳號</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="btn-student-bind-google" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openGoogleBindView();" class="hidden bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-1.5 rounded-full transition shadow">
+                        🔗 綁定 Google 帳號
+                    </button>
                     <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openCheckinModal();" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
                         🎫 班級雲端登入 / 切換
                     </button>
@@ -1341,8 +1344,8 @@ button { cursor: pointer; }
     </div>
 
     <!-- ==================================================================
-         🎫 學生雲端報到 / 輸入 4 碼班級代碼＋序號＋4 碼登入碼＋班級座號姓名 Modal (#student-checkin-modal)
-         登入後自動從雲端還原 ⭐星星、通關進度與球機造型（電腦還原卡重開不洗掉！）
+         🎫 學生雲端報到 / Google 一鍵登入 ＋ 首次 4 碼代碼綁定 Modal (#student-checkin-modal - v0.05)
+         首次輸入班級代碼＋序號＋4 碼登入碼＋班級座號姓名，可綁定學校 Google 帳號並自動寄備份信！
          ================================================================== -->
     <div id="student-checkin-modal" class="fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
         <div class="glass-panel w-full max-w-md rounded-3xl p-5 border-2 border-sky-400/85 shadow-[0_0_55px_rgba(56,189,248,0.35)] space-y-3.5 max-h-[92vh] overflow-y-auto">
@@ -1351,52 +1354,85 @@ button { cursor: pointer; }
                     <span class="text-2xl">🎫</span>
                     <div>
                         <h3 class="text-lg font-black text-white leading-none">學生班級雲端登入 / 報到</h3>
-                        <p class="text-[11px] text-sky-300 font-bold mt-1">換電腦或還原卡重開機，輸入序號與 4 碼登入碼即可還原全部 ⭐星星！</p>
+                        <p class="text-[11px] text-sky-300 font-bold mt-1">換電腦或還原卡重開機，一鍵登入即可還原全部 ⭐星星（關網頁自動登出）</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
             </div>
 
-            <!-- 班級代碼列 -->
-            <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-black text-amber-300">🔑 老師班級代碼（4 碼）</span>
-                    <span id="checkin-teacher-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未輸入代碼</span>
+            <!-- VIEW A：標準報到 / Google 一鍵登入畫面 -->
+            <div id="checkin-view-login" class="space-y-3.5">
+                <!-- Google 一鍵登入區塊（僅在已設定 GOOGLE_CLIENT_ID 且為 https / localhost 時自動顯示） -->
+                <div id="checkin-google-login-box" class="hidden bg-slate-950/85 rounded-2xl p-3 border border-sky-400/60 space-y-2 text-xs text-center">
+                    <div class="font-black text-sky-300">🔵 已綁定學校 Google 帳號？直接一鍵登入（免背 4 碼！）</div>
+                    <div id="google-signin-login-btn" class="flex justify-center min-h-[42px]"></div>
+                    <div id="checkin-google-login-msg" class="hidden text-[11px] font-black leading-relaxed"></div>
+                    <div class="flex items-center gap-2 pt-1 text-[10px] font-bold text-slate-400">
+                        <div class="flex-1 h-[1px] bg-slate-700"></div>
+                        <span>或 首次登入 / 使用 4 碼班級代碼</span>
+                        <div class="flex-1 h-[1px] bg-slate-700"></div>
+                    </div>
                 </div>
-                <div id="checkin-code-row" class="flex gap-2">
-                    <input id="checkin-code-input" type="text" maxlength="6" inputmode="text" autocomplete="off" placeholder="輸入黑板上的 4 碼班級代碼（如 1018）" class="flex-1 bg-slate-900 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-1.5 text-sm font-black mono text-amber-200 uppercase focus:outline-none" />
-                    <button type="button" id="btn-checkin-apply-code" onclick="window.ScoreReporter && window.ScoreReporter.applyShortCodeFromInput()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-1.5 rounded-full transition shrink-0">
-                        查詢班級
+
+                <!-- 班級代碼列 -->
+                <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-amber-300">🔑 老師班級代碼（4 碼）</span>
+                        <span id="checkin-teacher-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未輸入代碼</span>
+                    </div>
+                    <div id="checkin-code-row" class="flex gap-2">
+                        <input id="checkin-code-input" type="text" maxlength="6" inputmode="text" autocomplete="off" placeholder="輸入黑板上的 4 碼班級代碼（如 1018）" class="flex-1 bg-slate-900 border-2 border-amber-400/60 focus:border-amber-300 rounded-full px-4 py-1.5 text-sm font-black mono text-amber-200 uppercase focus:outline-none" />
+                        <button type="button" id="btn-checkin-apply-code" onclick="window.ScoreReporter && window.ScoreReporter.applyShortCodeFromInput()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-1.5 rounded-full transition shrink-0">
+                            查詢班級
+                        </button>
+                    </div>
+                    <div id="checkin-code-msg" class="hidden text-[11px] font-black"></div>
+                </div>
+
+                <!-- 學生序號 / 4 碼登入碼 / 班級座號姓名表單 -->
+                <form onsubmit="event.preventDefault(); window.ScoreReporter && window.ScoreReporter.submitCheckin();" class="space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="space-y-1">
+                            <label for="checkin-seatno" class="font-black text-slate-200 block">序號（紙條號碼，如 01）</label>
+                            <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：01" class="w-full bg-slate-900 border-2 border-sky-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-white focus:outline-none" />
+                        </div>
+                        <div id="checkin-pin-wrap" class="space-y-1">
+                            <label for="checkin-pin" class="font-black text-amber-200 block">4 碼登入碼（雲端還原用）</label>
+                            <input id="checkin-pin" type="password" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="4 碼數字" class="w-full bg-slate-900 border-2 border-amber-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-amber-200 focus:outline-none" />
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="checkin-name" class="font-black text-emerald-300 block">班級座號姓名（必填，方便老師快速核對成績）</label>
+                        <input id="checkin-name" type="text" maxlength="24" autocomplete="off" placeholder="請輸入班級座號姓名，例如：60105王小明" class="w-full bg-slate-900 border-2 border-emerald-400/70 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
+                    </div>
+                    <div id="checkin-form-err" class="hidden text-xs font-black text-rose-400 text-center"></div>
+                    <button type="submit" id="btn-checkin-submit" class="w-full py-3 px-6 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        ✅ 雲端登入並開始飛行！
+                    </button>
+                </form>
+
+                <div class="text-center">
+                    <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-xs font-bold text-slate-400 hover:text-slate-200 underline">
+                        暫時免登入匿名試飛（略過）
                     </button>
                 </div>
-                <div id="checkin-code-msg" class="hidden text-[11px] font-black"></div>
             </div>
 
-            <!-- 學生序號 / 4 碼登入碼 / 班級座號姓名表單 -->
-            <form onsubmit="event.preventDefault(); window.ScoreReporter && window.ScoreReporter.submitCheckin();" class="space-y-2.5 text-xs">
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
-                        <label for="checkin-seatno" class="font-black text-slate-200 block">序號（紙條號碼，如 01）</label>
-                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：01" class="w-full bg-slate-900 border-2 border-sky-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-white focus:outline-none" />
-                    </div>
-                    <div id="checkin-pin-wrap" class="space-y-1">
-                        <label for="checkin-pin" class="font-black text-amber-200 block">4 碼登入碼（雲端還原用）</label>
-                        <input id="checkin-pin" type="password" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="4 碼數字" class="w-full bg-slate-900 border-2 border-amber-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-amber-200 focus:outline-none" />
+            <!-- VIEW B：首次登入後引導綁定學校 Google 帳號（自動寄備份信到信箱） -->
+            <div id="checkin-view-bind-google" class="hidden space-y-3.5 text-center">
+                <div class="bg-emerald-950/50 rounded-2xl p-4 border-2 border-emerald-400/70 space-y-2">
+                    <div class="text-2xl">🎉</div>
+                    <div id="checkin-bind-welcome" class="text-base font-black text-white">班級登入成功！</div>
+                    <div class="text-xs text-emerald-200 font-bold leading-relaxed text-left space-y-1.5 pt-1">
+                        <div>🔗 <b>推薦：現在綁定你的學校 Google 帳號</b></div>
+                        <div>1️⃣ 下次上課直接按「Google 一鍵登入」，<b>不用再背班級代碼與 4 碼！</b></div>
+                        <div>2️⃣ 綁定後系統會<b>自動寄一封「班級代碼＋序號＋4 碼登入碼」到你的信箱</b>，忘記隨時可查！</div>
                     </div>
                 </div>
-                <div class="space-y-1">
-                    <label for="checkin-name" class="font-black text-emerald-300 block">班級座號姓名（必填，方便老師快速核對成績）</label>
-                    <input id="checkin-name" type="text" maxlength="24" autocomplete="off" placeholder="請輸入班級座號姓名，例如：60105王小明" class="w-full bg-slate-900 border-2 border-emerald-400/70 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
-                </div>
-                <div id="checkin-form-err" class="hidden text-xs font-black text-rose-400 text-center"></div>
-                <button type="submit" id="btn-checkin-submit" class="w-full py-3 px-6 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
-                    ✅ 雲端登入並開始飛行！
-                </button>
-            </form>
-
-            <div class="text-center">
-                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-xs font-bold text-slate-400 hover:text-slate-200 underline">
-                    暫時免登入匿名試飛（略過）
+                <div id="google-signin-bind-btn" class="flex justify-center min-h-[44px]"></div>
+                <div id="checkin-google-bind-msg" class="hidden text-xs font-black px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></div>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(false)" class="w-full py-2.5 px-6 rounded-full font-black text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+                    ⏭️ 暫不綁定，直接開始飛行！
                 </button>
             </div>
         </div>
@@ -1415,7 +1451,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.04</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.05</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -1980,7 +2016,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.04</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.05</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -16233,9 +16269,177 @@ button { cursor: pointer; }
                 } catch (_) {}
             }
 
+            function isGoogleOriginSupported() {
+                return window.location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+            }
+
+            function isGoogleAuthReady() {
+                return !!(state.googleClientId && isGoogleOriginSupported());
+            }
+
+            let gsiScriptPromise = null;
+            function loadGoogleGsiScript() {
+                if (!isGoogleAuthReady()) return Promise.resolve(false);
+                if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve(true);
+                if (gsiScriptPromise) return gsiScriptPromise;
+                gsiScriptPromise = new Promise((resolve) => {
+                    const s = document.createElement('script');
+                    s.src = 'https://accounts.google.com/gsi/client';
+                    s.async = true;
+                    s.defer = true;
+                    s.onload = () => resolve(!!(window.google && window.google.accounts && window.google.accounts.id));
+                    s.onerror = () => resolve(false);
+                    document.head.appendChild(s);
+                });
+                return gsiScriptPromise;
+            }
+
+            async function handleGoogleCredential(response) {
+                const idToken = response && response.credential ? String(response.credential) : '';
+                if (!idToken) return;
+                const mode = state.googleActionMode || 'login';
+
+                if (mode === 'bind') {
+                    const msgEl = document.getElementById('checkin-google-bind-msg');
+                    const sess = loadCloudStudentSession();
+                    if (!sess) {
+                        if (msgEl) { msgEl.textContent = '⚠️ 尚未登入班級，請先登入後再綁定！'; msgEl.className = 'text-xs font-black px-3 py-2 rounded-xl bg-slate-900 border border-rose-500/60 text-rose-300'; msgEl.classList.remove('hidden'); }
+                        return;
+                    }
+                    if (msgEl) { msgEl.textContent = '⏳ 正在驗證 Google 帳號並寄送登入碼備份信...'; msgEl.className = 'text-xs font-black px-3 py-2 rounded-xl bg-slate-900 border border-sky-400/60 text-sky-300'; msgEl.classList.remove('hidden'); }
+                    try {
+                        const resp = await fetch('/api/student/bind-google', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                classCode: sess.classCode,
+                                seatNo: sess.seatNo,
+                                pin: sess.pin,
+                                idToken,
+                                appUrl: `${window.location.origin}${window.location.pathname}`
+                            })
+                        });
+                        const res = await resp.json();
+                        if (!resp.ok || !res.ok) {
+                            if (msgEl) { msgEl.textContent = `⚠️ ${(res && res.error) || '綁定失敗，請再試一次！'}`; msgEl.className = 'text-xs font-black px-3 py-2 rounded-xl bg-slate-900 border border-rose-500/60 text-rose-300'; msgEl.classList.remove('hidden'); }
+                            return;
+                        }
+                        sess.googleEmail = res.googleEmail || '';
+                        saveCloudStudentSession(sess);
+                        syncUI();
+                        const mailHint = res.emailSent
+                            ? '📧 已自動將班級代碼、序號與 4 碼登入碼寄到您的信箱備份！'
+                            : '（下次可直接點 Google 一鍵登入！）';
+                        if (msgEl) {
+                            msgEl.textContent = `✅ 綁定成功（${sess.googleEmail}）！${mailHint}`;
+                            msgEl.className = 'text-xs font-black px-3 py-2 rounded-xl bg-emerald-950/80 border border-emerald-400 text-emerald-200';
+                            msgEl.classList.remove('hidden');
+                        }
+                        if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) { soundEngine.init(); soundEngine.playBeep(988, 0.14); }
+                        if (typeof showRefereeBanner === 'function') {
+                            showRefereeBanner(`🔗 Google 帳號綁定成功（${sess.googleEmail}）！${mailHint}`);
+                        }
+                        setTimeout(() => closeCheckinModal(false), 1800);
+                    } catch (err) {
+                        if (msgEl) { msgEl.textContent = `⚠️ 網路錯誤：${err.message}`; msgEl.className = 'text-xs font-black px-3 py-2 rounded-xl bg-slate-900 border border-rose-500/60 text-rose-300'; msgEl.classList.remove('hidden'); }
+                    }
+                    return;
+                }
+
+                // mode === 'login'：使用已綁定之 Google 帳號一鍵登入
+                const lMsg = document.getElementById('checkin-google-login-msg');
+                if (lMsg) { lMsg.textContent = '⏳ 正在以 Google 帳號查詢您的班級與進度...'; lMsg.className = 'text-[11px] font-black text-sky-300'; lMsg.classList.remove('hidden'); }
+                try {
+                    const resp = await fetch('/api/student/google-login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ idToken })
+                    });
+                    const res = await resp.json();
+                    if (!resp.ok || !res.ok || !res.student) {
+                        if (lMsg) {
+                            lMsg.textContent = `⚠️ ${(res && res.error) || '此 Google 帳號尚未綁定班級！請先在下方輸入 4 碼班級代碼登入後再綁定。'}`;
+                            lMsg.className = 'text-[11px] font-black text-amber-300 leading-relaxed';
+                            lMsg.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                    applyCloudStudentRestore(res.student, res.student.pin || '');
+                    closeCheckinModal(false);
+                    const stats = window.PilotAccountManager ? window.PilotAccountManager.getPilotStats() : { totalStars: 0 };
+                    if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) { soundEngine.init(); soundEngine.playBeep(880, 0.12); }
+                    if (typeof showRefereeBanner === 'function') {
+                        showRefereeBanner(`🔵 Google 一鍵登入成功！【${res.student.className} 序號${res.student.seatNo} · ${res.student.nickname}】已還原 ⭐ ${stats.totalStars} 顆星！`);
+                    }
+                } catch (err) {
+                    if (lMsg) { lMsg.textContent = `⚠️ 雲端連線錯誤：${err.message}`; lMsg.className = 'text-[11px] font-black text-rose-400'; lMsg.classList.remove('hidden'); }
+                }
+            }
+
+            async function renderGoogleSignInButton(mode) {
+                state.googleActionMode = mode;
+                const loginBox = document.getElementById('checkin-google-login-box');
+                if (!isGoogleAuthReady()) {
+                    if (loginBox) loginBox.classList.add('hidden');
+                    return false;
+                }
+                if (mode === 'login' && loginBox) loginBox.classList.remove('hidden');
+                const ok = await loadGoogleGsiScript();
+                if (!ok || !window.google || !window.google.accounts || !window.google.accounts.id) return false;
+                try {
+                    window.google.accounts.id.initialize({
+                        client_id: state.googleClientId,
+                        callback: handleGoogleCredential,
+                        auto_select: false,
+                        cancel_on_tap_outside: true,
+                        ux_mode: 'popup'
+                    });
+                    window.google.accounts.id.disableAutoSelect();
+                    const container = document.getElementById(mode === 'bind' ? 'google-signin-bind-btn' : 'google-signin-login-btn');
+                    if (container) {
+                        container.innerHTML = '';
+                        window.google.accounts.id.renderButton(container, {
+                            theme: 'outline',
+                            size: 'large',
+                            shape: 'pill',
+                            text: mode === 'bind' ? 'continue_with' : 'signin_with',
+                            locale: 'zh-TW',
+                            width: 310
+                        });
+                    }
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function showCheckinSubView(viewName) {
+                const vLogin = document.getElementById('checkin-view-login');
+                const vBind = document.getElementById('checkin-view-bind-google');
+                if (vLogin) vLogin.classList.toggle('hidden', viewName !== 'login');
+                if (vBind) vBind.classList.toggle('hidden', viewName !== 'bind');
+            }
+
+            function openGoogleBindView() {
+                const sess = loadCloudStudentSession();
+                if (!sess || !isGoogleAuthReady()) {
+                    openCheckinModal();
+                    return;
+                }
+                const wEl = document.getElementById('checkin-bind-welcome');
+                const msgEl = document.getElementById('checkin-google-bind-msg');
+                if (wEl) wEl.textContent = `歡迎【${sess.className} 序號${sess.seatNo} · ${sess.nickname}】`;
+                if (msgEl) msgEl.classList.add('hidden');
+                showCheckinSubView('bind');
+                const modal = document.getElementById('student-checkin-modal');
+                if (modal) modal.classList.remove('hidden');
+                renderGoogleSignInButton('bind');
+            }
+
             function syncUI() {
                 const badge = document.getElementById('student-teacher-sheet-badge');
                 const logoutBtn = document.getElementById('btn-student-cloud-logout');
+                const bindBtn = document.getElementById('btn-student-bind-google');
                 const teacherLoggedIn = !!(window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn());
                 const teacherObj = teacherLoggedIn ? window.TeacherPortalUI.getTeacher() : null;
                 const cloud = loadCloudStudentSession();
@@ -16245,7 +16449,8 @@ button { cursor: pointer; }
                         badge.textContent = `👩‍🏫 老師飛行員模式：${teacherObj.displayName}（⭐獨立雲端同步，不寫入學生成績表）`;
                         badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
                     } else if (cloud && cloud.classCode) {
-                        badge.textContent = `☁️ 已登入班級：${cloud.className || cloud.classCode}（代碼 ${cloud.classCode}）｜ 序號 ${cloud.seatNo}`;
+                        const gTag = cloud.googleEmail ? ` ｜ 🔵 已綁定 ${cloud.googleEmail}` : '';
+                        badge.textContent = `☁️ 已登入班級：${cloud.className || cloud.classCode}（代碼 ${cloud.classCode}）｜ 序號 ${cloud.seatNo}${gTag}`;
                         badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
                     } else if (state.cloudClassCode) {
                         badge.textContent = `🔑 已鎖定班級代碼 ${state.cloudClassCode}（尚未登入序號）`;
@@ -16257,6 +16462,10 @@ button { cursor: pointer; }
                 }
                 if (logoutBtn) {
                     logoutBtn.classList.toggle('hidden', !(teacherLoggedIn || (cloud && cloud.classCode)));
+                }
+                if (bindBtn) {
+                    const canBind = !teacherLoggedIn && !!(cloud && cloud.classCode && !cloud.googleEmail && isGoogleAuthReady());
+                    bindBtn.classList.toggle('hidden', !canBind);
                 }
             }
 
@@ -16312,6 +16521,11 @@ button { cursor: pointer; }
                 } catch (_) {}
             }
             function logoutActiveCloudUser() {
+                try {
+                    if (window.google && window.google.accounts && window.google.accounts.id) {
+                        window.google.accounts.id.disableAutoSelect();
+                    }
+                } catch (_) {}
                 if (window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn()) {
                     window.TeacherPortalUI.logout(false);
                     if (window.PilotAccountManager) window.PilotAccountManager.closeModal();
@@ -16713,8 +16927,11 @@ button { cursor: pointer; }
             function openCheckinModal() {
                 const errEl = document.getElementById('checkin-form-err');
                 const codeMsgEl = document.getElementById('checkin-code-msg');
+                const gLoginMsg = document.getElementById('checkin-google-login-msg');
                 if (errEl) errEl.classList.add('hidden');
                 if (codeMsgEl) codeMsgEl.classList.add('hidden');
+                if (gLoginMsg) gLoginMsg.classList.add('hidden');
+                showCheckinSubView('login');
                 const codeInp = document.getElementById('checkin-code-input');
                 const seatEl = document.getElementById('checkin-seatno');
                 const nameEl = document.getElementById('checkin-name');
@@ -16729,6 +16946,7 @@ button { cursor: pointer; }
                 syncCheckinModalUI();
                 const modal = document.getElementById('student-checkin-modal');
                 if (modal) modal.classList.remove('hidden');
+                renderGoogleSignInButton('login');
                 setTimeout(() => {
                     const hasClassCode = !!(state.cloudClassCode || (codeInp && codeInp.value.trim()));
                     const focusTarget = hasClassCode ? (seatEl && !seatEl.value ? seatEl : document.getElementById('checkin-pin')) : codeInp;
@@ -16864,7 +17082,8 @@ button { cursor: pointer; }
                     className: stu.className,
                     seatNo: stu.seatNo,
                     pin,
-                    nickname: stu.nickname
+                    nickname: stu.nickname,
+                    googleEmail: stu.googleEmail || ''
                 });
                 state.cloudClassCode = stu.classCode;
                 state.className = stu.className || state.className;
@@ -16973,11 +17192,16 @@ button { cursor: pointer; }
                             return;
                         }
                         applyCloudStudentRestore(res.student, pinVal);
-                        closeCheckinModal(false);
                         const stats = window.PilotAccountManager ? window.PilotAccountManager.getPilotStats() : { totalStars: 0 };
                         if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) { soundEngine.init(); soundEngine.playBeep(880, 0.12); }
                         if (typeof showRefereeBanner === 'function') {
                             showRefereeBanner(`☁️ 雲端登入成功！【${res.student.className} 序號${res.student.seatNo} · ${res.student.nickname}】已還原 ⭐ ${stats.totalStars} 顆星與專屬球機造型！`);
+                        }
+                        // 若已啟用 Google 綁定且學生尚未綁定 Google 帳號，登入後引導可選綁定（並自動寄送備份信）
+                        if (isGoogleAuthReady() && !res.student.googleEmail) {
+                            openGoogleBindView();
+                        } else {
+                            closeCheckinModal(false);
                         }
                         return;
                     } catch (err) {
@@ -17081,8 +17305,17 @@ button { cursor: pointer; }
 
                 syncUI();
 
-                // 偵測伺服器模式並同步本機設定
+                // 偵測伺服器模式、版本與 Google Client ID 設定
                 if (/^https?:/i.test(window.location.protocol)) {
+                    try {
+                        const vr = await fetch('/api/version', { cache: 'no-store' });
+                        const vInfo = vr.ok ? await vr.json() : null;
+                        if (vInfo && vInfo.googleClientId) {
+                            state.googleClientId = String(vInfo.googleClientId).trim();
+                            if (isGoogleOriginSupported()) loadGoogleGsiScript();
+                            syncUI();
+                        }
+                    } catch (_) {}
                     try {
                         const r = await fetch('/api/teacher-config', { cache: 'no-store' });
                         const cfg = r.ok ? await r.json() : null;
@@ -17130,6 +17363,7 @@ button { cursor: pointer; }
                 closeQrProjectionModal,
                 copyProjectedLink,
                 openCheckinModal,
+                openGoogleBindView,
                 closeCheckinModal,
                 applyShortCodeFromInput,
                 submitCheckin,
@@ -17625,22 +17859,30 @@ button { cursor: pointer; }
                 container.innerHTML = `<table class="w-full text-left border-collapse">
                     <thead><tr class="border-b border-slate-700 text-sky-300">
                         <th class="py-1.5 px-2">序號</th><th class="py-1.5 px-2">班級座號姓名</th><th class="py-1.5 px-2">4 碼登入碼</th>
-                        <th class="py-1.5 px-2">累計 ⭐ 星星</th><th class="py-1.5 px-2">最後登入時間</th><th class="py-1.5 px-2 text-right">操作</th>
+                        <th class="py-1.5 px-2">Google 綁定</th><th class="py-1.5 px-2">累計 ⭐ 星星</th><th class="py-1.5 px-2">最後登入時間</th><th class="py-1.5 px-2 text-right">操作</th>
                     </tr></thead>
                     <tbody>${students.map(s => {
                         const isPending = !s.nickname || /^序號\S+_尚未報到$/.test(s.nickname) || /^\d+號選手$/.test(s.nickname);
                         const nameCls = isPending ? 'text-slate-400 italic' : 'font-bold text-white';
                         const nameLabel = isPending ? '（尚未報到）' : s.nickname;
+                        const gEmail = String(s.googleEmail || '').trim();
+                        const gBadge = gEmail
+                            ? `<span class="text-[11px] font-bold text-sky-300 select-text">🔵 ${esc(gEmail)}</span>`
+                            : `<span class="text-[11px] text-slate-500">未綁定</span>`;
+                        const unbindBtn = gEmail
+                            ? `<button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.unbindStudentGoogle('${esc(s.seatNo)}')" class="ml-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-rose-600 hover:text-white text-rose-300 border border-rose-400/50 font-black text-[11px] transition">🔓 解綁 Google</button>`
+                            : '';
                         return `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
                         <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(s.seatNo)}</td>
                         <td class="py-1.5 px-2 ${nameCls}">${esc(nameLabel)}</td>
                         <td class="py-1.5 px-2 mono font-black text-emerald-300 tracking-widest select-text">${esc(s.pin)}</td>
+                        <td class="py-1.5 px-2">${gBadge}</td>
                         <td class="py-1.5 px-2 mono font-black text-amber-300">⭐ ${esc(s.totalStars || 0)}</td>
                         <td class="py-1.5 px-2 mono text-slate-400 text-[11px]">${esc(s.lastLoginAt || '尚未登入')}</td>
-                        <td class="py-1.5 px-2 text-right">
+                        <td class="py-1.5 px-2 text-right whitespace-nowrap">
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.resetPin('${esc(s.seatNo)}')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/50 font-black text-[11px] transition">
                                 🔑 重設登入碼
-                            </button>
+                            </button>${unbindBtn}
                         </td>
                     </tr>`;
                     }).join('')}</tbody></table>`;
@@ -17653,10 +17895,25 @@ button { cursor: pointer; }
                     body: JSON.stringify({ classCode: st.selectedCode, seatNo })
                 });
                 if (status === 200 && data.ok) {
-                    setDashToast(`✅ 序號 ${seatNo} 的新 4 碼登入碼已重設為：${data.pin}`, true);
+                    const mailNote = data.emailSent ? '（已自動寄新密碼通知信至學生信箱）' : '';
+                    setDashToast(`✅ 序號 ${seatNo} 的新 4 碼登入碼已重設為：${data.pin}${mailNote}`, true);
                     refreshSelectedClass();
                 } else {
                     setDashToast(`⚠️ ${data.error || '重設失敗'}`, false);
+                }
+            }
+
+            async function unbindStudentGoogle(seatNo) {
+                if (!st.selectedCode) return;
+                const { status, data } = await apiFetch('/api/teacher/unbind-google', {
+                    method: 'POST',
+                    body: JSON.stringify({ classCode: st.selectedCode, seatNo })
+                });
+                if (status === 200 && data.ok) {
+                    setDashToast(`🔓 已解除序號 ${seatNo} 的 Google 帳號綁定，該生可重新綁定新帳號！`, true);
+                    refreshSelectedClass();
+                } else {
+                    setDashToast(`⚠️ ${data.error || '解除綁定失敗'}`, false);
                 }
             }
 
@@ -17707,8 +17964,8 @@ button { cursor: pointer; }
                     (st.detail.multiplayerMatches || []).forEach(r => rows.push([r.playedAt, r.matchId, r.roomName, r.mpModeLabel, r.subclass, r.className, r.seatNo, r.nickname, r.teamLabel, r.roleLabel, r.goals, r.offenseFouls, r.successfulDefenses, r.defenseFouls, r.redScore, r.blueScore, r.resultLabel]));
                 } else {
                     filename = `${ci.className}_學生序號與登入碼.csv`;
-                    rows.push(['班級代碼','班級','序號','班級座號姓名','4碼登入碼','累計星星','最後登入時間']);
-                    (st.detail.students || []).forEach(s => rows.push([ci.classCode, ci.className, s.seatNo, s.nickname, s.pin, s.totalStars || 0, s.lastLoginAt || '']));
+                    rows.push(['班級代碼','班級','序號','班級座號姓名','4碼登入碼','Google綁定信箱','累計星星','最後登入時間']);
+                    (st.detail.students || []).forEach(s => rows.push([ci.classCode, ci.className, s.seatNo, s.nickname, s.pin, s.googleEmail || '', s.totalStars || 0, s.lastLoginAt || '']));
                 }
                 const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\r\n') + '\r\n';
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -17738,6 +17995,7 @@ button { cursor: pointer; }
                 switchDataTab,
                 renderCurrentTab,
                 resetPin,
+                unbindStudentGoogle,
                 openSelectedClassQr,
                 printStudentPins,
                 exportCurrentTabCsv
