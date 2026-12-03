@@ -1078,9 +1078,129 @@ const staticFileCache = new Map(); // filePath -> { mtimeMs, size, etag, raw, gz
  **************************************************************************/
 const IS_CLOUD_PRODUCTION = (process.env.NODE_ENV === 'production');
 const TEACHER_CONFIG_FILE = path.join(__dirname, 'teacher_config.json');
+const TEACHER_CODES_FILE = path.join(__dirname, 'teacher_codes.json');
 const LOCAL_SCORES_DIR = path.resolve(__dirname, '..', '成績紀錄');
 const LOCAL_PERSONAL_CSV = path.join(LOCAL_SCORES_DIR, '個人模式最佳成績.csv');
 const LOCAL_MULTI_CSV = path.join(LOCAL_SCORES_DIR, '多人競賽紀錄.csv');
+
+// Kahoot 式 4 碼班級短代碼對照表 (同時支援 Render 環境變數 TEACHER_CODES_JSON 永久代碼 + 教室區網硬碟保存)
+const shortClassCodes = new Map(); // code (UPPER) -> { code, label, sheetUrl, createdAt, permanent }
+
+function loadShortClassCodes() {
+  // 1. 先載入 Render 環境變數永久班級代碼（格式：{"1018":{"label":"廖老師101","url":"https://..."}}）
+  if (process.env.TEACHER_CODES_JSON) {
+    try {
+      const envObj = JSON.parse(process.env.TEACHER_CODES_JSON);
+      if (envObj && typeof envObj === 'object') {
+        for (const [rawCode, entry] of Object.entries(envObj)) {
+          const code = String(rawCode || '').trim().toUpperCase();
+          const url = entry && (entry.url || entry.sheetUrl);
+          if (/^[A-Z0-9]{4,8}$/.test(code) && isValidGoogleAppsScriptUrl(url)) {
+            shortClassCodes.set(code, {
+              code,
+              label: String(entry.label || code).trim().slice(0, 40),
+              sheetUrl: String(url).trim(),
+              createdAt: Date.now(),
+              permanent: true
+            });
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  // 2. 教室區網模式：載入本機保存的短代碼清單
+  if (!IS_CLOUD_PRODUCTION) {
+    try {
+      if (fs.existsSync(TEACHER_CODES_FILE)) {
+        const saved = JSON.parse(fs.readFileSync(TEACHER_CODES_FILE, 'utf8'));
+        if (saved && typeof saved === 'object') {
+          for (const [rawCode, entry] of Object.entries(saved)) {
+            const code = String(rawCode || '').trim().toUpperCase();
+            if (!shortClassCodes.has(code) && /^[A-Z0-9]{4,8}$/.test(code) && entry && isValidGoogleAppsScriptUrl(entry.sheetUrl)) {
+              shortClassCodes.set(code, {
+                code,
+                label: String(entry.label || '').trim().slice(0, 40),
+                sheetUrl: String(entry.sheetUrl).trim(),
+                createdAt: Number(entry.createdAt || Date.now()),
+                permanent: false
+              });
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+}
+
+function saveShortClassCodesToDisk() {
+  if (IS_CLOUD_PRODUCTION) return;
+  try {
+    const out = {};
+    for (const [k, v] of shortClassCodes.entries()) {
+      if (!v.permanent) out[k] = { label: v.label, sheetUrl: v.sheetUrl, createdAt: v.createdAt };
+    }
+    fs.writeFileSync(TEACHER_CODES_FILE, JSON.stringify(out, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function registerShortClassCode({ label, sheetUrl, customCode }) {
+  const cleanUrl = String(sheetUrl || '').trim();
+  const cleanLabel = String(label || '').trim().slice(0, 40);
+  if (!isValidGoogleAppsScriptUrl(cleanUrl)) {
+    return { ok: false, error: '網址格式不正確，需為有效的 Google Apps Script /exec 網址' };
+  }
+
+  let code = '';
+  if (customCode && String(customCode).trim()) {
+    const reqCode = String(customCode).trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,6}$/.test(reqCode)) {
+      return { ok: false, error: '自訂代碼需為 4～6 碼英文或數字（例如 1018 或 601A）' };
+    }
+    const existing = shortClassCodes.get(reqCode);
+    if (existing && existing.permanent && existing.sheetUrl !== cleanUrl) {
+      return { ok: false, error: `代碼 ${reqCode} 為系統保留代碼，請換一組代碼` };
+    }
+    code = reqCode;
+  } else {
+    // 若同老師同班級已註冊過短代碼，直接回傳同一組保持穩定
+    for (const [k, v] of shortClassCodes.entries()) {
+      if (v.sheetUrl === cleanUrl && v.label === cleanLabel) {
+        return { ok: true, code: k, label: v.label, permanent: !!v.permanent };
+      }
+    }
+    for (let tries = 0; tries < 40; tries++) {
+      const candidate = String(1000 + crypto.randomInt(9000));
+      if (!shortClassCodes.has(candidate)) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) code = String(1000 + crypto.randomInt(9000));
+  }
+
+  // 安全上限：最多保存 500 組非永久短代碼，避免公開雲端記憶體濫用
+  if (shortClassCodes.size >= 500) {
+    let oldestKey = null;
+    let oldestTime = Infinity;
+    for (const [k, v] of shortClassCodes.entries()) {
+      if (!v.permanent && (v.createdAt || 0) < oldestTime) {
+        oldestTime = v.createdAt || 0;
+        oldestKey = k;
+      }
+    }
+    if (oldestKey) shortClassCodes.delete(oldestKey);
+  }
+
+  shortClassCodes.set(code, {
+    code,
+    label: cleanLabel,
+    sheetUrl: cleanUrl,
+    createdAt: Date.now(),
+    permanent: false
+  });
+  saveShortClassCodesToDisk();
+  return { ok: true, code, label: cleanLabel, permanent: false };
+}
 
 function isValidGoogleAppsScriptUrl(urlStr) {
   if (typeof urlStr !== 'string') return false;
@@ -1089,6 +1209,7 @@ function isValidGoogleAppsScriptUrl(urlStr) {
   // 同時支援個人 Gmail (/macros/s/...) 與學校 Google 教育帳號 (/a/macros/<學校網域>/s/...)
   return /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]{10,}\/exec(\?.*)?$/i.test(trimmed);
 }
+loadShortClassCodes();
 
 function loadLanTeacherConfig() {
   if (IS_CLOUD_PRODUCTION) return { label: '', sheetUrl: '' };
@@ -1411,6 +1532,43 @@ function serveStatic(req, res) {
     return;
   }
 
+  if (reqUrl === '/api/class-code' && req.method === 'GET') {
+    const queryStr = req.url.includes('?') ? req.url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+    const code = String(params.get('code') || '').trim().toUpperCase();
+    const rec = /^[A-Z0-9]{4,8}$/.test(code) ? shortClassCodes.get(code) : null;
+    if (!rec) {
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: '找不到此班級代碼，請確認代碼是否正確或請老師重新產生！' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=UTF-8', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({
+      ok: true,
+      code: rec.code,
+      label: rec.label,
+      sheetUrl: rec.sheetUrl,
+      permanent: !!rec.permanent
+    }));
+    return;
+  }
+
+  if (reqUrl === '/api/class-code' && req.method === 'POST') {
+    readJsonBody(req).then(body => {
+      const result = registerShortClassCode({
+        label: body.label,
+        sheetUrl: body.sheetUrl,
+        customCode: body.customCode
+      });
+      res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify(result));
+    }).catch(err => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=UTF-8', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
   if (reqUrl === '/api/report-score' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
       const kind = String(body.kind || '');
@@ -1493,9 +1651,9 @@ function serveStatic(req, res) {
     let decodedUrl = reqUrl;
     try { decodedUrl = decodeURIComponent(reqUrl); } catch (_) {}
     const sanitizedPath = path.normalize(decodedUrl).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
-    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_config.json / .csv / .bat / .md 等伺服器檔
+    // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_config.json / teacher_codes.json / .csv / .bat / .md 等伺服器檔
     const lowerSan = sanitizedPath.replace(/\\/g, '/').toLowerCase();
-    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
+    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|teacher_codes\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
     if (isBlockedFile || lowerSan.includes('..')) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=UTF-8' });
       res.end('403 Forbidden');
