@@ -345,9 +345,11 @@ function removeClientFromRoom(client) {
   }
   room.clients.delete(client.id);
   client.seat = null;
+  let hostMigrated = false;
   if (room.hostClientId === client.id) {
     room.hostClientId = null;
     ensureRoomHost(room);
+    if (room.hostClientId) hostMigrated = true;
   }
   if (room.clients.size === 0) {
     room.matchActive = false;
@@ -355,6 +357,14 @@ function removeClientFromRoom(client) {
     rooms.delete(room.id);
   } else {
     broadcastRoom(room, serializeRoomState(room));
+    if (hostMigrated) {
+      const newHost = room.clients.get(room.hostClientId);
+      broadcastRoom(room, {
+        type: 'host_changed',
+        hostClientId: room.hostClientId,
+        hostName: newHost ? newHost.name : '選手'
+      });
+    }
   }
   broadcastRoomListToAll();
 }
@@ -484,8 +494,20 @@ function handleWsMessage(client, msg) {
       }
     }
 
-    // 密碼驗證
-    if (room.hasPassword && String(msg.password || '').trim() !== room.password) {
+    // 檢查是否為本場開賽中斷線歸隊的原席位選手（依 deviceId 比對 matchRoster）
+    let reclaimedSeat = null;
+    if (msg.rejoin && room.matchActive && client.deviceId && room.matchRoster) {
+      for (const [sId, rec] of Object.entries(room.matchRoster)) {
+        if (rec && rec.deviceId && rec.deviceId === client.deviceId) {
+          reclaimedSeat = sId;
+          break;
+        }
+      }
+    }
+    const isReturningMatchMember = !!reclaimedSeat;
+
+    // 密碼驗證（開賽中原席位自動斷線歸隊者免重複攔截）
+    if (room.hasPassword && !isReturningMatchMember && String(msg.password || '').trim() !== room.password) {
       sendWs(client, {
         type: 'join_error',
         reason: 'WRONG_PASSWORD',
@@ -500,7 +522,7 @@ function handleWsMessage(client, msg) {
       removeClientFromRoom(client);
     }
 
-    // 防幽靈機制：同一裝置重新整理連入，立即移除舊幽靈連線
+    // 防幽靈機制：同一裝置重新整理或黑屏喚醒連入，立即移除舊幽靈連線
     if (client.deviceId) {
       for (const existing of Array.from(room.clients.values())) {
         if (existing.id !== client.id && existing.deviceId && existing.deviceId === client.deviceId) {
@@ -511,34 +533,81 @@ function handleWsMessage(client, msg) {
       }
     }
 
-    // 確認房間是否已滿
+    // 確認席位分配：優先歸還原開賽席位 (reclaimedSeat) -> 其次 preferredSeat -> 最後依序配空位
     const seatOrder = getSeatOrderForMode(room.mpMode);
-    let freeSeat = null;
-    for (const s of seatOrder) {
-      if (!room.seats.has(s)) {
-        freeSeat = s;
-        break;
+    const preferredSeat = String(msg.preferredSeat || '').trim();
+    let assignedSeat = null;
+    if (reclaimedSeat && seatOrder.includes(reclaimedSeat) && (!room.seats.has(reclaimedSeat) || room.seats.get(reclaimedSeat) === client.id)) {
+      assignedSeat = reclaimedSeat;
+    } else if (msg.rejoin && preferredSeat && seatOrder.includes(preferredSeat) && (!room.seats.has(preferredSeat) || room.seats.get(preferredSeat) === client.id)) {
+      assignedSeat = preferredSeat;
+    } else {
+      for (const s of seatOrder) {
+        if (!room.seats.has(s)) {
+          assignedSeat = s;
+          break;
+        }
       }
     }
-    if (!freeSeat && !room.clients.has(client.id)) {
+
+    if (!assignedSeat && !room.clients.has(client.id)) {
       sendWs(client, { type: 'join_error', reason: 'ROOM_FULL', roomId: room.id, message: '此房間人數已滿！' });
       return;
     }
 
     client.roomId = room.id;
+    client.tabHidden = false;
     room.clients.set(client.id, client);
 
-    if (!client.seat || !seatOrder.includes(client.seat) || (room.seats.get(client.seat) && room.seats.get(client.seat) !== client.id)) {
-      const assigned = freeSeat || 'SPECTATOR';
-      if (assigned !== 'SPECTATOR') {
-        room.seats.set(assigned, client.id);
+    if (assignedSeat) {
+      for (const [s, cid] of Array.from(room.seats.entries())) {
+        if (cid === client.id && s !== assignedSeat) room.seats.delete(s);
       }
-      client.seat = assigned;
+      room.seats.set(assignedSeat, client.id);
+      client.seat = assignedSeat;
+    } else if (!client.seat || !seatOrder.includes(client.seat) || (room.seats.get(client.seat) && room.seats.get(client.seat) !== client.id)) {
+      client.seat = 'SPECTATOR';
+    }
+
+    // 若為比賽中途歸隊，更新開賽名冊的 clientId 並接續 1 分鐘穿環分數
+    if (room.matchActive && client.seat && client.seat !== 'SPECTATOR') {
+      if (room.matchRoster && room.matchRoster[client.seat]) {
+        room.matchRoster[client.seat].clientId = client.id;
+      }
+      if (room.mpMode === 'MP_TIMED_SHOOTING' && room.timedScores) {
+        let carried = null;
+        for (const [oldCid, sc] of Array.from(room.timedScores.entries())) {
+          if (oldCid !== client.id && ((client.deviceId && sc.deviceId === client.deviceId) || sc.seat === client.seat)) {
+            carried = sc;
+            room.timedScores.delete(oldCid);
+            break;
+          }
+        }
+        if (carried) {
+          room.timedScores.set(client.id, { ...carried, clientId: client.id, seat: client.seat, name: client.name || carried.name });
+        }
+      }
     }
 
     ensureRoomHost(room);
-    sendWs(client, { type: 'welcome', clientId: client.id, seat: client.seat, roomId: room.id, roomName: room.roomName });
+    sendWs(client, {
+      type: 'welcome',
+      clientId: client.id,
+      seat: client.seat,
+      roomId: room.id,
+      roomName: room.roomName,
+      matchActive: !!room.matchActive,
+      rejoined: !!msg.rejoin
+    });
     broadcastRoom(room, serializeRoomState(room));
+    if (msg.rejoin && room.matchActive) {
+      broadcastRoom(room, {
+        type: 'player_rejoined',
+        clientId: client.id,
+        seat: client.seat,
+        name: client.name || '選手'
+      });
+    }
     broadcastRoomListToAll();
     return;
   }
@@ -715,6 +784,7 @@ function handleWsMessage(client, msg) {
     if (!room.timedScores) room.timedScores = new Map();
     room.timedScores.set(client.id, {
       clientId: client.id,
+      deviceId: client.deviceId || '',
       name: client.name || '選手',
       seat: client.seat || '',
       goals: Math.max(0, Number(msg.goals || 0)),
@@ -731,6 +801,7 @@ function handleWsMessage(client, msg) {
     if (!room.timedScores) room.timedScores = new Map();
     room.timedScores.set(client.id, {
       clientId: client.id,
+      deviceId: client.deviceId || '',
       name: client.name || '選手',
       seat: client.seat || '',
       goals: Math.max(0, Number(msg.goals || 0)),
@@ -835,6 +906,7 @@ function handleWsMessage(client, msg) {
         if (!c.closed && c.seat && c.seat !== 'SPECTATOR') {
           room.timedScores.set(c.id, {
             clientId: c.id,
+            deviceId: c.deviceId || '',
             name: c.name || '選手',
             seat: c.seat,
             goals: 0,
@@ -846,7 +918,7 @@ function handleWsMessage(client, msg) {
       }
     }
 
-    // 快照本場開賽時的所有真人席位與名冊：比賽途中若有人斷線或離開，球機停駐原地且賽後仍完整紀錄成績
+    // 快照本場開賽時的所有真人席位與名冊：比賽途中若有人斷線或離開，球機停駐原地且歸隊時精準還原原席位
     const nowD = new Date();
     const pad2 = n => String(n).padStart(2, '0');
     room.currentMatchId = `M${nowD.getFullYear()}${pad2(nowD.getMonth() + 1)}${pad2(nowD.getDate())}-${pad2(nowD.getHours())}${pad2(nowD.getMinutes())}${pad2(nowD.getSeconds())}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -859,6 +931,7 @@ function handleWsMessage(client, msg) {
         room.matchRoster[seat] = {
           seatId: seat,
           clientId: occ.id,
+          deviceId: occ.deviceId || '',
           name: occ.name || seat,
           classCode: occ.classCode || '',
           className: occ.className || '',
@@ -1038,25 +1111,25 @@ function setupWebSocketUpgrade(server) {
       }
     });
 
-    socket.on('close', () => {
+    const handleDisconnect = () => {
+      if (client.closed) return;
       client.closed = true;
       allClients.delete(client);
       removeClientFromRoom(client);
-    });
+      try { if (!socket.destroyed) socket.destroy(); } catch (_) {}
+    };
 
-    socket.on('error', () => {
-      client.closed = true;
-      allClients.delete(client);
-      removeClientFromRoom(client);
-    });
+    socket.on('end', handleDisconnect);
+    socket.on('close', handleDisconnect);
+    socket.on('error', handleDisconnect);
   });
 
-  // 伺服器端幽靈連線清道夫 (每 3 秒檢查一次：送出 WebSocket Ping 並踢除 9 秒無回應的斷線幽靈)
+  // 伺服器端幽靈連線清道夫 (每 3 秒檢查一次：送出 WebSocket Ping 並踢除 12 秒無回應的斷線幽靈)
   setInterval(() => {
     const now = Date.now();
     const pingFrame = Buffer.from([0x89, 0x00]);
     for (const c of Array.from(allClients)) {
-      if (c.closed || !c.socket || c.socket.destroyed || (now - (c.lastActivityAt || 0)) > 9000) {
+      if (c.closed || !c.socket || c.socket.destroyed || (now - (c.lastActivityAt || 0)) > 12000) {
         c.closed = true;
         allClients.delete(c);
         removeClientFromRoom(c);
@@ -1470,7 +1543,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.08';
+const APP_VERSION = 'v0.09';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
