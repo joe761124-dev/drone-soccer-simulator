@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.03 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.04 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -1248,15 +1248,20 @@ button { cursor: pointer; }
                 </div>
             </div>
 
-            <!-- 雲端班級帳號狀態列（老師後台開班之班級代碼＋序號＋4 碼登入碼） -->
+            <!-- 雲端帳號狀態列（老師與學生皆同步飛行員進度，且關閉網頁分頁自動登出！） -->
             <div class="bg-slate-900/80 rounded-2xl p-3 border border-sky-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="space-y-0.5">
-                    <div class="font-black text-sky-300">☁️ 雲端班級登入狀態（跨電腦與還原卡重開機自動還原 ⭐星星）</div>
-                    <span id="student-teacher-sheet-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未登入雲端班級</span>
+                    <div class="font-black text-sky-300">☁️ 雲端帳號同步狀態（跨電腦還原 ⭐星星與造型 ｜ 關掉網頁自動登出）</div>
+                    <span id="student-teacher-sheet-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未登入雲端帳號</span>
                 </div>
-                <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openCheckinModal();" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
-                    🎫 班級雲端登入 / 切換
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openCheckinModal();" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                        🎫 班級雲端登入 / 切換
+                    </button>
+                    <button type="button" id="btn-student-cloud-logout" onclick="window.ScoreReporter && window.ScoreReporter.logoutActiveCloudUser();" class="hidden bg-rose-700 hover:bg-rose-600 text-white font-black px-3 py-1.5 rounded-full transition shadow">
+                        🚪 登出帳號
+                    </button>
+                </div>
             </div>
 
             <!-- 跨電腦進度通行碼 (匯出 / 匯入) -->
@@ -1410,9 +1415,9 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.03</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.04</span>
                         </h3>
-                        <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">不同老師帳號資料 100% 獨立隔離 ｜ 一鍵點選班級立即查看個人最佳成績與多人攻防統計</p>
+                        <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.close()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
@@ -1975,7 +1980,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.03</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.04</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -4780,7 +4785,9 @@ button { cursor: pointer; }
 
         let playerCustomAppearance = { ...DEFAULT_DRONE_CUSTOM };
         try {
-            const savedRaw = localStorage.getItem(DRONE_CUSTOM_STORAGE_KEY);
+            // 清除舊版 localStorage 殘留，改用 sessionStorage（關閉網頁分頁即自動登出還原預設造型）
+            localStorage.removeItem(DRONE_CUSTOM_STORAGE_KEY);
+            const savedRaw = sessionStorage.getItem(DRONE_CUSTOM_STORAGE_KEY);
             if (savedRaw) {
                 const parsed = JSON.parse(savedRaw);
                 playerCustomAppearance = { ...DEFAULT_DRONE_CUSTOM, ...parsed };
@@ -7412,14 +7419,20 @@ button { cursor: pointer; }
             accounts: {},
 
             init() {
-                let legacyCleared = {};
+                // 關閉網頁即自動登出：清除舊版 localStorage 殘留，改以 sessionStorage 維護本分頁登入狀態
                 try {
-                    const rawLegacy = localStorage.getItem(CLEARED_STAGES_STORAGE_KEY);
-                    if (rawLegacy) legacyCleared = JSON.parse(rawLegacy) || {};
+                    localStorage.removeItem(PILOT_ACCOUNTS_STORAGE_KEY);
+                    localStorage.removeItem(CLEARED_STAGES_STORAGE_KEY);
+                } catch (_) {}
+
+                let sessionCleared = {};
+                try {
+                    const rawSessionCleared = sessionStorage.getItem(CLEARED_STAGES_STORAGE_KEY);
+                    if (rawSessionCleared) sessionCleared = JSON.parse(rawSessionCleared) || {};
                 } catch (_) {}
 
                 try {
-                    const rawData = localStorage.getItem(PILOT_ACCOUNTS_STORAGE_KEY);
+                    const rawData = sessionStorage.getItem(PILOT_ACCOUNTS_STORAGE_KEY);
                     if (rawData) {
                         const parsed = JSON.parse(rawData);
                         if (parsed && parsed.accounts) {
@@ -7437,15 +7450,48 @@ button { cursor: pointer; }
                     };
                 }
 
-                // 自動將舊版已過關紀錄無縫轉移至預設飛行員帳戶
                 const curAcct = this.getCurrentAccount();
-                Object.keys(legacyCleared).forEach(k => {
-                    if (legacyCleared[k] && !curAcct.stages[k]) {
+                Object.keys(sessionCleared).forEach(k => {
+                    if (sessionCleared[k] && !curAcct.stages[k]) {
                         curAcct.stages[k] = { stars: 3, bestTimeSec: 30 };
                     }
                 });
                 this.save();
                 this.syncLegacyMap();
+            },
+
+            resetToGuest() {
+                this.currentPilotId = '飛行員_01';
+                this.accounts = {
+                    '飛行員_01': { name: '飛行員_01', stages: {}, updatedAt: Date.now() }
+                };
+                try {
+                    sessionStorage.removeItem(PILOT_ACCOUNTS_STORAGE_KEY);
+                    sessionStorage.removeItem(CLEARED_STAGES_STORAGE_KEY);
+                    sessionStorage.removeItem(DRONE_CUSTOM_STORAGE_KEY);
+                } catch (_) {}
+                this.save();
+                this.syncLegacyMap();
+                if (typeof playerCustomAppearance !== 'undefined' && typeof DEFAULT_DRONE_CUSTOM !== 'undefined') {
+                    window._suppressCloudSaveSync = true;
+                    try {
+                        playerCustomAppearance = { ...DEFAULT_DRONE_CUSTOM };
+                        if (typeof playerDrone !== 'undefined' && playerDrone && playerDrone.applyCustomAppearance) {
+                            playerDrone.applyCustomAppearance(playerCustomAppearance);
+                        }
+                        if (typeof syncDroneCustomUIFromState === 'function') syncDroneCustomUIFromState();
+                    } finally {
+                        window._suppressCloudSaveSync = false;
+                    }
+                }
+                if (window.lanManager) {
+                    window.lanManager.playerName = '飛行員_01';
+                    const lanInp = document.getElementById('input-lan-name');
+                    if (lanInp) lanInp.value = '飛行員_01';
+                }
+                refreshClearedStageBadges();
+                this.renderAccountModalList();
+                if (window.ScoreReporter && window.ScoreReporter.syncUI) window.ScoreReporter.syncUI();
             },
 
             getCurrentAccount() {
@@ -7457,7 +7503,7 @@ button { cursor: pointer; }
 
             save() {
                 try {
-                    localStorage.setItem(PILOT_ACCOUNTS_STORAGE_KEY, JSON.stringify({
+                    sessionStorage.setItem(PILOT_ACCOUNTS_STORAGE_KEY, JSON.stringify({
                         currentPilotId: this.currentPilotId,
                         accounts: this.accounts
                     }));
@@ -7473,7 +7519,7 @@ button { cursor: pointer; }
                     }
                 });
                 try {
-                    localStorage.setItem(CLEARED_STAGES_STORAGE_KEY, JSON.stringify(clearedStagesMap));
+                    sessionStorage.setItem(CLEARED_STAGES_STORAGE_KEY, JSON.stringify(clearedStagesMap));
                 } catch (_) {}
             },
 
@@ -7573,13 +7619,15 @@ button { cursor: pointer; }
 
                 refreshClearedStageBadges();
 
-                // 自動將本關「個人最佳成績」靜默回傳給老師後台/試算表（僅保留該模式最佳成績，且僅破紀錄或首次通關時才更新雲端存檔省配額）
-                if (window.ScoreReporter) {
-                    const isNewBest = (bestStars > (prev.stars || 0))
-                        || (mType === 'GOALS' ? (goalsScored > (prev.bestGoals || 0)) : (cleanSec < (prev.bestTimeSec || 9999)))
-                        || !prev.updatedAt;
-                    const metaInfo = getCatalogMeta(recKey) || {};
-                    if (isNewBest) {
+                // 雲端同步：若為老師登入則同步至「老師個人雲端檔案」（不寫入班級學生成績表）；若為學生則回傳個人最佳成績與學生雲端存檔
+                const isNewBest = (bestStars > (prev.stars || 0))
+                    || (mType === 'GOALS' ? (goalsScored > (prev.bestGoals || 0)) : (cleanSec < (prev.bestTimeSec || 9999)))
+                    || !prev.updatedAt;
+                if (isNewBest) {
+                    if (window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn()) {
+                        window.TeacherPortalUI.syncTeacherPilotSave();
+                    } else if (window.ScoreReporter) {
+                        const metaInfo = getCatalogMeta(recKey) || {};
                         window.ScoreReporter.reportPersonalBest({
                             modeKey: recKey,
                             modeTitle: metaInfo.title || recKey,
@@ -14201,13 +14249,17 @@ button { cursor: pointer; }
         // ======================================================================
         function saveDroneCustomToStorage(showToast = false) {
             try {
-                localStorage.setItem(DRONE_CUSTOM_STORAGE_KEY, JSON.stringify(playerCustomAppearance));
+                sessionStorage.setItem(DRONE_CUSTOM_STORAGE_KEY, JSON.stringify(playerCustomAppearance));
             } catch (_) {}
             if (playerDrone) {
                 playerDrone.applyCustomAppearance(playerCustomAppearance);
             }
-            if (window.ScoreReporter && !window._suppressCloudSaveSync) {
-                window.ScoreReporter.syncStudentCloudSave();
+            if (!window._suppressCloudSaveSync) {
+                if (window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn()) {
+                    window.TeacherPortalUI.syncTeacherPilotSave();
+                } else if (window.ScoreReporter) {
+                    window.ScoreReporter.syncStudentCloudSave();
+                }
             }
             const statusEl = document.getElementById('custom-save-status');
             if (statusEl) {
@@ -16138,14 +16190,19 @@ button { cursor: pointer; }
             }
 
             function loadStorage() {
+                // 關閉網頁即自動登出：清除舊版 localStorage 殘留，改由 sessionStorage 保存本分頁報到狀態
                 try {
-                    const s = JSON.parse(localStorage.getItem(KEY_STUDENT) || '{}');
+                    localStorage.removeItem(KEY_STUDENT);
+                    localStorage.removeItem(KEY_CLOUD_STU);
+                } catch (_) {}
+                try {
+                    const s = JSON.parse(sessionStorage.getItem(KEY_STUDENT) || '{}');
                     state.className = String(s.className || '').trim().slice(0, 20);
                     state.seatNo = String(s.seatNo || '').trim().slice(0, 10);
                     state.checkedIn = !!s.checkedIn;
                 } catch (_) {}
                 try {
-                    const t = JSON.parse(localStorage.getItem(KEY_TEACHER) || '{}');
+                    const t = JSON.parse(sessionStorage.getItem(KEY_TEACHER) || '{}');
                     state.teacherLabel = String(t.label || '').trim().slice(0, 40);
                     state.sheetUrl = isValidSheetUrl(t.url) ? t.url.trim() : '';
                     state.lastClassCode = String(t.code || '').trim().toUpperCase().slice(0, 8);
@@ -16154,7 +16211,7 @@ button { cursor: pointer; }
 
             function saveTeacherStorage() {
                 try {
-                    localStorage.setItem(KEY_TEACHER, JSON.stringify({
+                    sessionStorage.setItem(KEY_TEACHER, JSON.stringify({
                         label: state.teacherLabel,
                         url: state.sheetUrl,
                         code: state.lastClassCode || ''
@@ -16168,7 +16225,7 @@ button { cursor: pointer; }
                 if (clsEl) state.className = clsEl.value.trim().slice(0, 20);
                 if (seatEl) state.seatNo = seatEl.value.trim().slice(0, 10);
                 try {
-                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                    sessionStorage.setItem(KEY_STUDENT, JSON.stringify({
                         className: state.className,
                         seatNo: state.seatNo,
                         checkedIn: state.checkedIn
@@ -16178,18 +16235,28 @@ button { cursor: pointer; }
 
             function syncUI() {
                 const badge = document.getElementById('student-teacher-sheet-badge');
+                const logoutBtn = document.getElementById('btn-student-cloud-logout');
+                const teacherLoggedIn = !!(window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn());
+                const teacherObj = teacherLoggedIn ? window.TeacherPortalUI.getTeacher() : null;
+                const cloud = loadCloudStudentSession();
+
                 if (badge) {
-                    const cloud = loadCloudStudentSession();
-                    if (cloud && cloud.classCode) {
+                    if (teacherLoggedIn && teacherObj) {
+                        badge.textContent = `👩‍🏫 老師飛行員模式：${teacherObj.displayName}（⭐獨立雲端同步，不寫入學生成績表）`;
+                        badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                    } else if (cloud && cloud.classCode) {
                         badge.textContent = `☁️ 已登入班級：${cloud.className || cloud.classCode}（代碼 ${cloud.classCode}）｜ 序號 ${cloud.seatNo}`;
                         badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
                     } else if (state.cloudClassCode) {
                         badge.textContent = `🔑 已鎖定班級代碼 ${state.cloudClassCode}（尚未登入序號）`;
                         badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
                     } else {
-                        badge.textContent = '尚未登入雲端班級（請點右側「班級雲端登入」）';
+                        badge.textContent = '尚未登入雲端帳號（關閉網頁即自動登出）';
                         badge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
                     }
+                }
+                if (logoutBtn) {
+                    logoutBtn.classList.toggle('hidden', !(teacherLoggedIn || (cloud && cloud.classCode)));
                 }
             }
 
@@ -16219,7 +16286,7 @@ button { cursor: pointer; }
             const KEY_CLOUD_STU = 'fai_f9a_student_cloud_session_v2';
             function loadCloudStudentSession() {
                 try {
-                    const raw = localStorage.getItem(KEY_CLOUD_STU);
+                    const raw = sessionStorage.getItem(KEY_CLOUD_STU);
                     if (!raw) return null;
                     const p = JSON.parse(raw);
                     if (p && p.classCode && p.seatNo && p.pin) return p;
@@ -16228,9 +16295,37 @@ button { cursor: pointer; }
             }
             function saveCloudStudentSession(sess) {
                 try {
-                    if (sess) localStorage.setItem(KEY_CLOUD_STU, JSON.stringify(sess));
-                    else localStorage.removeItem(KEY_CLOUD_STU);
+                    localStorage.removeItem(KEY_CLOUD_STU);
+                    if (sess) sessionStorage.setItem(KEY_CLOUD_STU, JSON.stringify(sess));
+                    else sessionStorage.removeItem(KEY_CLOUD_STU);
                 } catch (_) {}
+            }
+            function clearStudentSessionOnly() {
+                saveCloudStudentSession(null);
+                state.cloudClassCode = '';
+                state.className = '';
+                state.seatNo = '';
+                state.checkedIn = false;
+                try {
+                    sessionStorage.removeItem(KEY_STUDENT);
+                    localStorage.removeItem(KEY_STUDENT);
+                } catch (_) {}
+            }
+            function logoutActiveCloudUser() {
+                if (window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn()) {
+                    window.TeacherPortalUI.logout(false);
+                    if (window.PilotAccountManager) window.PilotAccountManager.closeModal();
+                    return;
+                }
+                clearStudentSessionOnly();
+                if (window.PilotAccountManager && window.PilotAccountManager.resetToGuest) {
+                    window.PilotAccountManager.resetToGuest();
+                    window.PilotAccountManager.closeModal();
+                }
+                syncUI();
+                if (typeof showRefereeBanner === 'function') {
+                    showRefereeBanner('👋 已登出學生雲端帳號，已切換回訪客模式！');
+                }
             }
 
             async function syncStudentCloudSave() {
@@ -16760,6 +16855,10 @@ button { cursor: pointer; }
             }
 
             function applyCloudStudentRestore(stu, pin) {
+                // 若先前此分頁曾登入老師帳號，學生登入時自動靜默登出老師後台，避免權限殘留！
+                if (window.TeacherPortalUI && window.TeacherPortalUI.isLoggedIn && window.TeacherPortalUI.isLoggedIn()) {
+                    window.TeacherPortalUI.logout(true);
+                }
                 saveCloudStudentSession({
                     classCode: stu.classCode,
                     className: stu.className,
@@ -16772,7 +16871,7 @@ button { cursor: pointer; }
                 state.seatNo = stu.seatNo;
                 state.checkedIn = true;
                 try {
-                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                    sessionStorage.setItem(KEY_STUDENT, JSON.stringify({
                         className: state.className,
                         seatNo: state.seatNo,
                         checkedIn: true
@@ -16901,7 +17000,7 @@ button { cursor: pointer; }
                 state.seatNo = seatVal;
                 state.checkedIn = true;
                 try {
-                    localStorage.setItem(KEY_STUDENT, JSON.stringify({
+                    sessionStorage.setItem(KEY_STUDENT, JSON.stringify({
                         className: state.className,
                         seatNo: state.seatNo,
                         checkedIn: true
@@ -17020,6 +17119,8 @@ button { cursor: pointer; }
                 getStudentProfile,
                 saveStudentClassInfo,
                 syncStudentCloudSave,
+                clearStudentSessionOnly,
+                logoutActiveCloudUser,
                 reportPersonalBest,
                 reportMultiplayerMatch,
                 openTeacherModal,
@@ -17041,8 +17142,9 @@ button { cursor: pointer; }
         })();
 
         /**************************************************************************
-         * 14.11 老師專屬後台控制器 (TeacherPortalUI - v0.03)
-         *       - 自訂帳密登入 / 申請開通
+         * 14.11 老師專屬後台控制器 (TeacherPortalUI - v0.04)
+         *       - 自訂帳密登入 / 申請開通（改存 sessionStorage，關閉網頁即自動登出！）
+         *       - 登入後自動同步老師飛行員名稱、⭐星星與專屬球機造型至雲端（獨立不寫入學生成績表）
          *       - 上方班級膠囊一鍵快速切換、快速搜尋、3 大成績與名單頁籤（序號＋班級座號姓名）
          *       - 一鍵 QR 投影 / 列印小紙條 / 匯出 Excel
          **************************************************************************/
@@ -17056,9 +17158,111 @@ button { cursor: pointer; }
                 detail: null, // { classInfo, students, personalBest, multiplayerMatches }
                 activeTab: 'personal' // 'personal' | 'multi' | 'students'
             };
-            try { st.token = localStorage.getItem(TOKEN_KEY) || ''; } catch (_) {}
+            // 關閉網頁即自動登出：清除舊版 localStorage 殘留，只從 sessionStorage 讀取本分頁登入狀態
+            try {
+                localStorage.removeItem(TOKEN_KEY);
+                st.token = sessionStorage.getItem(TOKEN_KEY) || '';
+            } catch (_) {}
 
             const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+            function isLoggedIn() {
+                return !!(st.token && st.teacher);
+            }
+
+            function getTeacher() {
+                return st.teacher;
+            }
+
+            function applyTeacherPilotRestore(teacher, silent = false) {
+                if (!teacher) return;
+                // 切換老師飛行員前，清除任何學生班級報到狀態，確保老師試飛絕不會寫入學生成績單！
+                if (window.ScoreReporter && window.ScoreReporter.clearStudentSessionOnly) {
+                    window.ScoreReporter.clearStudentSessionOnly();
+                }
+                const pilotName = `👩‍🏫 ${String(teacher.displayName || '老師').trim()}`.slice(0, 24);
+                if (window.PilotAccountManager) {
+                    if (!window.PilotAccountManager.accounts[pilotName]) {
+                        window.PilotAccountManager.accounts[pilotName] = { name: pilotName, stages: {}, updatedAt: Date.now() };
+                    }
+                    const acct = window.PilotAccountManager.accounts[pilotName];
+                    const cloudStages = (teacher.stages && typeof teacher.stages === 'object') ? teacher.stages : {};
+                    for (const [k, cs] of Object.entries(cloudStages)) {
+                        const loc = acct.stages[k];
+                        if (!loc || (cs.stars || 0) > (loc.stars || 0) || ((cs.stars || 0) === (loc.stars || 0) && (cs.bestTimeSec || 9999) < (loc.bestTimeSec || 9999))) {
+                            acct.stages[k] = { ...cs };
+                        }
+                    }
+                    window.PilotAccountManager.currentPilotId = pilotName;
+                    window.PilotAccountManager.save();
+                    window.PilotAccountManager.syncLegacyMap();
+                    refreshClearedStageBadges();
+                    window.PilotAccountManager.renderAccountModalList();
+                }
+                if (teacher.customAppearance && typeof teacher.customAppearance === 'object' && Object.keys(teacher.customAppearance).length > 0 && typeof playerCustomAppearance !== 'undefined') {
+                    window._suppressCloudSaveSync = true;
+                    try {
+                        playerCustomAppearance = { ...DEFAULT_DRONE_CUSTOM, ...teacher.customAppearance };
+                        if (typeof saveDroneCustomToStorage === 'function') saveDroneCustomToStorage(false);
+                        if (typeof syncDroneCustomUIFromState === 'function') syncDroneCustomUIFromState();
+                    } finally {
+                        window._suppressCloudSaveSync = false;
+                    }
+                }
+                if (window.lanManager) {
+                    window.lanManager.playerName = pilotName;
+                    const lanInp = document.getElementById('input-lan-name');
+                    if (lanInp) lanInp.value = pilotName;
+                }
+                if (window.ScoreReporter && window.ScoreReporter.syncUI) window.ScoreReporter.syncUI();
+                if (!silent && typeof showRefereeBanner === 'function') {
+                    const stats = window.PilotAccountManager ? window.PilotAccountManager.getPilotStats() : { totalStars: 0 };
+                    showRefereeBanner(`👩‍🏫 已同步老師飛行員帳號：【${pilotName}】（⭐ ${stats.totalStars} 顆星已還原，關閉網頁自動登出）`);
+                }
+            }
+
+            async function syncTeacherPilotSave() {
+                if (!st.token || !st.teacher || !/^https?:/i.test(window.location.protocol)) return { ok: false, skipped: true };
+                const acct = (window.PilotAccountManager && window.PilotAccountManager.getCurrentAccount)
+                    ? window.PilotAccountManager.getCurrentAccount()
+                    : null;
+                const stats = (window.PilotAccountManager && window.PilotAccountManager.getPilotStats)
+                    ? window.PilotAccountManager.getPilotStats()
+                    : { totalStars: 0 };
+                try {
+                    const { status, data } = await apiFetch('/api/teacher/pilot-save', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            totalStars: Number(stats.totalStars || 0),
+                            stages: (acct && acct.stages) ? acct.stages : {},
+                            customAppearance: (typeof playerCustomAppearance !== 'undefined' && playerCustomAppearance) ? playerCustomAppearance : {}
+                        })
+                    });
+                    if (status === 200 && data && data.ok) {
+                        st.teacher.totalStars = Number(stats.totalStars || 0);
+                        st.teacher.stages = (acct && acct.stages) ? acct.stages : {};
+                        st.teacher.customAppearance = (typeof playerCustomAppearance !== 'undefined' && playerCustomAppearance) ? playerCustomAppearance : {};
+                    }
+                    return data || { ok: false };
+                } catch (_) {
+                    return { ok: false };
+                }
+            }
+
+            async function init() {
+                if (!st.token || !/^https?:/i.test(window.location.protocol)) return;
+                try {
+                    const { status, data } = await apiFetch('/api/teacher/overview');
+                    if (status === 200 && data && data.ok && data.teacher) {
+                        st.teacher = data.teacher;
+                        st.classes = data.classes || [];
+                        applyTeacherPilotRestore(st.teacher, true);
+                    } else {
+                        st.token = '';
+                        try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) {}
+                    }
+                } catch (_) {}
+            }
 
             function setAuthMsg(msg, isOk = false) {
                 const el = document.getElementById('tp-auth-msg');
@@ -17135,11 +17339,12 @@ button { cursor: pointer; }
                     if (status === 200 && data.ok) {
                         st.teacher = data.teacher;
                         st.classes = data.classes || [];
+                        applyTeacherPilotRestore(st.teacher, true);
                         enterDashboard();
                         return;
                     }
                     st.token = '';
-                    try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+                    try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) {}
                 }
                 switchAuthTab('login');
                 showView('auth');
@@ -17165,7 +17370,8 @@ button { cursor: pointer; }
                 st.token = data.token;
                 st.teacher = data.teacher;
                 st.classes = data.classes || [];
-                try { localStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                try { sessionStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                applyTeacherPilotRestore(st.teacher, false);
                 enterDashboard();
             }
 
@@ -17192,24 +17398,36 @@ button { cursor: pointer; }
                     st.token = data.token;
                     st.teacher = data.teacher;
                     st.classes = [];
-                    try { localStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                    try { sessionStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
+                    applyTeacherPilotRestore(st.teacher, false);
                     enterDashboard();
                     toggleCreateClassBox(true);
-                    setDashToast('🎉 老師帳號開通成功！現在馬上建立您的第一個班級吧！', true);
+                    setDashToast('🎉 老師帳號開通成功並已同步飛行員身分！現在馬上建立您的第一個班級吧！', true);
                 } else {
                     setAuthMsg('✅ 申請已送出！待管理者核准後即可用此帳密登入。', true);
                 }
             }
 
-            function logout() {
+            function logout(silent = false) {
                 st.token = '';
                 st.teacher = null;
                 st.classes = [];
                 st.selectedCode = '';
                 st.detail = null;
-                try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+                try {
+                    sessionStorage.removeItem(TOKEN_KEY);
+                    localStorage.removeItem(TOKEN_KEY);
+                } catch (_) {}
                 switchAuthTab('login');
                 showView('auth');
+                if (!silent) {
+                    if (window.PilotAccountManager && window.PilotAccountManager.resetToGuest) {
+                        window.PilotAccountManager.resetToGuest();
+                    }
+                    if (typeof showRefereeBanner === 'function') {
+                        showRefereeBanner('👋 已登出老師帳號並重設為訪客模式！');
+                    }
+                }
             }
 
             function enterDashboard() {
@@ -17503,6 +17721,10 @@ button { cursor: pointer; }
             }
 
             return {
+                init,
+                isLoggedIn,
+                getTeacher,
+                syncTeacherPilotSave,
                 open,
                 close,
                 switchAuthTab,
@@ -17540,6 +17762,7 @@ button { cursor: pointer; }
             toggleTelemetryHud(false, false);
             if (window.TouchController) window.TouchController.init();
             if (window.ScoreReporter) window.ScoreReporter.init();
+            if (window.TeacherPortalUI) window.TeacherPortalUI.init();
         } finally {
             window._suppressLanConfigSync = false;
         }
