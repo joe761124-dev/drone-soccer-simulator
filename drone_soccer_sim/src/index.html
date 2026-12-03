@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.02 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.03 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -950,30 +950,25 @@ button { cursor: pointer; }
                 -webkit-overflow-scrolling: touch;
                 padding: 16px !important;
             }
-            /* 大廳在手機橫向 / 直向完整可捲動、頂部帳戶列不蓋主標題 */
+            /* 大廳在手機橫向 / 直向完整可捲動、頂部工具列自然排布絕不擋老師後台或主標題 */
             #home-lobby-overlay {
                 justify-content: flex-start !important;
-                padding-top: 56px !important;
-                padding-bottom: 24px !important;
+                padding: 10px 10px 24px !important;
                 -webkit-overflow-scrolling: touch;
             }
+            #lobby-top-header-bar {
+                gap: 6px !important;
+                margin-bottom: 8px !important;
+            }
             #lobby-pilot-account-bar {
-                top: 6px !important;
-                right: 6px !important;
-                left: 6px !important;
-                width: auto !important;
                 padding: 4px 10px !important;
                 gap: 6px !important;
-                justify-content: space-between;
                 flex-wrap: wrap;
             }
-            #lobby-pilot-account-bar button {
+            #lobby-pilot-account-bar button,
+            #lobby-teacher-entry-bar button {
                 font-size: 11px !important;
-                padding: 3px 8px !important;
-            }
-            #lobby-teacher-entry-bar {
-                position: static !important;
-                margin-bottom: 8px;
+                padding: 4px 9px !important;
             }
             .arcade-big-title {
                 font-size: clamp(1.5rem, 6vw, 2.3rem) !important;
@@ -1221,7 +1216,7 @@ button { cursor: pointer; }
             <form onsubmit="event.preventDefault(); window.PilotAccountManager && window.PilotAccountManager.loginFromInput();" class="bg-slate-900/80 rounded-2xl p-3 border border-slate-700 space-y-2">
                 <label for="input-pilot-login-name" class="text-xs font-black text-sky-300 block">🔑 登入 / 建立新飛行員帳戶（輸入學號或姓名即可切換專屬紀錄）</label>
                 <div class="flex gap-2">
-                    <input id="input-pilot-login-name" type="text" maxlength="18" autocomplete="off" placeholder="請輸入學號或飛行員名稱 (如：S101 王小明)" class="flex-1 bg-slate-950 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-1.5 text-sm font-black text-white focus:outline-none" />
+                    <input id="input-pilot-login-name" type="text" maxlength="24" autocomplete="off" placeholder="請輸入班級座號姓名 (如：60105王小明)" class="flex-1 bg-slate-950 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-1.5 text-sm font-black text-white focus:outline-none" />
                     <button type="submit" id="btn-pilot-login-submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm px-5 py-1.5 rounded-full transition shadow border border-emerald-400">
                         登入 / 切換
                     </button>
@@ -1253,22 +1248,21 @@ button { cursor: pointer; }
                 </div>
             </div>
 
-            <!-- 學生班級 / 座號登記（供老師試算表與教室成績彙整辨識） -->
-            <div class="bg-slate-900/80 rounded-2xl p-3 border border-sky-500/40 space-y-2 text-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-black text-sky-300">🏫 學生班級 / 座號（成績自動回傳老師用）</span>
-                    <span id="student-teacher-sheet-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">📊 尚未連結老師試算表</span>
+            <!-- 雲端班級帳號狀態列（老師後台開班之班級代碼＋序號＋4 碼登入碼） -->
+            <div class="bg-slate-900/80 rounded-2xl p-3 border border-sky-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="space-y-0.5">
+                    <div class="font-black text-sky-300">☁️ 雲端班級登入狀態（跨電腦與還原卡重開機自動還原 ⭐星星）</div>
+                    <span id="student-teacher-sheet-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未登入雲端班級</span>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <input id="input-student-class" type="text" maxlength="20" oninput="window.ScoreReporter && window.ScoreReporter.saveStudentClassInfo()" placeholder="班級（例如：601 或 大安601）" class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
-                    <input id="input-student-seatno" type="text" maxlength="10" oninput="window.ScoreReporter && window.ScoreReporter.saveStudentClassInfo()" placeholder="座號（例如：05）" class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
-                </div>
+                <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.ScoreReporter && window.ScoreReporter.openCheckinModal();" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                    🎫 班級雲端登入 / 切換
+                </button>
             </div>
 
             <!-- 跨電腦進度通行碼 (匯出 / 匯入) -->
             <div class="bg-slate-900/60 rounded-2xl p-2.5 border border-slate-700/80 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between">
-                    <span class="font-black text-amber-300">☁️ 跨電腦進度通行碼（換電腦上課時可攜帶星星紀錄）</span>
+                    <span class="font-black text-amber-300">📋 離線進度通行碼（無網路時手動備份用）</span>
                     <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.copyExportCode()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-1 rounded-full transition">
                         📋 複製我的進度通行碼
                     </button>
@@ -1283,93 +1277,11 @@ button { cursor: pointer; }
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openTeacherModal()" class="py-2 px-4 rounded-full font-black text-xs text-emerald-200 border border-emerald-400/60 transition" style="background:rgba(6,78,59,0.55);">
-                    👩‍🏫 老師成績收集設定
+                <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal(); window.TeacherPortalUI && window.TeacherPortalUI.open();" class="py-2 px-4 rounded-full font-black text-xs text-emerald-200 border border-emerald-400/60 transition" style="background:rgba(6,78,59,0.55);">
+                    👩‍🏫 老師後台登入
                 </button>
                 <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.closeModal()" class="arcade-pill-btn-back py-2 px-8 text-base">
                     完 成 並 返 回
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================================================================
-         👩‍🏫 老師 Google 試算表成績收集設定 Modal (#teacher-sheet-modal)
-         支援多老師獨立試算表：產生學生專屬連結 (Render/雲端/GitHub) 或一鍵套用電腦教室區網！
-         ================================================================== -->
-    <div id="teacher-sheet-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
-        <div class="glass-panel w-full max-w-xl rounded-3xl p-5 border-2 border-emerald-400/80 shadow-[0_0_55px_rgba(16,185,129,0.3)] space-y-3 max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">👩‍🏫</span>
-                    <div>
-                        <h3 class="text-lg font-black text-white leading-none">老師成績收集設定（多老師獨立試算表）</h3>
-                        <p class="text-[11px] text-emerald-300 font-bold mt-1">個人模式僅留最佳成績 ｜ 多人競賽紀錄攻擊手得分/犯規與防守員成功防守/犯規</p>
-                    </div>
-                </div>
-                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeTeacherModal()" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
-            </div>
-
-            <!-- 步驟 1：一鍵複製 Apps Script -->
-            <div class="bg-slate-950/85 rounded-2xl p-3 border border-slate-700 space-y-2 text-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-black text-amber-300">步驟 1：建立空白 Google 試算表 ➔ 擴充功能 ➔ Apps Script 貼上並部署</span>
-                    <button type="button" id="btn-copy-apps-script" onclick="window.ScoreReporter && window.ScoreReporter.copyAppsScript()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-1 rounded-full transition shadow">
-                        📋 一鍵複製 Apps Script 腳本
-                    </button>
-                </div>
-                <p class="text-[11px] text-slate-300 leading-relaxed">
-                    貼上儲存後點右上角「<b>部署 ➔ 新增部署作業 ➔ 網頁應用程式</b>」，執行身分選「<b>我</b>」、存取權選「<b>所有人</b>」，複製結尾為 <code class="text-emerald-300">/exec</code> 的網址貼到下方即可（腳本只寫不讀，學生看不到別人的成績）。
-                </p>
-            </div>
-
-            <!-- 步驟 2：填入老師標籤與 /exec 網址 -->
-            <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-700 space-y-2.5 text-xs">
-                <div class="font-black text-sky-300">步驟 2：貼上老師自己的 Google Apps Script 收件網址</div>
-                <div class="space-y-2">
-                    <input id="input-teacher-label" type="text" maxlength="40" placeholder="班級 / 老師顯示名稱（例如：王老師 601 班）" class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-4 py-1.5 text-xs font-bold text-white focus:outline-none" />
-                    <div class="flex gap-2">
-                        <input id="input-teacher-sheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-4 py-1.5 text-xs mono text-emerald-200 focus:outline-none" />
-                        <button type="button" id="btn-teacher-test-conn" onclick="window.ScoreReporter && window.ScoreReporter.testConnection()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-1.5 rounded-full transition shrink-0">
-                            🧪 測試連線
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 步驟 3：投影 QR Code + 4碼短代碼 / 專屬連結 / 套用電腦教室區網 -->
-            <div class="bg-slate-900/80 rounded-2xl p-3 border border-emerald-500/40 space-y-2.5 text-xs">
-                <div class="font-black text-emerald-300">步驟 3：讓學生免輸入長網址直接加入（雲端 Render 與區網皆適用）</div>
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <input id="input-teacher-custom-code" type="text" maxlength="6" placeholder="自訂 4 碼代碼（如 1018，留空自動產生）" class="w-full sm:w-56 bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-full px-3.5 py-2 text-xs font-black mono text-amber-200 focus:outline-none uppercase" />
-                    <button type="button" id="btn-teacher-show-qr" onclick="window.ScoreReporter && window.ScoreReporter.openQrProjectionModal()" class="flex-1 py-2.5 px-4 rounded-full font-black text-xs text-slate-950 transition shadow-lg" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
-                        📺 投影大 QR Code ＋ 4 碼短代碼
-                    </button>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button type="button" id="btn-teacher-gen-link" onclick="window.ScoreReporter && window.ScoreReporter.generateAndCopyStudentLink()" class="py-2 px-4 rounded-full font-black text-xs text-slate-950 transition shadow" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
-                        🔗 產生並複製學生專屬連結
-                    </button>
-                    <button type="button" id="btn-teacher-apply-lan" onclick="window.ScoreReporter && window.ScoreReporter.applyToLanServer()" class="py-2 px-4 rounded-full font-black text-xs text-white border border-sky-400 transition shadow" style="background:rgba(14,116,144,0.8);">
-                        🏫 套用至本教室區網伺服器
-                    </button>
-                </div>
-                <div id="teacher-generated-link-wrap" class="hidden space-y-1">
-                    <div class="text-[11px] font-bold text-sky-300">✅ 學生專屬上課連結（點開一次即自動綁定您的試算表，不影響其他老師）：</div>
-                    <input id="output-teacher-student-link" type="text" readonly onclick="this.select()" class="w-full bg-slate-950 border border-emerald-500/60 rounded-xl px-3 py-1.5 text-[11px] mono text-emerald-200 focus:outline-none" />
-                </div>
-                <div id="teacher-lan-csv-hint" class="hidden text-[11px] font-bold text-amber-200 bg-slate-950/75 px-3 py-1.5 rounded-xl border border-amber-400/35">
-                    💾 電腦教室區網模式已自動啟用離線備份：即使斷網，全班成績也會自動存成 Excel（.csv）在「無人機足球模擬器/成績紀錄/」資料夾！
-                </div>
-                <div id="teacher-modal-status" class="hidden text-[11px] font-black"></div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1">
-                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.clearLocalTeacherBinding()" class="text-xs font-bold text-rose-300 hover:text-rose-200 underline">
-                    🗑️ 清除此裝置的老師連結綁定
-                </button>
-                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeTeacherModal()" class="arcade-pill-btn-back py-2 px-6 text-sm">
-                    關 閉 視 窗
                 </button>
             </div>
         </div>
@@ -1385,7 +1297,7 @@ button { cursor: pointer; }
                     <span class="text-2xl">📺</span>
                     <div>
                         <h3 id="teacher-qr-title" class="text-xl font-black text-white leading-tight">班級報到投影畫面</h3>
-                        <p class="text-xs font-bold text-amber-300">平板 / 手機直接掃描 QR Code ｜ 電腦點「🎫 班級報到」輸入 4 碼代碼即可！</p>
+                        <p class="text-xs font-bold text-amber-300">平板 / 手機直接掃描 QR Code ｜ 電腦點「🎫 班級報到」輸入 4 碼代碼、序號與班級座號姓名即可！</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeQrProjectionModal()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
@@ -1424,7 +1336,7 @@ button { cursor: pointer; }
     </div>
 
     <!-- ==================================================================
-         🎫 學生雲端報到 / 輸入 4 碼班級代碼＋座號＋4 碼登入碼 Modal (#student-checkin-modal)
+         🎫 學生雲端報到 / 輸入 4 碼班級代碼＋序號＋4 碼登入碼＋班級座號姓名 Modal (#student-checkin-modal)
          登入後自動從雲端還原 ⭐星星、通關進度與球機造型（電腦還原卡重開不洗掉！）
          ================================================================== -->
     <div id="student-checkin-modal" class="fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
@@ -1434,7 +1346,7 @@ button { cursor: pointer; }
                     <span class="text-2xl">🎫</span>
                     <div>
                         <h3 class="text-lg font-black text-white leading-none">學生班級雲端登入 / 報到</h3>
-                        <p class="text-[11px] text-sky-300 font-bold mt-1">換電腦或還原卡重開機，輸入座號與 4 碼登入碼即可還原全部 ⭐星星！</p>
+                        <p class="text-[11px] text-sky-300 font-bold mt-1">換電腦或還原卡重開機，輸入序號與 4 碼登入碼即可還原全部 ⭐星星！</p>
                     </div>
                 </div>
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.closeCheckinModal(true)" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
@@ -1455,27 +1367,21 @@ button { cursor: pointer; }
                 <div id="checkin-code-msg" class="hidden text-[11px] font-black"></div>
             </div>
 
-            <!-- 學生座號 / 4 碼登入碼 / 暱稱表單 -->
+            <!-- 學生序號 / 4 碼登入碼 / 班級座號姓名表單 -->
             <form onsubmit="event.preventDefault(); window.ScoreReporter && window.ScoreReporter.submitCheckin();" class="space-y-2.5 text-xs">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div class="space-y-1">
-                        <label for="checkin-seatno" class="font-black text-slate-200 block">座號（例如：05）</label>
-                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：05" class="w-full bg-slate-900 border-2 border-sky-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-white focus:outline-none" />
+                        <label for="checkin-seatno" class="font-black text-slate-200 block">序號（紙條號碼，如 01）</label>
+                        <input id="checkin-seatno" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="例如：01" class="w-full bg-slate-900 border-2 border-sky-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-white focus:outline-none" />
                     </div>
                     <div id="checkin-pin-wrap" class="space-y-1">
                         <label for="checkin-pin" class="font-black text-amber-200 block">4 碼登入碼（雲端還原用）</label>
                         <input id="checkin-pin" type="password" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="4 碼數字" class="w-full bg-slate-900 border-2 border-amber-400/70 focus:border-emerald-400 rounded-full px-4 py-2 text-sm font-black mono text-amber-200 focus:outline-none" />
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
-                        <label for="checkin-name" class="font-black text-slate-200 block">飛行員暱稱（選填）</label>
-                        <input id="checkin-name" type="text" maxlength="18" autocomplete="off" placeholder="例如：王小明" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
-                    </div>
-                    <div class="space-y-1">
-                        <label for="checkin-class" class="font-black text-slate-200 block">班級名稱</label>
-                        <input id="checkin-class" type="text" maxlength="20" autocomplete="off" placeholder="自動帶入" class="w-full bg-slate-900 border-2 border-slate-600 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
-                    </div>
+                <div class="space-y-1">
+                    <label for="checkin-name" class="font-black text-emerald-300 block">班級座號姓名（必填，方便老師快速核對成績）</label>
+                    <input id="checkin-name" type="text" maxlength="24" autocomplete="off" placeholder="請輸入班級座號姓名，例如：60105王小明" class="w-full bg-slate-900 border-2 border-emerald-400/70 focus:border-sky-400 rounded-full px-4 py-2 text-sm font-black text-white focus:outline-none" />
                 </div>
                 <div id="checkin-form-err" class="hidden text-xs font-black text-rose-400 text-center"></div>
                 <button type="submit" id="btn-checkin-submit" class="w-full py-3 px-6 rounded-full font-black text-base text-slate-950 tracking-wider transition shadow-lg" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
@@ -1492,8 +1398,8 @@ button { cursor: pointer; }
     </div>
 
     <!-- ==================================================================
-         👩‍🏫 老師專屬後台 Modal (#teacher-portal-modal - v0.02)
-         支援老師自訂帳號密碼登入、上方班級膠囊一鍵快速切換、3 大成績與名單頁籤、一鍵 QR 投影 / 列印登入碼 / 匯出 Excel！
+         👩‍🏫 老師專屬後台 Modal (#teacher-portal-modal - v0.03)
+         支援老師自訂帳號密碼登入、上方班級膠囊一鍵快速切換、3 大成績與名單頁籤、快速搜尋、一鍵 QR 投影 / 列印登入碼 / 匯出 Excel！
          ================================================================== -->
     <div id="teacher-portal-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
         <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 border-2 border-emerald-400/85 shadow-[0_0_65px_rgba(16,185,129,0.3)] space-y-3.5 max-h-[94vh] overflow-y-auto">
@@ -1504,7 +1410,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.02</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.03</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">不同老師帳號資料 100% 獨立隔離 ｜ 一鍵點選班級立即查看個人最佳成績與多人攻防統計</p>
                     </div>
@@ -1570,12 +1476,6 @@ button { cursor: pointer; }
                 </form>
 
                 <div id="tp-auth-msg" class="hidden text-xs font-black text-center px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></div>
-
-                <div class="text-center pt-1">
-                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.openLegacySheetModal()" class="text-[11px] font-bold text-slate-400 hover:text-sky-300 underline">
-                        ⚙️ 進階：手動貼上個人專屬 Google Apps Script /exec 網址
-                    </button>
-                </div>
             </div>
 
             <!-- VIEW 2：老師班級與成績儀表板（極簡一鍵切換班級！） -->
@@ -1601,7 +1501,7 @@ button { cursor: pointer; }
 
                 <!-- 快速新增班級抽屜 -->
                 <form id="tp-create-class-box" onsubmit="event.preventDefault(); window.TeacherPortalUI && window.TeacherPortalUI.submitCreateClass();" class="hidden bg-slate-900/90 rounded-2xl p-3.5 border-2 border-emerald-400/60 space-y-2.5 text-xs">
-                    <div class="font-black text-emerald-300">➕ 一鍵建立新班級（輸入人數即自動產出 01～N 號專屬 4 碼登入碼）</div>
+                    <div class="font-black text-emerald-300">➕ 一鍵建立新班級（輸入人數即自動產出序號 01～N 的專屬 4 碼登入碼）</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input id="tp-new-class-name" type="text" maxlength="24" required placeholder="班級名稱（例如：601 班）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
                         <input id="tp-new-class-count" type="number" min="0" max="60" value="30" placeholder="班級人數（如 30）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
@@ -1610,7 +1510,7 @@ button { cursor: pointer; }
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label class="flex items-center gap-1.5 text-slate-200 font-bold cursor-pointer">
                             <input id="tp-new-class-selfreg" type="checkbox" checked class="accent-emerald-400 w-4 h-4" />
-                            <span>允許表單外座號自助報到（適合社團／新轉學生）</span>
+                            <span>允許表單外序號自助報到（適合社團／新轉學生）</span>
                         </label>
                         <div class="flex gap-2">
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleCreateClassBox(false)" class="px-3.5 py-1.5 rounded-full bg-slate-800 text-slate-300 font-bold">取消</button>
@@ -1648,9 +1548,9 @@ button { cursor: pointer; }
                         </div>
                     </div>
 
-                    <!-- 3 大資料頁籤 -->
+                    <!-- 3 大資料頁籤 ＋ 快速搜尋欄 -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
                             <button type="button" id="tp-tab-btn-personal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchDataTab('personal')" class="px-3.5 py-1.5 rounded-full font-black text-slate-950 transition" style="background:#38bdf8;">
                                 🏆 個人最佳成績
                             </button>
@@ -1661,13 +1561,16 @@ button { cursor: pointer; }
                                 👥 學生名單與登入碼
                             </button>
                         </div>
-                        <select id="tp-personal-mode-filter" onchange="window.TeacherPortalUI && window.TeacherPortalUI.renderCurrentTab()" class="bg-slate-950 border border-slate-600 rounded-full px-3 py-1 text-xs font-bold text-slate-200 focus:outline-none">
-                            <option value="ALL">篩選：全部個人模式</option>
-                            <option value="考照">僅看：考照練習</option>
-                            <option value="闖關">僅看：闖關模式</option>
-                            <option value="穿環">僅看：個人穿環 / 射門</option>
-                            <option value="防守">僅看：防守攔截</option>
-                        </select>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <input id="tp-student-search" type="search" oninput="window.TeacherPortalUI && window.TeacherPortalUI.renderCurrentTab()" placeholder="🔍 搜尋序號或班級座號姓名..." class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3 py-1 text-xs font-bold text-white focus:outline-none w-48" />
+                            <select id="tp-personal-mode-filter" onchange="window.TeacherPortalUI && window.TeacherPortalUI.renderCurrentTab()" class="bg-slate-950 border border-slate-600 rounded-full px-3 py-1 text-xs font-bold text-slate-200 focus:outline-none">
+                                <option value="ALL">篩選：全部個人模式</option>
+                                <option value="考照">僅看：考照練習</option>
+                                <option value="闖關">僅看：闖關模式</option>
+                                <option value="穿環">僅看：個人穿環 / 射門</option>
+                                <option value="防守">僅看：防守攔截</option>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- 資料表格顯示區 -->
@@ -2063,36 +1966,39 @@ button { cursor: pointer; }
     <!-- ======================================================================
          極簡大標題電玩選單系統 (Clean Large-Title Pill Button Arcade Menus)
          ====================================================================== -->
-    <div id="home-lobby-overlay" class="fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-center p-4 overflow-y-auto select-none">
+    <div id="home-lobby-overlay" class="fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto select-none">
 
-        <!-- 左上角常駐：老師專屬後台登入入口 ＋ 版本標示 (v0.02) -->
-        <div id="lobby-teacher-entry-bar" class="fixed top-3.5 left-4 z-40 glass-panel rounded-full px-3 py-1.5 border border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.22)] flex items-center gap-2">
-            <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1">
-                <span>👩‍🏫</span> <span>老師後台</span>
-            </button>
-            <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.02</span>
-        </div>
+        <!-- 頂部統一單排自適應工具列：左側「👩‍🏫 老師後台 + 版本」／ 右側「學生帳戶列」，永遠不會互相重疊或被內容遮擋！ -->
+        <div id="lobby-top-header-bar" class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 shrink-0 z-40 mb-2">
+            <!-- 左側：老師專屬後台登入入口 ＋ 版本標示 (v0.03) -->
+            <div id="lobby-teacher-entry-bar" class="glass-panel rounded-full px-3 py-1.5 border border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.22)] flex items-center gap-2 shrink-0">
+                <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
+                    <span>👩‍🏫</span> <span>老師後台</span>
+                </button>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.03</span>
+            </div>
 
-        <!-- 右上角常駐：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
-        <div id="lobby-pilot-account-bar" class="fixed top-3.5 right-4 z-40 glass-panel rounded-full px-4 py-1.5 border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.28)] flex items-center gap-2.5">
-            <div class="flex items-center gap-1.5">
-                <span class="text-base">👨‍✈️</span>
-                <span id="top-pilot-name" class="text-xs sm:text-sm font-black text-white">飛行員_01</span>
-                <span id="top-pilot-rank" class="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/50">見習飛手</span>
+            <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
+            <div id="lobby-pilot-account-bar" class="glass-panel rounded-full px-3.5 py-1.5 border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.28)] flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-base">👨‍✈️</span>
+                    <span id="top-pilot-name" class="text-xs sm:text-sm font-black text-white">飛行員_01</span>
+                    <span id="top-pilot-rank" class="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/50">見習飛手</span>
+                </div>
+                <div class="h-4 w-[1px] bg-slate-600"></div>
+                <div class="flex items-center gap-1">
+                    <span id="top-pilot-stars" class="text-xs sm:text-sm font-black mono text-amber-300">⭐ 0 / 51</span>
+                </div>
+                <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openCheckinModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
+                    🎫 班級報到
+                </button>
+                <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
+                    🏆 星等標準 & 排行榜
+                </button>
+                <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.openModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
+                    🔑 帳戶 / 星等紀錄
+                </button>
             </div>
-            <div class="h-4 w-[1px] bg-slate-600"></div>
-            <div class="flex items-center gap-1">
-                <span id="top-pilot-stars" class="text-xs sm:text-sm font-black mono text-amber-300">⭐ 0 / 51</span>
-            </div>
-            <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openCheckinModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow">
-                🎫 班級報到
-            </button>
-            <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow">
-                🏆 星等標準 & 排行榜
-            </button>
-            <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.openModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full transition shadow">
-                🔑 帳戶 / 星等紀錄
-            </button>
         </div>
 
         <!-- ==================================================================
@@ -7703,7 +7609,7 @@ button { cursor: pointer; }
             },
 
             switchAccount(pilotName) {
-                const clean = (pilotName || '').trim().substring(0, 18);
+                const clean = (pilotName || '').trim().substring(0, 24);
                 if (!clean) return;
                 if (!this.accounts[clean]) {
                     this.accounts[clean] = {
@@ -14466,10 +14372,11 @@ button { cursor: pointer; }
                 const lobbyEl = document.getElementById('home-lobby-overlay');
                 if (lobbyEl) {
                     if (subKey === 'garage') {
-                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/15 flex flex-col items-center justify-center p-4 overflow-y-auto select-none';
+                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/15 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto select-none';
                     } else {
-                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-center p-4 overflow-y-auto select-none';
+                        lobbyEl.className = 'fixed inset-0 z-30 bg-slate-950/75 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto select-none';
                     }
+                    lobbyEl.scrollTop = 0;
                 }
 
                 if (subKey === 'single' || subKey.startsWith('sp_')) {
@@ -16270,36 +16177,19 @@ button { cursor: pointer; }
             }
 
             function syncUI() {
-                const clsEl = document.getElementById('input-student-class');
-                const seatEl = document.getElementById('input-student-seatno');
-                if (clsEl && document.activeElement !== clsEl) clsEl.value = state.className;
-                if (seatEl && document.activeElement !== seatEl) seatEl.value = state.seatNo;
-
                 const badge = document.getElementById('student-teacher-sheet-badge');
                 if (badge) {
-                    if (state.sheetUrl) {
-                        badge.textContent = `✅ 已連結老師表：${state.teacherLabel || 'Google 試算表'}`;
-                        badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
-                    } else if (state.serverInfo.serverConfigured) {
-                        badge.textContent = `🏫 教室自動回傳：${state.serverInfo.serverLabel || '老師試算表'}`;
-                        badge.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/60';
-                    } else if (state.serverInfo.hasLocalCsvBackup) {
-                        badge.textContent = '💾 教室本機 Excel 自動備份中';
-                        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
+                    const cloud = loadCloudStudentSession();
+                    if (cloud && cloud.classCode) {
+                        badge.textContent = `☁️ 已登入班級：${cloud.className || cloud.classCode}（代碼 ${cloud.classCode}）｜ 序號 ${cloud.seatNo}`;
+                        badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                    } else if (state.cloudClassCode) {
+                        badge.textContent = `🔑 已鎖定班級代碼 ${state.cloudClassCode}（尚未登入序號）`;
+                        badge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
                     } else {
-                        badge.textContent = '📊 尚未連結老師試算表';
-                        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                        badge.textContent = '尚未登入雲端班級（請點右側「班級雲端登入」）';
+                        badge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
                     }
-                }
-
-                const lanBtn = document.getElementById('btn-teacher-apply-lan');
-                const csvHint = document.getElementById('teacher-lan-csv-hint');
-                if (lanBtn) {
-                    const showLanApply = state.serverInfo.available && !state.serverInfo.isCloudProduction;
-                    lanBtn.classList.toggle('hidden', !showLanApply);
-                }
-                if (csvHint) {
-                    csvHint.classList.toggle('hidden', !state.serverInfo.hasLocalCsvBackup);
                 }
             }
 
@@ -16470,20 +16360,11 @@ button { cursor: pointer; }
 
             function openTeacherModal() {
                 if (window.PilotAccountManager) window.PilotAccountManager.closeModal();
-                const lblEl = document.getElementById('input-teacher-label');
-                const urlEl = document.getElementById('input-teacher-sheet-url');
-                if (lblEl) lblEl.value = state.teacherLabel || state.serverInfo.serverLabel || '';
-                if (urlEl) urlEl.value = state.sheetUrl || '';
-                const stEl = document.getElementById('teacher-modal-status');
-                if (stEl) stEl.classList.add('hidden');
-                syncUI();
-                const modal = document.getElementById('teacher-sheet-modal');
-                if (modal) modal.classList.remove('hidden');
+                if (window.TeacherPortalUI) window.TeacherPortalUI.open();
             }
 
             function closeTeacherModal() {
-                const modal = document.getElementById('teacher-sheet-modal');
-                if (modal) modal.classList.add('hidden');
+                if (window.TeacherPortalUI) window.TeacherPortalUI.close();
             }
 
             async function copyAppsScript() {
@@ -16699,32 +16580,38 @@ button { cursor: pointer; }
                 }
             }
 
+            function isPlaceholderStudentName(n) {
+                const s = String(n || '').trim();
+                return !s || s === '飛行員_01' || /^\d+號選手$/.test(s) || /^序號\S+_尚未報到$/.test(s);
+            }
+
             function syncCheckinModalUI() {
                 const badgeEl = document.getElementById('checkin-teacher-badge');
-                const clsEl = document.getElementById('checkin-class');
+                const codeInp = document.getElementById('checkin-code-input');
                 const seatEl = document.getElementById('checkin-seatno');
                 const nameEl = document.getElementById('checkin-name');
-                const activeLabel = state.teacherLabel || state.serverInfo.serverLabel || '';
+                const cloud = loadCloudStudentSession();
 
                 if (badgeEl) {
-                    if (state.sheetUrl) {
-                        badgeEl.textContent = `✅ 已連結：${state.teacherLabel || '老師試算表'}`;
+                    if (state.cloudClassCode) {
+                        badgeEl.textContent = `☁️ 雲端班級：${state.teacherLabel || state.className || state.cloudClassCode}`;
                         badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
-                    } else if (state.serverInfo.serverConfigured) {
-                        badgeEl.textContent = `🏫 教室自動連結：${state.serverInfo.serverLabel || '老師試算表'}`;
-                        badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/60';
-                    } else if (state.serverInfo.hasLocalCsvBackup) {
-                        badgeEl.textContent = '💾 教室本機成績備份';
-                        badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
+                    } else if (cloud && cloud.classCode) {
+                        badgeEl.textContent = `☁️ 雲端班級：${cloud.className || cloud.classCode}`;
+                        badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
                     } else {
-                        badgeEl.textContent = '尚未綁定（可輸入 4 碼代碼）';
+                        badgeEl.textContent = '請輸入老師 4 碼班級代碼';
                         badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
                     }
                 }
-                if (clsEl && !clsEl.value) clsEl.value = state.className || activeLabel;
-                if (seatEl && !seatEl.value) seatEl.value = state.seatNo || '';
-                if (nameEl && !nameEl.value && window.PilotAccountManager && window.PilotAccountManager.currentPilotId !== '飛行員_01') {
-                    nameEl.value = window.PilotAccountManager.currentPilotId;
+                if (codeInp && !codeInp.value && (state.cloudClassCode || (cloud && cloud.classCode))) {
+                    codeInp.value = state.cloudClassCode || cloud.classCode;
+                }
+                if (seatEl && !seatEl.value) seatEl.value = state.seatNo || (cloud && cloud.seatNo) || '';
+                if (nameEl && !nameEl.value) {
+                    const curName = (cloud && !isPlaceholderStudentName(cloud.nickname) ? cloud.nickname : '')
+                        || (window.PilotAccountManager && !isPlaceholderStudentName(window.PilotAccountManager.currentPilotId) ? window.PilotAccountManager.currentPilotId : '');
+                    if (curName) nameEl.value = curName;
                 }
             }
 
@@ -16733,22 +16620,23 @@ button { cursor: pointer; }
                 const codeMsgEl = document.getElementById('checkin-code-msg');
                 if (errEl) errEl.classList.add('hidden');
                 if (codeMsgEl) codeMsgEl.classList.add('hidden');
-                const clsEl = document.getElementById('checkin-class');
+                const codeInp = document.getElementById('checkin-code-input');
                 const seatEl = document.getElementById('checkin-seatno');
                 const nameEl = document.getElementById('checkin-name');
-                const activeLabel = state.teacherLabel || state.serverInfo.serverLabel || '';
-                if (clsEl) clsEl.value = state.className || activeLabel;
-                if (seatEl) seatEl.value = state.seatNo || '';
+                const cloud = loadCloudStudentSession();
+                if (codeInp) codeInp.value = state.cloudClassCode || (cloud && cloud.classCode) || '';
+                if (seatEl) seatEl.value = state.seatNo || (cloud && cloud.seatNo) || '';
                 if (nameEl) {
-                    const curName = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || '';
-                    nameEl.value = curName && curName !== '飛行員_01' ? curName : '';
+                    const curName = (cloud && !isPlaceholderStudentName(cloud.nickname) ? cloud.nickname : '')
+                        || (window.PilotAccountManager && !isPlaceholderStudentName(window.PilotAccountManager.currentPilotId) ? window.PilotAccountManager.currentPilotId : '');
+                    nameEl.value = curName || '';
                 }
                 syncCheckinModalUI();
                 const modal = document.getElementById('student-checkin-modal');
                 if (modal) modal.classList.remove('hidden');
                 setTimeout(() => {
-                    const hasTeacher = !!(state.sheetUrl || state.serverInfo.serverConfigured);
-                    const focusTarget = hasTeacher ? (seatEl && !seatEl.value ? seatEl : nameEl) : document.getElementById('checkin-code-input');
+                    const hasClassCode = !!(state.cloudClassCode || (codeInp && codeInp.value.trim()));
+                    const focusTarget = hasClassCode ? (seatEl && !seatEl.value ? seatEl : document.getElementById('checkin-pin')) : codeInp;
                     if (focusTarget) focusTarget.focus();
                 }, 80);
             }
@@ -16789,7 +16677,7 @@ button { cursor: pointer; }
                 if (!/^[A-Z0-9]{4,8}$/.test(code)) {
                     return { ok: false, error: '請輸入 4～6 碼英文或數字代碼（例如 1018）' };
                 }
-                // 優先查詢 v0.02 老師後台雲端班級代碼 (/api/cloud/class-info)
+                // 查詢老師後台雲端班級代碼 (/api/cloud/class-info)
                 try {
                     const cResp = await fetch(`/api/cloud/class-info?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
                     if (cResp.ok) {
@@ -16805,12 +16693,10 @@ button { cursor: pointer; }
                                 badgeEl.textContent = `☁️ 雲端班級：${state.teacherLabel}`;
                                 badgeEl.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
                             }
-                            const clsEl = document.getElementById('checkin-class');
-                            if (clsEl) clsEl.value = ci.className;
                             const codeInp = document.getElementById('checkin-code-input');
                             if (codeInp) codeInp.value = ci.classCode;
                             if (!silent && typeof showRefereeBanner === 'function') {
-                                showRefereeBanner(`☁️ 已找到雲端班級【${state.teacherLabel}】，請輸入座號與 4 碼登入碼即可還原進度！`);
+                                showRefereeBanner(`☁️ 已找到雲端班級【${state.teacherLabel}】，請輸入序號、4 碼登入碼與「班級座號姓名」即可登入！`);
                             }
                             return { ok: true, isCloudClass: true, code: ci.classCode, label: state.teacherLabel, className: ci.className };
                         }
@@ -16863,7 +16749,7 @@ button { cursor: pointer; }
                 if (msgEl) {
                     msgEl.textContent = res.ok
                         ? (res.isCloudClass
-                            ? `✅ 已找到雲端班級【${res.label}】！請輸入座號與 4 碼登入碼即可登入並還原進度。`
+                            ? `✅ 已找到雲端班級【${res.label}】！請輸入序號、4 碼登入碼與「班級座號姓名」即可登入並還原進度。`
                             : `✅ 代碼 ${res.code} 綁定成功！已連結【${res.label}】`)
                         : `⚠️ ${res.error}`;
                     msgEl.className = `text-[11px] font-black ${res.ok ? 'text-emerald-300' : 'text-rose-400'}`;
@@ -16895,7 +16781,7 @@ button { cursor: pointer; }
 
                 // 1. 還原飛行員帳戶與全部 ⭐星星、各關最佳成績
                 if (window.PilotAccountManager) {
-                    const cleanName = String(stu.nickname || `${stu.seatNo}號選手`).trim().slice(0, 18);
+                    const cleanName = String(stu.nickname || `序號${stu.seatNo}_尚未報到`).trim().slice(0, 24);
                     if (!window.PilotAccountManager.accounts[cleanName]) {
                         window.PilotAccountManager.accounts[cleanName] = { name: cleanName, stages: {}, updatedAt: Date.now() };
                     }
@@ -16928,7 +16814,7 @@ button { cursor: pointer; }
                 }
 
                 if (window.lanManager) {
-                    window.lanManager.playerName = stu.nickname || `${stu.seatNo}號選手`;
+                    window.lanManager.playerName = stu.nickname || `序號${stu.seatNo}_尚未報到`;
                     const lanInp = document.getElementById('input-lan-name');
                     if (lanInp) lanInp.value = window.lanManager.playerName;
                 }
@@ -16937,7 +16823,6 @@ button { cursor: pointer; }
 
             async function submitCheckin() {
                 const codeInp = document.getElementById('checkin-code-input');
-                const clsEl = document.getElementById('checkin-class');
                 const seatEl = document.getElementById('checkin-seatno');
                 const pinEl = document.getElementById('checkin-pin');
                 const nameEl = document.getElementById('checkin-name');
@@ -16953,19 +16838,23 @@ button { cursor: pointer; }
                 const activeCloudCode = state.cloudClassCode || (loadCloudStudentSession() && loadCloudStudentSession().classCode) || '';
                 const seatVal = seatEl ? seatEl.value.trim().slice(0, 10) : '';
                 const pinVal = pinEl ? pinEl.value.trim() : '';
-                const nameVal = nameEl ? nameEl.value.trim().slice(0, 18) : '';
-                const classVal = clsEl ? clsEl.value.trim().slice(0, 20) : '';
+                const nameVal = nameEl ? nameEl.value.trim().slice(0, 24) : '';
 
-                // 模式 A：v0.02 雲端班級帳密登入與還原（Render 與電腦教室區網 100% 共用，永不洗掉！）
+                // 模式 A：雲端班級帳密登入與還原（Render 與電腦教室區網 100% 共用，永不洗掉！）
                 if (activeCloudCode && /^https?:/i.test(window.location.protocol)) {
                     if (!seatVal) {
-                        if (errEl) { errEl.textContent = '⚠️ 請輸入你的座號（例如：05）！'; errEl.classList.remove('hidden'); }
+                        if (errEl) { errEl.textContent = '⚠️ 請輸入老師小紙條上的「序號」（例如：01）！'; errEl.classList.remove('hidden'); }
                         if (seatEl) seatEl.focus();
                         return;
                     }
                     if (!pinVal) {
                         if (errEl) { errEl.textContent = '⚠️ 請輸入老師發的 4 碼登入碼（若班級開放自助報到請自設 4 碼數字）！'; errEl.classList.remove('hidden'); }
                         if (pinEl) pinEl.focus();
+                        return;
+                    }
+                    if (!nameVal || isPlaceholderStudentName(nameVal)) {
+                        if (errEl) { errEl.textContent = '⚠️ 請輸入「班級座號姓名」（例如：60105王小明），方便老師快速確認成績！'; errEl.classList.remove('hidden'); }
+                        if (nameEl) nameEl.focus();
                         return;
                     }
                     try {
@@ -16981,7 +16870,7 @@ button { cursor: pointer; }
                         });
                         const res = await resp.json();
                         if (!resp.ok || !res.ok || !res.student) {
-                            if (errEl) { errEl.textContent = `⚠️ ${(res && res.error) || '登入失敗，請確認座號與 4 碼登入碼！'}`; errEl.classList.remove('hidden'); }
+                            if (errEl) { errEl.textContent = `⚠️ ${(res && res.error) || '登入失敗，請確認序號與 4 碼登入碼！'}`; errEl.classList.remove('hidden'); }
                             return;
                         }
                         applyCloudStudentRestore(res.student, pinVal);
@@ -16989,7 +16878,7 @@ button { cursor: pointer; }
                         const stats = window.PilotAccountManager ? window.PilotAccountManager.getPilotStats() : { totalStars: 0 };
                         if (typeof soundEngine !== 'undefined' && soundEngine.playBeep) { soundEngine.init(); soundEngine.playBeep(880, 0.12); }
                         if (typeof showRefereeBanner === 'function') {
-                            showRefereeBanner(`☁️ 雲端登入成功！【${res.student.className} ${res.student.seatNo}號 ${res.student.nickname}】已還原 ⭐ ${stats.totalStars} 顆星與專屬球機造型！`);
+                            showRefereeBanner(`☁️ 雲端登入成功！【${res.student.className} 序號${res.student.seatNo} · ${res.student.nickname}】已還原 ⭐ ${stats.totalStars} 顆星與專屬球機造型！`);
                         }
                         return;
                     } catch (err) {
@@ -16998,17 +16887,17 @@ button { cursor: pointer; }
                     }
                 }
 
-                // 模式 B：相容單純自訂 Google 試算表報到（免密碼）
-                if (!nameVal || nameVal === '飛行員_01') {
+                // 若尚未輸入班級代碼但仍想設定單機飛行員名稱
+                if (!nameVal || isPlaceholderStudentName(nameVal)) {
                     if (errEl) {
-                        errEl.textContent = '⚠️ 請輸入你的飛行員名稱（或先輸入老師的 4 碼班級代碼進行雲端登入）！';
+                        errEl.textContent = '⚠️ 請先輸入老師的 4 碼班級代碼，並填寫「班級座號姓名」（例如：60105王小明）！';
                         errEl.classList.remove('hidden');
                     }
-                    if (nameEl) nameEl.focus();
+                    if (codeInp && !typedCode) codeInp.focus();
+                    else if (nameEl) nameEl.focus();
                     return;
                 }
 
-                state.className = classVal || state.teacherLabel || state.serverInfo.serverLabel || '';
                 state.seatNo = seatVal;
                 state.checkedIn = true;
                 try {
@@ -17030,9 +16919,8 @@ button { cursor: pointer; }
 
                 syncUI();
                 closeCheckinModal(false);
-                const fullTag = [state.className, state.seatNo ? `${state.seatNo}號` : '', nameVal].filter(Boolean).join(' ');
                 if (typeof showRefereeBanner === 'function') {
-                    showRefereeBanner(`🎉 報到成功！歡迎【${fullTag}】，所有成績將自動登記到您的名下！`);
+                    showRefereeBanner(`🎉 已切換飛行員：【${nameVal}】`);
                 }
             }
 
@@ -17040,14 +16928,13 @@ button { cursor: pointer; }
                 try {
                     if (!forceFromLink && sessionStorage.getItem('fai_f9a_checkin_skipped') === '1') return;
                 } catch (_) {}
-                const tModal = document.getElementById('teacher-sheet-modal');
                 const qModal = document.getElementById('teacher-qr-modal');
                 const pModal = document.getElementById('teacher-portal-modal');
-                if ((tModal && !tModal.classList.contains('hidden')) || (qModal && !qModal.classList.contains('hidden')) || (pModal && !pModal.classList.contains('hidden'))) return;
+                if ((qModal && !qModal.classList.contains('hidden')) || (pModal && !pModal.classList.contains('hidden'))) return;
 
                 const curPilot = (window.PilotAccountManager && window.PilotAccountManager.currentPilotId) || '飛行員_01';
                 const hasTeacherTarget = !!(state.cloudClassCode || state.sheetUrl || state.serverInfo.serverConfigured);
-                const needsName = (!state.checkedIn || curPilot === '飛行員_01');
+                const needsName = (!state.checkedIn || isPlaceholderStudentName(curPilot));
                 if (hasTeacherTarget && (forceFromLink || needsName)) {
                     openCheckinModal();
                 }
@@ -17154,9 +17041,10 @@ button { cursor: pointer; }
         })();
 
         /**************************************************************************
-         * 14.11 老師專屬後台控制器 (TeacherPortalUI - v0.02)
+         * 14.11 老師專屬後台控制器 (TeacherPortalUI - v0.03)
          *       - 自訂帳密登入 / 申請開通
-         *       - 上方班級膠囊一鍵快速切換、3 大成績與名單頁籤、一鍵 QR 投影 / 列印小紙條 / 匯出 Excel
+         *       - 上方班級膠囊一鍵快速切換、快速搜尋、3 大成績與名單頁籤（序號＋班級座號姓名）
+         *       - 一鍵 QR 投影 / 列印小紙條 / 匯出 Excel
          **************************************************************************/
         window.TeacherPortalUI = (() => {
             const TOKEN_KEY = 'fai_f9a_teacher_token_v2';
@@ -17260,11 +17148,6 @@ button { cursor: pointer; }
             function close() {
                 const modal = document.getElementById('teacher-portal-modal');
                 if (modal) modal.classList.add('hidden');
-            }
-
-            function openLegacySheetModal() {
-                close();
-                if (window.ScoreReporter) window.ScoreReporter.openTeacherModal();
             }
 
             async function submitLogin() {
@@ -17405,7 +17288,7 @@ button { cursor: pointer; }
                 st.classes.push(data.classInfo);
                 st.activeTab = 'students';
                 await selectClass(data.classInfo.classCode);
-                setDashToast(`✅ 班級【${data.classInfo.className}】建立成功！代碼：${data.classInfo.classCode}（已自動產生 ${studentCount} 組座號登入碼）`, true);
+                setDashToast(`✅ 班級【${data.classInfo.className}】建立成功！代碼：${data.classInfo.classCode}（已自動產生 ${studentCount} 組序號登入碼）`, true);
             }
 
             async function selectClass(classCode) {
@@ -17453,20 +17336,26 @@ button { cursor: pointer; }
             function renderCurrentTab() {
                 const container = document.getElementById('tp-data-table-container');
                 if (!container || !st.detail) return;
+                const searchQuery = String((document.getElementById('tp-student-search') || {}).value || '').trim().toLowerCase();
+                const matchSearch = (obj) => {
+                    if (!searchQuery) return true;
+                    const hay = `${obj.seatNo || ''} ${obj.nickname || ''} ${obj.modeTitle || ''} ${obj.roomName || ''}`.toLowerCase();
+                    return hay.includes(searchQuery);
+                };
 
                 if (st.activeTab === 'personal') {
                     const filterVal = (document.getElementById('tp-personal-mode-filter') || {}).value || 'ALL';
-                    let rows = st.detail.personalBest || [];
+                    let rows = (st.detail.personalBest || []).filter(matchSearch);
                     if (filterVal !== 'ALL') {
                         rows = rows.filter(r => String(r.modeTitle || '').includes(filterVal));
                     }
                     if (rows.length === 0) {
-                        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無個人模式最佳成績紀錄（學生通關後會自動出現在這裡！）</div>';
+                        container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">${searchQuery ? '查無符合搜尋條件的成績紀錄' : '目前尚無個人模式最佳成績紀錄（學生通關後會自動出現在這裡！）'}</div>`;
                         return;
                     }
                     container.innerHTML = `<table class="w-full text-left border-collapse">
                         <thead><tr class="border-b border-slate-700 text-sky-300">
-                            <th class="py-1.5 px-2">座號</th><th class="py-1.5 px-2">暱稱</th><th class="py-1.5 px-2">模式/關卡</th>
+                            <th class="py-1.5 px-2">序號</th><th class="py-1.5 px-2">班級座號姓名</th><th class="py-1.5 px-2">模式/關卡</th>
                             <th class="py-1.5 px-2">最佳星等</th><th class="py-1.5 px-2">最佳成績</th><th class="py-1.5 px-2">耗時</th>
                             <th class="py-1.5 px-2">次數</th><th class="py-1.5 px-2">飛控 / 裝置</th>
                         </tr></thead>
@@ -17484,14 +17373,14 @@ button { cursor: pointer; }
                 }
 
                 if (st.activeTab === 'multi') {
-                    const rows = st.detail.multiplayerMatches || [];
+                    const rows = (st.detail.multiplayerMatches || []).filter(matchSearch);
                     if (rows.length === 0) {
-                        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無多人競賽紀錄（多人對戰結束後會自動列出每位學生的攻擊手得分/犯規與防守員成功防守/犯規！）</div>';
+                        container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">${searchQuery ? '查無符合搜尋條件的多人競賽紀錄' : '目前尚無多人競賽紀錄（多人對戰結束後會自動列出每位學生的攻擊手得分/犯規與防守員成功防守/犯規！）'}</div>`;
                         return;
                     }
                     container.innerHTML = `<table class="w-full text-left border-collapse">
                         <thead><tr class="border-b border-slate-700 text-sky-300">
-                            <th class="py-1.5 px-2">時間 / 房間</th><th class="py-1.5 px-2">座號 / 暱稱</th><th class="py-1.5 px-2">隊伍 / 角色</th>
+                            <th class="py-1.5 px-2">時間 / 房間</th><th class="py-1.5 px-2">序號 / 班級座號姓名</th><th class="py-1.5 px-2">隊伍 / 角色</th>
                             <th class="py-1.5 px-2 text-emerald-300">攻得分</th><th class="py-1.5 px-2 text-amber-300">攻犯規</th>
                             <th class="py-1.5 px-2 text-cyan-300">成功防守</th><th class="py-1.5 px-2 text-rose-300">守犯規</th>
                             <th class="py-1.5 px-2">比分 / 勝負</th>
@@ -17510,19 +17399,23 @@ button { cursor: pointer; }
                 }
 
                 // students tab
-                const students = st.detail.students || [];
+                const students = (st.detail.students || []).filter(matchSearch);
                 if (students.length === 0) {
-                    container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold">目前尚無預建座號（此班級若已開放自助報到，學生掃碼登入後會自動出現在此清單！）</div>';
+                    container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">${searchQuery ? '查無符合搜尋條件的學生名單' : '目前尚無預建序號（此班級若已開放自助報到，學生掃碼登入後會自動出現在此清單！）'}</div>`;
                     return;
                 }
                 container.innerHTML = `<table class="w-full text-left border-collapse">
                     <thead><tr class="border-b border-slate-700 text-sky-300">
-                        <th class="py-1.5 px-2">座號</th><th class="py-1.5 px-2">飛行員暱稱</th><th class="py-1.5 px-2">4 碼登入碼</th>
+                        <th class="py-1.5 px-2">序號</th><th class="py-1.5 px-2">班級座號姓名</th><th class="py-1.5 px-2">4 碼登入碼</th>
                         <th class="py-1.5 px-2">累計 ⭐ 星星</th><th class="py-1.5 px-2">最後登入時間</th><th class="py-1.5 px-2 text-right">操作</th>
                     </tr></thead>
-                    <tbody>${students.map(s => `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
+                    <tbody>${students.map(s => {
+                        const isPending = !s.nickname || /^序號\S+_尚未報到$/.test(s.nickname) || /^\d+號選手$/.test(s.nickname);
+                        const nameCls = isPending ? 'text-slate-400 italic' : 'font-bold text-white';
+                        const nameLabel = isPending ? '（尚未報到）' : s.nickname;
+                        return `<tr class="border-b border-slate-800/80 hover:bg-slate-900/60">
                         <td class="py-1.5 px-2 mono font-black text-amber-300">${esc(s.seatNo)}</td>
-                        <td class="py-1.5 px-2 font-bold text-white">${esc(s.nickname)}</td>
+                        <td class="py-1.5 px-2 ${nameCls}">${esc(nameLabel)}</td>
                         <td class="py-1.5 px-2 mono font-black text-emerald-300 tracking-widest select-text">${esc(s.pin)}</td>
                         <td class="py-1.5 px-2 mono font-black text-amber-300">⭐ ${esc(s.totalStars || 0)}</td>
                         <td class="py-1.5 px-2 mono text-slate-400 text-[11px]">${esc(s.lastLoginAt || '尚未登入')}</td>
@@ -17531,7 +17424,8 @@ button { cursor: pointer; }
                                 🔑 重設登入碼
                             </button>
                         </td>
-                    </tr>`).join('')}</tbody></table>`;
+                    </tr>`;
+                    }).join('')}</tbody></table>`;
             }
 
             async function resetPin(seatNo) {
@@ -17541,7 +17435,7 @@ button { cursor: pointer; }
                     body: JSON.stringify({ classCode: st.selectedCode, seatNo })
                 });
                 if (status === 200 && data.ok) {
-                    setDashToast(`✅ ${seatNo} 號的新 4 碼登入碼已重設為：${data.pin}`, true);
+                    setDashToast(`✅ 序號 ${seatNo} 的新 4 碼登入碼已重設為：${data.pin}`, true);
                     refreshSelectedClass();
                 } else {
                     setDashToast(`⚠️ ${data.error || '重設失敗'}`, false);
@@ -17562,9 +17456,10 @@ button { cursor: pointer; }
                 const cards = st.detail.students.map(s => `
                     <div style="border:1.5px dashed #334155;border-radius:10px;padding:10px 12px;break-inside:avoid;">
                         <div style="font-size:12px;color:#475569;font-weight:700;">🛸 FAI F9A 無人機足球模擬器</div>
-                        <div style="font-size:15px;font-weight:900;margin:4px 0;">${esc(ci.className)} ｜ 座號：${esc(s.seatNo)} 號</div>
+                        <div style="font-size:15px;font-weight:900;margin:4px 0;">${esc(ci.className)} ｜ 序號：${esc(s.seatNo)}</div>
                         <div style="font-size:13px;">班級代碼：<b style="font-family:monospace;font-size:16px;">${esc(ci.classCode)}</b></div>
                         <div style="font-size:13px;">4 碼登入碼：<b style="font-family:monospace;font-size:18px;letter-spacing:2px;color:#0369a1;">${esc(s.pin)}</b></div>
+                        <div style="font-size:11px;color:#64748b;margin-top:4px;">登入請填「班級座號姓名」(例:60105王小明)</div>
                     </div>`).join('');
                 const w = window.open('', '_blank', 'width=840,height=700');
                 if (!w) { setDashToast('⚠️ 瀏覽器阻擋了列印視窗，請允許彈出視窗！', false); return; }
@@ -17586,15 +17481,15 @@ button { cursor: pointer; }
                 let rows = [];
                 if (st.activeTab === 'personal') {
                     filename = `${ci.className}_個人模式最佳成績.csv`;
-                    rows.push(['最後更新時間','班級','座號','暱稱','模式/關卡','最佳星等','最佳成績','最佳耗時(秒)','練習次數','飛控模式','球機規格','裝置']);
+                    rows.push(['最後更新時間','班級','序號','班級座號姓名','模式/關卡','最佳星等','最佳成績','最佳耗時(秒)','練習次數','飛控模式','球機規格','裝置']);
                     (st.detail.personalBest || []).forEach(r => rows.push([r.updatedAt, r.className, r.seatNo, r.nickname, r.modeTitle, r.starsText, r.scoreDisplay, r.elapsedSec, r.attempts, r.stabMode, r.subclass, r.device]));
                 } else if (st.activeTab === 'multi') {
                     filename = `${ci.className}_多人競賽攻防紀錄.csv`;
-                    rows.push(['比賽時間','場次編號','房間名稱','比賽模式','球機規格','班級','座號','暱稱','隊伍','擔任角色','攻擊手得分','攻擊手犯規次數','防守員成功防守次數','防守員犯規次數','紅隊總分','藍隊總分','勝負結果']);
+                    rows.push(['比賽時間','場次編號','房間名稱','比賽模式','球機規格','班級','序號','班級座號姓名','隊伍','擔任角色','攻擊手得分','攻擊手犯規次數','防守員成功防守次數','防守員犯規次數','紅隊總分','藍隊總分','勝負結果']);
                     (st.detail.multiplayerMatches || []).forEach(r => rows.push([r.playedAt, r.matchId, r.roomName, r.mpModeLabel, r.subclass, r.className, r.seatNo, r.nickname, r.teamLabel, r.roleLabel, r.goals, r.offenseFouls, r.successfulDefenses, r.defenseFouls, r.redScore, r.blueScore, r.resultLabel]));
                 } else {
-                    filename = `${ci.className}_學生座號與登入碼.csv`;
-                    rows.push(['班級代碼','班級','座號','暱稱','4碼登入碼','累計星星','最後登入時間']);
+                    filename = `${ci.className}_學生序號與登入碼.csv`;
+                    rows.push(['班級代碼','班級','序號','班級座號姓名','4碼登入碼','累計星星','最後登入時間']);
                     (st.detail.students || []).forEach(s => rows.push([ci.classCode, ci.className, s.seatNo, s.nickname, s.pin, s.totalStars || 0, s.lastLoginAt || '']));
                 }
                 const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\r\n') + '\r\n';
@@ -17610,7 +17505,6 @@ button { cursor: pointer; }
             return {
                 open,
                 close,
-                openLegacySheetModal,
                 switchAuthTab,
                 submitLogin,
                 submitRegister,
