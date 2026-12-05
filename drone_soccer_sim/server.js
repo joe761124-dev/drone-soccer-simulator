@@ -72,6 +72,18 @@ function getSeatOrderForMode(mpMode) {
   return ['RED_0', 'BLUE_0', 'RED_1', 'BLUE_1', 'RED_2', 'BLUE_2'];
 }
 
+const VALID_ARENA_IDS = new Set([
+  'arena_silver',
+  'arena_esports',
+  'arena_aerospace',
+  'arena_championship'
+]);
+
+function normalizeArenaId(val) {
+  const s = String(val || '').trim();
+  return VALID_ARENA_IDS.has(s) ? s : 'arena_silver';
+}
+
 function normalizeFoulMode(val) {
   if (val === 'DEDUCT_POINT' || val === 'PENALTY_SHOOTOUT') return val;
   return 'PENALTY_SHOOTOUT';
@@ -84,6 +96,7 @@ function getOrCreateRoom(roomId = 'ROOM-1', opts = {}) {
       roomName: String(opts.roomName || roomId).trim().slice(0, 28) || roomId,
       mpMode: opts.mpMode || 'MATCH',
       subclass: (opts.subclass === 'F9A-A' || opts.subclass === 'F9A-B') ? opts.subclass : 'F9A-B',
+      arenaId: normalizeArenaId(opts.arenaId),
       foulMode: normalizeFoulMode(opts.foulMode || 'PENALTY_SHOOTOUT'),
       hasPassword: !!opts.hasPassword && String(opts.password || '').length > 0,
       password: opts.hasPassword ? String(opts.password || '').slice(0, 20) : '',
@@ -98,10 +111,19 @@ function getOrCreateRoom(roomId = 'ROOM-1', opts = {}) {
       seats: new Map(), // 'RED_0' .. 'BLUE_2' or 'STRIKER_1'..'STRIKER_40' -> clientId
       clients: new Map(), // clientId -> clientObj
       pendingSwaps: new Map(), // requestId -> { fromClientId, toClientId, fromSeat, toSeat, createdAt }
-      timedScores: new Map() // clientId -> { clientId, name, seat, goals, fouls, finished, updatedAt }
+      timedScores: new Map(), // clientId -> { clientId, name, seat, goals, fouls, finished, updatedAt }
+      timedLiveTimer: null,
+      timedLiveLastSentAt: 0
     });
   }
   return rooms.get(roomId);
+}
+
+function clearTimedLiveTimer(room) {
+  if (room && room.timedLiveTimer) {
+    clearTimeout(room.timedLiveTimer);
+    room.timedLiveTimer = null;
+  }
 }
 
 function buildTimedRankings(room) {
@@ -129,6 +151,41 @@ function buildTimedRankings(room) {
   return rows;
 }
 
+function buildTimedLiveRankingsPacket(room) {
+  const rankings = buildTimedRankings(room);
+  return {
+    type: 'timed_live_rankings',
+    roomId: room.id,
+    roomName: room.roomName || room.id,
+    subclass: room.subclass,
+    totalPlayers: rankings.length,
+    top10: rankings.slice(0, 10),
+    rankings
+  };
+}
+
+function broadcastTimedLiveRankings(room, immediate = false) {
+  if (!room || room.mpMode !== 'MP_TIMED_SHOOTING' || !room.matchActive) return;
+  const now = Date.now();
+  const minIntervalMs = 120;
+  const elapsed = now - (room.timedLiveLastSentAt || 0);
+  if (immediate || elapsed >= minIntervalMs) {
+    clearTimedLiveTimer(room);
+    room.timedLiveLastSentAt = now;
+    broadcastRoom(room, buildTimedLiveRankingsPacket(room));
+    return;
+  }
+  if (!room.timedLiveTimer) {
+    const delay = Math.max(20, minIntervalMs - elapsed);
+    room.timedLiveTimer = setTimeout(() => {
+      room.timedLiveTimer = null;
+      if (!room || !rooms.has(room.id) || room.mpMode !== 'MP_TIMED_SHOOTING' || !room.matchActive) return;
+      room.timedLiveLastSentAt = Date.now();
+      broadcastRoom(room, buildTimedLiveRankingsPacket(room));
+    }, delay);
+  }
+}
+
 function serializeRoomList() {
   const list = [];
   for (const room of rooms.values()) {
@@ -151,6 +208,7 @@ function serializeRoomList() {
       roomName: room.roomName || room.id,
       mpMode: room.mpMode,
       subclass: room.subclass,
+      arenaId: normalizeArenaId(room.arenaId),
       foulMode: normalizeFoulMode(room.foulMode),
       hasPassword: !!room.hasPassword,
       playerCount: room.clients.size,
@@ -233,6 +291,7 @@ function serializeRoomState(room) {
     hasPassword: !!room.hasPassword,
     mpMode: room.mpMode,
     subclass: room.subclass,
+    arenaId: normalizeArenaId(room.arenaId),
     foulMode: normalizeFoulMode(room.foulMode),
     aiFill: room.aiFill,
     difficulty: room.difficulty,
@@ -353,6 +412,7 @@ function removeClientFromRoom(client) {
   }
   if (room.clients.size === 0) {
     room.matchActive = false;
+    clearTimedLiveTimer(room);
     if (room.matchHumanSeats) room.matchHumanSeats.clear();
     rooms.delete(room.id);
   } else {
@@ -362,7 +422,8 @@ function removeClientFromRoom(client) {
       broadcastRoom(room, {
         type: 'host_changed',
         hostClientId: room.hostClientId,
-        hostName: newHost ? newHost.name : '選手'
+        hostName: newHost ? newHost.name : '選手',
+        arenaId: normalizeArenaId(room.arenaId)
       });
     }
   }
@@ -444,6 +505,7 @@ function handleWsMessage(client, msg) {
     const room = getOrCreateRoom(newRoomId, {
       roomName,
       subclass: (msg.subclass === 'F9A-A' || msg.subclass === 'F9A-B') ? msg.subclass : 'F9A-B',
+      arenaId: normalizeArenaId(msg.arenaId),
       mpMode: msg.mpMode || 'MATCH',
       foulMode: normalizeFoulMode(msg.foulMode || 'PENALTY_SHOOTOUT'),
       hasPassword: !!msg.hasPassword && String(msg.password || '').trim().length > 0,
@@ -460,7 +522,7 @@ function handleWsMessage(client, msg) {
     client.seat = firstSeat;
     room.hostClientId = client.id;
 
-    sendWs(client, { type: 'welcome', clientId: client.id, seat: client.seat, roomId: room.id, roomName: room.roomName });
+    sendWs(client, { type: 'welcome', clientId: client.id, seat: client.seat, roomId: room.id, roomName: room.roomName, arenaId: normalizeArenaId(room.arenaId) });
     broadcastRoom(room, serializeRoomState(room));
     broadcastRoomListToAll();
     return;
@@ -596,10 +658,17 @@ function handleWsMessage(client, msg) {
       seat: client.seat,
       roomId: room.id,
       roomName: room.roomName,
+      arenaId: normalizeArenaId(room.arenaId),
       matchActive: !!room.matchActive,
       rejoined: !!msg.rejoin
     });
     broadcastRoom(room, serializeRoomState(room));
+    if (room.matchActive && room.mpMode === 'MP_TIMED_SHOOTING') {
+      sendWs(client, buildTimedLiveRankingsPacket(room));
+      if (msg.rejoin) {
+        broadcastTimedLiveRankings(room, true);
+      }
+    }
     if (msg.rejoin && room.matchActive) {
       broadcastRoom(room, {
         type: 'player_rejoined',
@@ -747,7 +816,8 @@ function handleWsMessage(client, msg) {
         broadcastRoom(room, {
           type: 'host_changed',
           hostClientId: room.hostClientId,
-          hostName: newHost ? newHost.name : '選手'
+          hostName: newHost ? newHost.name : '選手',
+          arenaId: normalizeArenaId(room.arenaId)
         });
       }
     }
@@ -757,6 +827,11 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'update_profile') {
     if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.hasGamepad === 'boolean') client.hasGamepad = msg.hasGamepad;
+    if (room.matchActive && room.mpMode === 'MP_TIMED_SHOOTING' && room.timedScores && room.timedScores.has(client.id)) {
+      const cur = room.timedScores.get(client.id);
+      cur.name = client.name || cur.name || '選手';
+      broadcastTimedLiveRankings(room);
+    }
     broadcastRoom(room, serializeRoomState(room));
     broadcastRoomListToAll();
     return;
@@ -765,6 +840,9 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'room_config') {
     if (msg.roomName) room.roomName = String(msg.roomName).trim().slice(0, 28) || room.roomName;
     if (msg.subclass === 'F9A-A' || msg.subclass === 'F9A-B') room.subclass = msg.subclass;
+    if (msg.arenaId && VALID_ARENA_IDS.has(String(msg.arenaId).trim())) {
+      room.arenaId = normalizeArenaId(msg.arenaId);
+    }
     if (msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT') {
       room.foulMode = msg.foulMode;
     }
@@ -782,6 +860,7 @@ function handleWsMessage(client, msg) {
   if (msg.type === 'timed_score_update') {
     if (room.mpMode !== 'MP_TIMED_SHOOTING') return;
     if (!room.timedScores) room.timedScores = new Map();
+    const prevRec = room.timedScores.get(client.id);
     room.timedScores.set(client.id, {
       clientId: client.id,
       deviceId: client.deviceId || '',
@@ -789,10 +868,11 @@ function handleWsMessage(client, msg) {
       seat: client.seat || '',
       goals: Math.max(0, Number(msg.goals || 0)),
       fouls: Math.max(0, Number(msg.fouls || 0)),
-      finished: false,
+      finished: prevRec ? !!prevRec.finished : false,
       updatedAt: Date.now()
     });
-    // 比賽進行中僅靜默儲存成績於伺服器，不向其他選手廣播，避免干擾獨立球場專注度
+    // 即時廣播本房間前 10 名即時分數排行榜（120ms 節流防大量封包風暴）
+    broadcastTimedLiveRankings(room, false);
     return;
   }
 
@@ -819,8 +899,12 @@ function handleWsMessage(client, msg) {
     });
     if (allFinished) {
       room.matchActive = false;
+      clearTimedLiveTimer(room);
       if (room.matchHumanSeats) room.matchHumanSeats.clear();
       broadcastRoomListToAll();
+    } else {
+      // 仍有選手在比賽中：同步更新全房即時前 10 名
+      broadcastTimedLiveRankings(room, true);
     }
     // 僅對已結束或全體完成時送出最終排名統計
     const packet = {
@@ -845,6 +929,7 @@ function handleWsMessage(client, msg) {
 
   if (msg.type === 'end_match') {
     room.matchActive = false;
+    clearTimedLiveTimer(room);
     if (room.matchHumanSeats) room.matchHumanSeats.clear();
     if (room.mpMode === 'MP_TIMED_SHOOTING') {
       if (!room.timedScores) room.timedScores = new Map();
@@ -893,6 +978,9 @@ function handleWsMessage(client, msg) {
       reassignRoomSeatsForMode(room);
     }
     if (msg.subclass === 'F9A-A' || msg.subclass === 'F9A-B') room.subclass = msg.subclass;
+    if (msg.arenaId && VALID_ARENA_IDS.has(String(msg.arenaId).trim())) {
+      room.arenaId = normalizeArenaId(msg.arenaId);
+    }
     if (msg.foulMode === 'DEDUCT_POINT' || msg.foulMode === 'PENALTY_SHOOTOUT') {
       room.foulMode = msg.foulMode;
     }
@@ -900,6 +988,7 @@ function handleWsMessage(client, msg) {
     if (msg.difficulty) room.difficulty = String(msg.difficulty);
 
     // 若為「多人 1 分鐘穿環競賽」，重置所有參賽選手的獨立球場計分表
+    clearTimedLiveTimer(room);
     if (room.mpMode === 'MP_TIMED_SHOOTING') {
       room.timedScores = new Map();
       for (const c of room.clients.values()) {
@@ -949,6 +1038,7 @@ function handleWsMessage(client, msg) {
       matchId: room.currentMatchId,
       mpMode: room.mpMode,
       subclass: room.subclass,
+      arenaId: normalizeArenaId(room.arenaId),
       foulMode: normalizeFoulMode(room.foulMode),
       aiFill: room.aiFill,
       difficulty: room.difficulty,
@@ -957,6 +1047,9 @@ function handleWsMessage(client, msg) {
       matchRoster: stateSnap.matchRoster,
       seats: stateSnap.seats
     });
+    if (room.mpMode === 'MP_TIMED_SHOOTING') {
+      broadcastTimedLiveRankings(room, true);
+    }
     return;
   }
 
@@ -1543,7 +1636,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.09';
+const APP_VERSION = 'v0.11';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
