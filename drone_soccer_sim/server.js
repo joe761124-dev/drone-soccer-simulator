@@ -347,6 +347,75 @@ function broadcastRoom(room, obj, excludeClientId = null) {
   }
 }
 
+const BINARY_SEAT_TO_IDX = {
+  RED_0: 0, RED_1: 1, RED_2: 2,
+  BLUE_0: 3, BLUE_1: 4, BLUE_2: 5
+};
+
+function encodeWsBinaryFrame(payloadBuf) {
+  const payload = Buffer.isBuffer(payloadBuf) ? payloadBuf : Buffer.from(payloadBuf);
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[0] = 0x82; // FIN + binary frame
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x82;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x82;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+function broadcastRoomBinary(room, payloadBuf, excludeClientId = null) {
+  if (!room || room.clients.size <= 1) return;
+  const frame = encodeWsBinaryFrame(payloadBuf);
+  for (const c of room.clients.values()) {
+    if (excludeClientId && c.id === excludeClientId) continue;
+    if (!c.closed && c.socket && !c.socket.destroyed) {
+      try {
+        c.socket.write(frame);
+      } catch (_) {}
+    }
+  }
+}
+
+function handleWsBinaryMessage(client, payload) {
+  if (!client || client.closed || !payload || payload.length < 2) return;
+  client.lastActivityAt = Date.now();
+  const room = client.roomId ? rooms.get(client.roomId) : null;
+  if (!room || room.clients.size <= 1) return;
+
+  const msgType = payload[0];
+  if (msgType === 0x01 && payload.length === 20) {
+    // 20-byte 二進位選手球機狀態 (v0.12 省流協定：由伺服器強制覆寫權威席位編號)
+    const seatIdx = BINARY_SEAT_TO_IDX[client.seat];
+    if (seatIdx === undefined) return;
+    const out = Buffer.from(payload);
+    out[1] = seatIdx;
+    broadcastRoomBinary(room, out, client.id);
+    return;
+  }
+  if (msgType === 0x02 && payload.length >= 2) {
+    // 房主二進位 AI 球機批次同步 (2 + N*13 bytes)
+    const count = payload[1];
+    if (count > 6 || payload.length !== (2 + count * 13)) return;
+    if (room.hostClientId !== client.id) {
+      room.hostClientId = client.id;
+    }
+    if (count > 0) {
+      broadcastRoomBinary(room, payload, client.id);
+    }
+  }
+}
+
 function ensureRoomHost(room) {
   const curHost = room.hostClientId ? room.clients.get(room.hostClientId) : null;
   if (curHost && !curHost.closed && !curHost.tabHidden) return;
@@ -1200,6 +1269,11 @@ function setupWebSocketUpgrade(server) {
             const parsed = JSON.parse(payload.toString('utf8'));
             handleWsMessage(client, parsed);
           } catch (_) {}
+        } else if (opcode === 0x02) {
+          // Binary frame (v0.12 高效省流二進位座標轉發)
+          try {
+            handleWsBinaryMessage(client, payload);
+          } catch (_) {}
         }
       }
     });
@@ -1636,7 +1710,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.11';
+const APP_VERSION = 'v0.12';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -2889,7 +2963,7 @@ function serveStatic(req, res) {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const etag = `W/"${stats.size}-${Math.floor(stats.mtimeMs)}"`;
     const isVendorAsset = filePath.replace(/\\/g, '/').includes('/vendor/');
-    const cacheControl = isVendorAsset ? 'public, max-age=86400' : 'public, no-cache';
+    const cacheControl = isVendorAsset ? 'public, max-age=2592000' : 'public, no-cache';
     const isCompressible = COMPRESSIBLE_EXTS.has(ext);
     const acceptsGzip = isCompressible && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
 
