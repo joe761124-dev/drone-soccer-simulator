@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.11 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.12 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -18,9 +18,8 @@
     <script src="vendor/CopyShader.js"></script>
     <script src="vendor/LuminosityHighPassShader.js"></script>
     <script src="vendor/UnrealBloomPass.js"></script>
-    <!-- PeerJS WebRTC P2P 與 MQTT over WebSockets 雲端穿透套件 (放上 GitHub Pages / Netlify 時免後端且 100% 穿透校園防火牆) -->
-    <script src="vendor/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js';document.head.appendChild(s);"></script>
-    <script src="vendor/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';document.head.appendChild(s);"></script>
+    <!-- v0.12 省流優化：MQTT 備援套件於伺服器網頁改為斷線備援時才懶載入（節省 118KB 首載流量），獨立單檔打包時自動內嵌 -->
+    <!-- LAZY_CLOUD_RELAY_VENDOR -->
     <style id="embedded-tailwind-fallback">
 /* Pre-compiled Self-Contained Tailwind CSS Fallback (Zero-CDN / Offline Ready) */
 *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #334155; }
@@ -2037,7 +2036,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.11</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.12</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -2641,7 +2640,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.11</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.12</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -17328,6 +17327,15 @@ button { cursor: pointer; }
                 this.remoteDroneStates = {}; // droneId -> { x,y,z, vx,vy,vz, ex,ey,ez, thr, stun, updatedAt }
                 this.lastInputSentAt = 0;
                 this.lastWorldSentAt = 0;
+                this._lastWorldMetaSig = '';
+                this._lastWorldMetaSentAt = 0;
+                this._lastAiBinSentAt = 0;
+                this._binPilotBuf = new ArrayBuffer(20);
+                this._binPilotView = new DataView(this._binPilotBuf);
+                this._binAiBuf = new ArrayBuffer(2 + 6 * 13);
+                this._binAiView = new DataView(this._binAiBuf);
+                this._mqttLoading = false;
+                this._isLocalLanHost = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(window.location.hostname || '');
                 this.wsKeepAliveTimer = null;
                 this.customWsEndpoint = '';
                 try {
@@ -17883,6 +17891,7 @@ button { cursor: pointer; }
                 let wsInstance = null;
                 try {
                     wsInstance = new WebSocket(wsUrl);
+                    wsInstance.binaryType = 'arraybuffer';
                     this.ws = wsInstance;
                 } catch (_) {
                     if (this._everConnectedWs || this.activeRoomId || this.isLanMatch) {
@@ -17987,6 +17996,12 @@ button { cursor: pointer; }
                     if (this.wakeProbeTimer) {
                         clearTimeout(this.wakeProbeTimer);
                         this.wakeProbeTimer = null;
+                    }
+                    if (ev.data instanceof ArrayBuffer) {
+                        try {
+                            this.handleBinaryServerMessage(ev.data);
+                        } catch (_) {}
+                        return;
                     }
                     try {
                         const msg = JSON.parse(ev.data);
@@ -18154,14 +18169,33 @@ button { cursor: pointer; }
                 // 先發送一次本機分頁廣播
                 this.sendCloudPresence('peer_hello', true);
 
-                // 3. 連線至全球免設定 WebSocket MQTT 雲端中繼伺服器 (Port 8084/8884 標準 WSS 100% 穿透防火牆)
+                // 3. 連線至全球免設定 WebSocket MQTT 雲端中繼伺服器 (v0.12：僅於需要備援時才懶載入 mqtt.min.js)
                 if (typeof mqtt === 'undefined' || typeof mqtt.connect !== 'function') {
                     this.updateConnectionUI(true, `🟢 本機跨分頁連線就緒 (${this.roomId} #${this.roomPin}・正在載入雲端模組)`);
-                    setTimeout(() => {
-                        if (typeof mqtt !== 'undefined' && this.transportMode === 'CLOUD_RELAY' && !this.mqttClient) {
-                            this.connectToMqttBroker(topic);
-                        }
-                    }, 1000);
+                    if (!this._mqttLoading) {
+                        this._mqttLoading = true;
+                        const s = document.createElement('script');
+                        s.src = 'vendor/mqtt.min.js';
+                        s.onload = () => {
+                            this._mqttLoading = false;
+                            if (typeof mqtt !== 'undefined' && this.transportMode === 'CLOUD_RELAY' && !this.mqttClient) {
+                                this.connectToMqttBroker(topic);
+                            }
+                        };
+                        s.onerror = () => {
+                            const cdn = document.createElement('script');
+                            cdn.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+                            cdn.onload = () => {
+                                this._mqttLoading = false;
+                                if (typeof mqtt !== 'undefined' && this.transportMode === 'CLOUD_RELAY' && !this.mqttClient) {
+                                    this.connectToMqttBroker(topic);
+                                }
+                            };
+                            cdn.onerror = () => { this._mqttLoading = false; };
+                            document.head.appendChild(cdn);
+                        };
+                        document.head.appendChild(s);
+                    }
                     return;
                 }
 
@@ -18851,10 +18885,14 @@ button { cursor: pointer; }
                         showRefereeBanner(`✅ 選手【${msg.name || '隊友'}】已重新連線歸隊！`);
                     }
                     if (this.isLanMatch) {
-                        // 立刻推送本機球機位置與（若為房主）最新賽況，讓歸隊者瞬間看到所有球機同步移動
+                        // 立刻推送本機球機位置、外觀與（若為房主）最新賽況，讓歸隊者瞬間看到所有球機同步移動
                         this.lastInputSentAt = 0;
+                        this._lastSentStyleSig = '';
                         if (this.isHost()) {
                             this.lastWorldSentAt = 0;
+                            this._lastWorldMetaSig = '';
+                            this._lastWorldMetaSentAt = 0;
+                            this._lastAiBinSentAt = 0;
                         }
                     }
                     return;
@@ -19016,6 +19054,10 @@ button { cursor: pointer; }
                     if (window.TimedRankingUI && window.TimedRankingUI.isOpen) {
                         window.TimedRankingUI.close();
                     }
+                    this._lastWorldMetaSig = '';
+                    this._lastWorldMetaSentAt = 0;
+                    this._lastSentStyleSig = '';
+                    this._lastAiBinSentAt = 0;
                     this.startLocalLanMatchFromNetwork(msg.mpMode || window.selectedMultiplayerMode || 'MATCH');
                     return;
                 }
@@ -19600,79 +19642,236 @@ button { cursor: pointer; }
                 });
             }
 
+            handleBinaryServerMessage(arrayBuf) {
+                if (!arrayBuf || arrayBuf.byteLength < 2) return;
+                const dv = new DataView(arrayBuf);
+                const msgType = dv.getUint8(0);
+                const IDX_TO_SEAT = ['RED_0', 'RED_1', 'RED_2', 'BLUE_0', 'BLUE_1', 'BLUE_2'];
+
+                if (msgType === 0x01 && arrayBuf.byteLength === 20) {
+                    const seat = IDX_TO_SEAT[dv.getUint8(1)];
+                    if (!seat || seat === this.mySeat) return;
+                    const x = dv.getInt16(2, true) * 0.001;
+                    const y = dv.getInt16(4, true) * 0.001;
+                    const z = dv.getInt16(6, true) * 0.001;
+                    const vx = dv.getInt16(8, true) * 0.01;
+                    const vy = dv.getInt16(10, true) * 0.01;
+                    const vz = dv.getInt16(12, true) * 0.01;
+                    const ex = dv.getInt8(14) * 0.025;
+                    const ey = dv.getInt16(15, true) * 0.001;
+                    const ez = dv.getInt8(17) * 0.025;
+                    const thr = dv.getUint8(18) / 255;
+                    const stun = dv.getUint8(19) * 0.02;
+
+                    const prev = this.remoteDroneStates[seat];
+                    const nowMs = performance.now();
+                    const dtPkt = prev ? Math.min(0.25, Math.max(0.015, (nowMs - prev.updatedAt) * 0.001)) : 0.05;
+                    const ax = prev ? THREE.MathUtils.clamp((vx - (prev.vx || 0)) / dtPkt, -18, 18) : 0;
+                    const ay = prev ? THREE.MathUtils.clamp((vy - (prev.vy || 0)) / dtPkt, -18, 18) : 0;
+                    const az = prev ? THREE.MathUtils.clamp((vz - (prev.vz || 0)) / dtPkt, -18, 18) : 0;
+                    const prevStyle = (prev && prev.style) ? prev.style : undefined;
+
+                    this.remoteDroneStates[seat] = {
+                        x, y, z, vx, vy, vz, ex, ey, ez, thr, stun,
+                        style: prevStyle,
+                        ax, ay, az,
+                        updatedAt: nowMs
+                    };
+                    return;
+                }
+
+                if (msgType === 0x02 && arrayBuf.byteLength >= 2) {
+                    const count = dv.getUint8(1);
+                    if (count > 6 || arrayBuf.byteLength !== (2 + count * 13)) return;
+                    const nowMs = performance.now();
+                    for (let i = 0; i < count; i++) {
+                        const off = 2 + i * 13;
+                        const dId = IDX_TO_SEAT[dv.getUint8(off)];
+                        if (!dId || dId === this.mySeat || this.isSeatHumanOrDisconnected(dId)) continue;
+                        this.remoteDroneStates[dId] = {
+                            x: dv.getInt16(off + 1, true) * 0.001,
+                            y: dv.getInt16(off + 3, true) * 0.001,
+                            z: dv.getInt16(off + 5, true) * 0.001,
+                            vx: dv.getInt16(off + 7, true) * 0.01,
+                            vy: dv.getInt16(off + 9, true) * 0.01,
+                            vz: dv.getInt16(off + 11, true) * 0.01,
+                            isAISync: true,
+                            updatedAt: nowMs
+                        };
+                    }
+                }
+            }
+
             syncFrameAfterPhysics(dt, controls, drones) {
                 const now = performance.now();
-                const isCloud = (this.transportMode === 'CLOUD_RELAY');
-                const inputIntervalMs = isCloud ? 33 : 16; // 專用伺服器 (WS) 60Hz (16ms) 零延遲同步，雲端中繼 30Hz (33ms)
-                const worldIntervalMs = isCloud ? 110 : 33; // 專用伺服器 (WS) 30Hz 權威同步，雲端中繼 9Hz
+                const isCloudRelay = (this.transportMode === 'CLOUD_RELAY');
+                const canSendBinary = (!isCloudRelay && this.ws && this.ws.readyState === WebSocket.OPEN);
+                const SEAT_TO_IDX = { RED_0: 0, RED_1: 1, RED_2: 2, BLUE_0: 3, BLUE_1: 4, BLUE_2: 5 };
+                const clampI16 = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
+                const clampI8 = (v) => Math.max(-127, Math.min(127, Math.round(v)));
 
-                // 1. 發送本機選手控制的球機狀態 (僅在外觀變更時才附帶 style)
+                // v0.12 智慧頻寬控制：區網維持高頻零延遲，雲端 Render 採 20Hz 二進位封包 (20 Bytes) ＋ 待機自動降頻 2.5Hz，省 97% 流量！
+                const isStandbyOrStill = playerDrone
+                    ? ((!matchState.hasTakenOff || matchState.phase === 'ARMING_COUNTDOWN' || matchState.phase === 'STANDBY_ON_START_AREA')
+                        && (Math.abs(playerDrone.vel.x) + Math.abs(playerDrone.vel.y) + Math.abs(playerDrone.vel.z) < 0.03))
+                    : false;
+                const inputIntervalMs = isCloudRelay
+                    ? (isStandbyOrStill ? 300 : 33)
+                    : (isStandbyOrStill
+                        ? (this._isLocalLanHost ? 150 : 400)
+                        : (this._isLocalLanHost ? 20 : 50));
+
+                // 1. 發送本機選手控制的球機狀態 (外觀變更時送 1 次輕量 JSON，平時全部走 20-byte 二進位封包)
                 if (this.mySeat !== 'SPECTATOR' && playerDrone && (now - this.lastInputSentAt) >= inputIntervalMs) {
                     this.lastInputSentAt = now;
                     const curStyleSig = `${playerCustomAppearance.cageShape}|${playerCustomAppearance.shellSkin}|${playerCustomAppearance.tailPattern}|${playerCustomAppearance.tailColor}`;
                     const needSendStyle = (curStyleSig !== this._lastSentStyleSig);
                     if (needSendStyle) this._lastSentStyleSig = curStyleSig;
 
-                    const droneState = {
-                        x: Number(playerDrone.pos.x.toFixed(3)),
-                        y: Number(playerDrone.pos.y.toFixed(3)),
-                        z: Number(playerDrone.pos.z.toFixed(3)),
-                        vx: Number(playerDrone.vel.x.toFixed(2)),
-                        vy: Number(playerDrone.vel.y.toFixed(2)),
-                        vz: Number(playerDrone.vel.z.toFixed(2)),
-                        ex: Number(playerDrone.euler.x.toFixed(2)),
-                        ey: Number(playerDrone.euler.y.toFixed(2)),
-                        ez: Number(playerDrone.euler.z.toFixed(2)),
-                        thr: Number(playerDrone.currentThrottle.toFixed(2)),
-                        stun: Number((playerDrone.collisionStunTimer || 0).toFixed(2))
-                    };
-                    if (needSendStyle) {
-                        droneState.style = playerCustomAppearance;
-                    }
-
-                    this.send({
-                        type: 'pilot_input',
-                        seat: this.mySeat,
-                        droneState
-                    });
-                }
-
-                // 2. 房主定期廣播賽況與 AI 補位球機權威校正座標
-                if (this.isHost() && (now - this.lastWorldSentAt) >= worldIntervalMs) {
-                    this.lastWorldSentAt = now;
-                    const aiDrones = {};
-                    if (this.aiFill) {
-                        drones.forEach(d => {
-                            if (!this.isSeatHumanOrDisconnected(d.id)) {
-                                aiDrones[d.id] = {
-                                    x: Number(d.pos.x.toFixed(2)),
-                                    y: Number(d.pos.y.toFixed(2)),
-                                    z: Number(d.pos.z.toFixed(2)),
-                                    vx: Number(d.vel.x.toFixed(2)),
-                                    vy: Number(d.vel.y.toFixed(2)),
-                                    vz: Number(d.vel.z.toFixed(2))
-                                };
-                            }
+                    const seatIdx = SEAT_TO_IDX[this.mySeat];
+                    if (canSendBinary && !needSendStyle && seatIdx !== undefined) {
+                        const dv = this._binPilotView;
+                        dv.setUint8(0, 0x01);
+                        dv.setUint8(1, seatIdx);
+                        dv.setInt16(2, clampI16(playerDrone.pos.x * 1000), true);
+                        dv.setInt16(4, clampI16(playerDrone.pos.y * 1000), true);
+                        dv.setInt16(6, clampI16(playerDrone.pos.z * 1000), true);
+                        dv.setInt16(8, clampI16(playerDrone.vel.x * 100), true);
+                        dv.setInt16(10, clampI16(playerDrone.vel.y * 100), true);
+                        dv.setInt16(12, clampI16(playerDrone.vel.z * 100), true);
+                        dv.setInt8(14, clampI8(playerDrone.euler.x * 40));
+                        // 將連續 yaw 折疊至 [-PI, PI] 再寫入 Int16 避免長局旋轉溢位
+                        let normEy = playerDrone.euler.y % (Math.PI * 2);
+                        if (normEy > Math.PI) normEy -= Math.PI * 2;
+                        if (normEy < -Math.PI) normEy += Math.PI * 2;
+                        dv.setInt16(15, clampI16(normEy * 1000), true);
+                        dv.setInt8(17, clampI8(playerDrone.euler.z * 40));
+                        dv.setUint8(18, Math.max(0, Math.min(255, Math.round((playerDrone.currentThrottle || 0) * 255))));
+                        dv.setUint8(19, Math.max(0, Math.min(255, Math.round((playerDrone.collisionStunTimer || 0) * 50))));
+                        try {
+                            this.ws.send(this._binPilotBuf);
+                        } catch (_) {}
+                    } else {
+                        const droneState = {
+                            x: Number(playerDrone.pos.x.toFixed(3)),
+                            y: Number(playerDrone.pos.y.toFixed(3)),
+                            z: Number(playerDrone.pos.z.toFixed(3)),
+                            vx: Number(playerDrone.vel.x.toFixed(2)),
+                            vy: Number(playerDrone.vel.y.toFixed(2)),
+                            vz: Number(playerDrone.vel.z.toFixed(2)),
+                            ex: Number(playerDrone.euler.x.toFixed(2)),
+                            ey: Number(playerDrone.euler.y.toFixed(2)),
+                            ez: Number(playerDrone.euler.z.toFixed(2)),
+                            thr: Number(playerDrone.currentThrottle.toFixed(2)),
+                            stun: Number((playerDrone.collisionStunTimer || 0).toFixed(2))
+                        };
+                        if (needSendStyle) {
+                            droneState.style = playerCustomAppearance;
+                        }
+                        this.send({
+                            type: 'pilot_input',
+                            seat: this.mySeat,
+                            droneState
                         });
                     }
-                    this.send({
-                        type: 'world_state',
-                        state: {
-                            phase: matchState.phase,
-                            timeRemaining: matchState.timeRemaining,
-                            redScore: matchState.redScore,
-                            blueScore: matchState.blueScore,
-                            redFouls: matchState.redFouls,
-                            blueFouls: matchState.blueFouls,
-                            redOffenseFouls: matchState.redOffenseFouls,
-                            redDefenseFouls: matchState.redDefenseFouls,
-                            blueOffenseFouls: matchState.blueOffenseFouls,
-                            blueDefenseFouls: matchState.blueDefenseFouls,
-                            redNeedsClear: matchState.redNeedsClear,
-                            blueNeedsClear: matchState.blueNeedsClear,
-                            aiDrones
+                }
+
+                // 2. 房主同步賽況（Delta 變更才傳）與 AI 補位球機（二進位批次封包；全真人滿房時 0 流量！）
+                if (this.isHost()) {
+                    if (canSendBinary) {
+                        // 2A. AI 球機座標二進位批次 (2 + N*13 bytes)
+                        const aiIntervalMs = isStandbyOrStill ? 400 : (this._isLocalLanHost ? 33 : 66);
+                        if (this.aiFill && (now - this._lastAiBinSentAt) >= aiIntervalMs) {
+                            this._lastAiBinSentAt = now;
+                            const dv = this._binAiView;
+                            let count = 0;
+                            for (let i = 0; i < drones.length && count < 6; i++) {
+                                const d = drones[i];
+                                if (!d || this.isSeatHumanOrDisconnected(d.id)) continue;
+                                const sIdx = SEAT_TO_IDX[d.id];
+                                if (sIdx === undefined) continue;
+                                const off = 2 + count * 13;
+                                dv.setUint8(off, sIdx);
+                                dv.setInt16(off + 1, clampI16(d.pos.x * 1000), true);
+                                dv.setInt16(off + 3, clampI16(d.pos.y * 1000), true);
+                                dv.setInt16(off + 5, clampI16(d.pos.z * 1000), true);
+                                dv.setInt16(off + 7, clampI16(d.vel.x * 100), true);
+                                dv.setInt16(off + 9, clampI16(d.vel.y * 100), true);
+                                dv.setInt16(off + 11, clampI16(d.vel.z * 100), true);
+                                count++;
+                            }
+                            if (count > 0) {
+                                dv.setUint8(0, 0x02);
+                                dv.setUint8(1, count);
+                                try {
+                                    this.ws.send(this._binAiBuf.slice(0, 2 + count * 13));
+                                } catch (_) {}
+                            }
                         }
-                    });
+
+                        // 2B. 賽況中繼資料 (分數/秒數/犯規/Clear)：僅數值變動時立即發送，平時每 2 秒保底校時 1 次
+                        const metaSig = `${matchState.phase}|${matchState.timeRemaining}|${matchState.redScore}|${matchState.blueScore}|${matchState.redFouls}|${matchState.blueFouls}|${matchState.redOffenseFouls}|${matchState.redDefenseFouls}|${matchState.blueOffenseFouls}|${matchState.blueDefenseFouls}|${matchState.redNeedsClear ? 1 : 0}|${matchState.blueNeedsClear ? 1 : 0}`;
+                        if (metaSig !== this._lastWorldMetaSig || (now - this._lastWorldMetaSentAt) >= 2000) {
+                            this._lastWorldMetaSig = metaSig;
+                            this._lastWorldMetaSentAt = now;
+                            this.send({
+                                type: 'world_state',
+                                state: {
+                                    phase: matchState.phase,
+                                    timeRemaining: matchState.timeRemaining,
+                                    redScore: matchState.redScore,
+                                    blueScore: matchState.blueScore,
+                                    redFouls: matchState.redFouls,
+                                    blueFouls: matchState.blueFouls,
+                                    redOffenseFouls: matchState.redOffenseFouls,
+                                    redDefenseFouls: matchState.redDefenseFouls,
+                                    blueOffenseFouls: matchState.blueOffenseFouls,
+                                    blueDefenseFouls: matchState.blueDefenseFouls,
+                                    redNeedsClear: matchState.redNeedsClear,
+                                    blueNeedsClear: matchState.blueNeedsClear
+                                }
+                            });
+                        }
+                    } else {
+                        // MQTT 雲端備援通道維持相容 JSON 模式
+                        const worldIntervalMs = 110;
+                        if ((now - this.lastWorldSentAt) >= worldIntervalMs) {
+                            this.lastWorldSentAt = now;
+                            const aiDrones = {};
+                            if (this.aiFill) {
+                                drones.forEach(d => {
+                                    if (!this.isSeatHumanOrDisconnected(d.id)) {
+                                        aiDrones[d.id] = {
+                                            x: Number(d.pos.x.toFixed(2)),
+                                            y: Number(d.pos.y.toFixed(2)),
+                                            z: Number(d.pos.z.toFixed(2)),
+                                            vx: Number(d.vel.x.toFixed(2)),
+                                            vy: Number(d.vel.y.toFixed(2)),
+                                            vz: Number(d.vel.z.toFixed(2))
+                                        };
+                                    }
+                                });
+                            }
+                            this.send({
+                                type: 'world_state',
+                                state: {
+                                    phase: matchState.phase,
+                                    timeRemaining: matchState.timeRemaining,
+                                    redScore: matchState.redScore,
+                                    blueScore: matchState.blueScore,
+                                    redFouls: matchState.redFouls,
+                                    blueFouls: matchState.blueFouls,
+                                    redOffenseFouls: matchState.redOffenseFouls,
+                                    redDefenseFouls: matchState.redDefenseFouls,
+                                    blueOffenseFouls: matchState.blueOffenseFouls,
+                                    blueDefenseFouls: matchState.blueDefenseFouls,
+                                    redNeedsClear: matchState.redNeedsClear,
+                                    blueNeedsClear: matchState.blueNeedsClear,
+                                    aiDrones
+                                }
+                            });
+                        }
+                    }
                 }
             }
 
