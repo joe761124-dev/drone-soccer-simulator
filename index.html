@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.12 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.13 (2026 Official Rules Edition)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -2973,7 +2973,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.12</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.13</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -3577,7 +3577,7 @@ button { cursor: pointer; }
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.12</span>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.13</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -4558,19 +4558,24 @@ button { cursor: pointer; }
                     <span id="settings-current-arena-name" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/50">銀白專業競技場</span>
                 </button>
 
-                <!-- 競賽音樂選擇與即時試聽 -->
-                <div id="race-bgm-selector-row" class="flex items-center gap-2 bg-slate-950/75 px-3.5 py-1.5 rounded-2xl border border-slate-700">
+                <!-- 競賽音樂選擇、即時試聽與外部 MP3 匯入 -->
+                <div id="race-bgm-selector-row" class="flex items-center gap-1.5 bg-slate-950/75 px-3 py-1.5 rounded-2xl border border-slate-700">
                     <label for="select-race-bgm" class="text-xs font-black text-sky-300 whitespace-nowrap">🎧 競賽音樂</label>
-                    <select id="select-race-bgm" onchange="window.soundEngine && window.soundEngine.setRaceBgmTrack(this.value, true)" class="mp-arena-select" style="flex:1; padding: 5px 10px; font-size: 0.84rem;">
+                    <select id="select-race-bgm" onchange="window.soundEngine && window.soundEngine.setRaceBgmTrack(this.value, true)" class="mp-arena-select" style="flex:1; min-width:0; padding: 5px 8px; font-size: 0.82rem;">
+                        <option value="RACE_MELODIC_DNB_FB">✨ 未來極速 Melodic DnB × Future Bass (162 BPM)</option>
                         <option value="RACE_TURBO_CIRCUIT">⚡ 極速賽道 Turbo Circuit (148 BPM)</option>
                         <option value="RACE_CYBER_SPRINT">🚀 電競衝刺 Cyber Sprint (162 BPM)</option>
                         <option value="RACE_APEX_FINAL">🏆 冠軍決賽 Apex Final (138 BPM)</option>
                         <option value="RACE_HYPER_DRIFT">🏎️ 霓虹甩尾 Hyper Drift (132 BPM)</option>
                         <option value="SOCCER_BATTLE">⚽ 經典競技場 Classic Electro (123 BPM)</option>
                     </select>
-                    <button type="button" id="btn-preview-race-bgm" onclick="window.soundEngine && window.soundEngine.toggleRaceBgmPreview()" class="px-3 py-1.5 rounded-xl font-black text-xs text-white whitespace-nowrap transition" style="border:1.5px solid rgba(91,163,214,0.65);background:rgba(57,125,173,0.30);">
+                    <button type="button" id="btn-preview-race-bgm" onclick="window.soundEngine && window.soundEngine.toggleRaceBgmPreview()" class="px-2.5 py-1.5 rounded-xl font-black text-xs text-white whitespace-nowrap transition shrink-0" style="border:1.5px solid rgba(91,163,214,0.65);background:rgba(57,125,173,0.30);">
                         ▶ 試聽
                     </button>
+                    <button type="button" id="btn-import-race-mp3" onclick="document.getElementById('input-import-race-mp3') && document.getElementById('input-import-race-mp3').click()" class="px-2.5 py-1.5 rounded-xl font-black text-xs text-amber-200 whitespace-nowrap transition shrink-0" style="border:1.5px solid rgba(214,169,77,0.55);background:rgba(52,40,18,0.55);" title="從本機電腦匯入 MP3 / OGG / WAV 競賽音樂（0 伺服器流量；亦可將 MP3 放入 drone_soccer_sim/audio/ 資料夾自動載入）">
+                        📂 匯入MP3
+                    </button>
+                    <input id="input-import-race-mp3" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" class="hidden" onchange="if(this.files && this.files[0] && window.soundEngine){ window.soundEngine.importLocalAudioFile(this.files[0]); this.value=''; }" />
                 </div>
 
                 <!-- 視角與飛行速度並排 -->
@@ -4983,25 +4988,282 @@ button { cursor: pointer; }
          **************************************************************************/
         const BGM_NOTES = {
             REST: 0,
-            Ab1: 51.91, A1: 55.00, Bb1: 58.27, B1: 61.74,
+            Fs1: 46.25, G1: 49.00, Ab1: 51.91, A1: 55.00, Bb1: 58.27, B1: 61.74,
             C2: 65.41,  Cs2: 69.30, D2: 73.42,  Eb2: 77.78, E2: 82.41,  F2: 87.31,  Fs2: 92.50, G2: 98.00,  Ab2: 103.83, A2: 110.00, Bb2: 116.54, B2: 123.47,
             C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
             C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
             C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Ab5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
-            C6: 1046.50, D6: 1174.66, E6: 1318.51
+            C6: 1046.50, Cs6: 1108.73, D6: 1174.66, E6: 1318.51, Fs6: 1479.98
         };
 
-        const RACE_BGM_STORAGE_KEY = 'fai_f9a_race_bgm_v1';
+        const RACE_BGM_STORAGE_KEY = 'fai_f9a_race_bgm_v2';
         const RACE_BGM_CATALOG = [
-            { id: 'RACE_TURBO_CIRCUIT', label: '⚡ 極速賽道 Turbo Circuit (148 BPM)', shortName: '極速賽道' },
-            { id: 'RACE_CYBER_SPRINT',  label: '🚀 電競衝刺 Cyber Sprint (162 BPM)',  shortName: '電競衝刺' },
-            { id: 'RACE_APEX_FINAL',    label: '🏆 冠軍決賽 Apex Final (138 BPM)',    shortName: '冠軍決賽' },
-            { id: 'RACE_HYPER_DRIFT',   label: '🏎️ 霓虹甩尾 Hyper Drift (132 BPM)',   shortName: '霓虹甩尾' },
-            { id: 'SOCCER_BATTLE',      label: '⚽ 經典競技場 Classic Electro (123 BPM)', shortName: '經典競技場' }
+            {
+                id: 'RACE_ANTHEM_3MIN',
+                label: '🏆 賽事主題曲：極速空戰交響 (3分鐘比賽同步版)',
+                shortName: '極速空戰交響',
+                url: '/audio/race_anthem_3min.mp3',
+                matchSyncSec: 180.0,
+                isExternal: true,
+                isMatchSyncedAudio: true
+            },
+            { id: 'RACE_MELODIC_DNB_FB', label: '✨ 未來極速 Melodic DnB × Future Bass (162 BPM)', shortName: '未來極速 DnB' },
+            { id: 'RACE_TURBO_CIRCUIT',  label: '⚡ 極速賽道 Turbo Circuit (148 BPM)', shortName: '極速賽道' },
+            { id: 'RACE_CYBER_SPRINT',   label: '🚀 電競衝刺 Cyber Sprint (162 BPM)',  shortName: '電競衝刺' },
+            { id: 'RACE_APEX_FINAL',     label: '🏆 冠軍決賽 Apex Final (138 BPM)',    shortName: '冠軍決賽' },
+            { id: 'RACE_HYPER_DRIFT',    label: '🏎️ 霓虹甩尾 Hyper Drift (132 BPM)',   shortName: '霓虹甩尾' },
+            { id: 'SOCCER_BATTLE',       label: '⚽ 經典競技場 Classic Electro (123 BPM)', shortName: '經典競技場' }
         ];
 
         const _N = BGM_NOTES;
         const BGM_TRACKS = {
+            // 0. [AAA 主打多段落競速曲] 未來極速 Melodic DnB × Future Bass — 162 BPM (F# Minor / A Major)
+            //    6 大演進樂段：Intro -> Drop A -> Drop A 升華 -> Future Bass 半拍情感副歌 -> Build-up -> Apex Drop B 循環
+            RACE_MELODIC_DNB_FB: {
+                id: 'RACE_MELODIC_DNB_FB',
+                name: '✨ 未來極速 Melodic DnB × Future Bass',
+                stepTimeMs: 92.6, // 精準 162 BPM 十六分音符
+                masterGain: 0.24,
+                masterFilterFreq: 8600,
+                useDelaySend: true,
+                delayTimeSec: 0.278, // 附點八分音符立體聲回音 (3 × 92.6ms)
+                sectionOrder: ['INTRO', 'DROP_A', 'DROP_A_EVOLVE', 'FUTURE_BASS_BREAK', 'BUILD_UP', 'APEX_DROP_B'],
+                loopFromSectionIndex: 1, // Intro 播完後於 5 大熱血樂段間動態演進循環
+                synthParams: {
+                    lead: { type: 'sawtooth', subType: 'triangle', detuneCents: 10, filterFreq: 4600, filterQ: 1.5, attack: 0.007, decay: 0.24, gain: 0.135, delaySend: 0.24 },
+                    arp:  { type: 'triangle', detuneCents: 6, filterFreq: 5600, filterQ: 1.1, attack: 0.004, decay: 0.105, gain: 0.072, delaySend: 0.20 },
+                    fbChord: { filterStart: 780, filterPeak: 4300, filterEnd: 1350, attack: 0.028, decay: 0.54, gain: 0.068 },
+                    bass: { subGain: 0.22, midGain: 0.13, filterFreq: 760, filterQ: 2.1, attack: 0.006, decay: 0.26 },
+                    perc: { enabled: true, kickFreqStart: 168, kickFreqEnd: 46, kickGain: 0.27, snareGain: 0.17, ghostGain: 0.062, hatGain: 0.055, openHatGain: 0.082, rimGain: 0.075, crashGain: 0.11, sidechain: true }
+                },
+                sections: {
+                    // Section 1: INTRO (4 Bars / 64 steps) — 清亮未來感琶音＋濾波上升和弦＋輕快滾動鈸點
+                    INTRO: {
+                        length: 64,
+                        leadSeq: [
+                            _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,  _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,  _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.Cs5, _N.REST, _N.E5, _N.REST, _N.Fs5, _N.REST, _N.A5, _N.REST,        _N.Gs5 || _N.Ab5, _N.REST, _N.E5, _N.REST, _N.B4, _N.REST, _N.Cs5, _N.E5,
+                            _N.Fs5, _N.REST, _N.A5, _N.REST, _N.B5, _N.REST, _N.A5, _N.Fs5,          _N.E5, _N.Fs5, _N.A5, _N.B5, _N.Cs6, _N.REST, _N.B5, _N.A5
+                        ],
+                        arpSeq: [
+                            _N.Fs4, _N.A4, _N.Cs5, _N.E5, _N.Fs5, _N.Cs5, _N.A4, _N.E5,  _N.D4, _N.Fs4, _N.A4, _N.Cs5, _N.D5, _N.A4, _N.Fs4, _N.Cs5,
+                            _N.A4, _N.Cs5, _N.E5, _N.A5, _N.E5, _N.Cs5, _N.A4, _N.E5,    _N.E4, _N.Ab4, _N.B4, _N.E5, _N.B4, _N.Ab4, _N.E4, _N.B4,
+                            _N.Fs4, _N.A4, _N.Cs5, _N.E5, _N.Fs5, _N.Cs5, _N.A4, _N.E5,  _N.D4, _N.Fs4, _N.A4, _N.Cs5, _N.D5, _N.A4, _N.Fs4, _N.Cs5,
+                            _N.A4, _N.Cs5, _N.E5, _N.A5, _N.E5, _N.Cs5, _N.A4, _N.E5,    _N.E4, _N.Ab4, _N.B4, _N.E5, _N.Ab5, _N.E5, _N.B4, _N.Ab4
+                        ],
+                        fbChordSeq: [
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, null, null,   [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, null, null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, null, null,    [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, null, null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, null, null,   [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, null, null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, null, null,    [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, null, null
+                        ],
+                        bassSeq: [
+                            _N.Fs2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,  _N.D2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.A1, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,   _N.E2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.Fs2, _N.REST, _N.REST, _N.REST, _N.Fs2, _N.REST, _N.REST, _N.REST,   _N.D2, _N.REST, _N.REST, _N.REST, _N.D2, _N.REST, _N.E2, _N.REST,
+                            _N.A1, _N.REST, _N.REST, _N.REST, _N.A2, _N.REST, _N.REST, _N.REST,     _N.E2, _N.REST, _N.E2, _N.REST, _N.E2, _N.E2, _N.Ab2, _N.B2
+                        ],
+                        drumSeq: [
+                            'C','.','H','.', '.','.','H','.', 'H','.','H','.', '.','G','O','.',
+                            'H','.','H','.', '.','.','H','.', 'H','.','H','R', '.','G','O','.',
+                            'X','.','H','G', 'R','.','O','H', '.','G','X','H', 'R','.','H','G',
+                            'X','.','H','G', 'S','.','O','H', 'K','.','S','G', 'S','G','S','O'
+                        ]
+                    },
+
+                    // Section 2: DROP_A (4 Bars / 64 steps) — 162 BPM 疾速切分 Melodic DnB 碎拍＋側鏈 Future Bass 和弦＋律動低音
+                    DROP_A: {
+                        length: 64,
+                        leadSeq: [
+                            _N.Fs5, _N.REST, _N.A5, _N.REST, _N.B5, _N.REST, _N.A5, _N.Fs5,   _N.E5, _N.REST, _N.Fs5, _N.A5, _N.Cs6, _N.REST, _N.B5, _N.A5,
+                            _N.Fs5, _N.REST, _N.D5, _N.E5, _N.Fs5, _N.A5, _N.B5, _N.REST,     _N.A5, _N.REST, _N.Ab5, _N.E5, _N.Cs5, _N.REST, _N.E5, _N.Fs5,
+                            _N.A5, _N.REST, _N.Cs6, _N.REST, _N.B5, _N.A5, _N.Fs5, _N.E5,     _N.Fs5, _N.REST, _N.A5, _N.B5, _N.Cs6, _N.REST, _N.E6, _N.Cs6,
+                            _N.B5, _N.REST, _N.A5, _N.Fs5, _N.E5, _N.Fs5, _N.A5, _N.REST,     _N.Ab5, _N.REST, _N.B5, _N.A5, _N.Ab5, _N.E5, _N.Fs5, _N.REST
+                        ],
+                        arpSeq: [
+                            _N.Fs4, _N.Cs5, _N.Fs5, _N.A5, _N.Fs5, _N.Cs5, _N.A4, _N.Cs5,  _N.D4, _N.A4, _N.D5, _N.Fs5, _N.D5, _N.A4, _N.Fs4, _N.A4,
+                            _N.A4, _N.E5, _N.A5, _N.Cs6, _N.A5, _N.E5, _N.Cs5, _N.E5,      _N.E4, _N.B4, _N.E5, _N.Ab5, _N.E5, _N.B4, _N.Ab4, _N.B4,
+                            _N.Fs4, _N.Cs5, _N.Fs5, _N.A5, _N.Fs5, _N.Cs5, _N.A4, _N.Cs5,  _N.D4, _N.A4, _N.D5, _N.Fs5, _N.D5, _N.A4, _N.Fs4, _N.A4,
+                            _N.A4, _N.E5, _N.A5, _N.Cs6, _N.A5, _N.E5, _N.Cs5, _N.E5,      _N.E4, _N.B4, _N.E5, _N.Ab5, _N.B5, _N.Ab5, _N.E5, _N.B4
+                        ],
+                        fbChordSeq: [
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, [_N.A3, _N.Cs4, _N.E4, _N.B4], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, [_N.D3, _N.Fs3, _N.A3, _N.E4], null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, [_N.A3, _N.Cs4, _N.E4, _N.Cs5], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null
+                        ],
+                        bassSeq: [
+                            _N.Fs2, _N.REST, _N.REST, _N.Fs2, _N.REST, _N.REST, _N.A2, _N.REST,  _N.D2, _N.REST, _N.REST, _N.D2, _N.REST, _N.E2, _N.Fs2, _N.REST,
+                            _N.A1, _N.REST, _N.REST, _N.A2, _N.REST, _N.REST, _N.Ab2, _N.REST,   _N.E2, _N.REST, _N.REST, _N.E2, _N.REST, _N.Fs2, _N.Ab2, _N.REST,
+                            _N.Fs2, _N.REST, _N.REST, _N.Fs2, _N.REST, _N.A2, _N.B2, _N.REST,    _N.D2, _N.REST, _N.REST, _N.D2, _N.REST, _N.Fs2, _N.E2, _N.REST,
+                            _N.A1, _N.REST, _N.REST, _N.A2, _N.REST, _N.Cs3, _N.B2, _N.REST,     _N.E2, _N.REST, _N.E2, _N.REST, _N.Ab2, _N.REST, _N.B2, _N.REST
+                        ],
+                        drumSeq: [
+                            'Z','H','H','G', 'Y','H','O','H', 'H','G','X','H', 'Y','H','G','R',
+                            'X','H','H','G', 'Y','H','O','H', 'H','G','X','H', 'Y','H','O','G',
+                            'X','H','H','G', 'Y','H','O','H', 'R','G','X','H', 'Y','H','G','H',
+                            'X','H','H','G', 'Y','H','O','H', 'H','G','X','R', 'Y','G','S','O'
+                        ]
+                    },
+
+                    // Section 3: DROP_A_EVOLVE (4 Bars / 64 steps) — 主旋律躍升八度高音＋雙倍切分打擊過門
+                    DROP_A_EVOLVE: {
+                        length: 64,
+                        leadSeq: [
+                            _N.Cs6, _N.REST, _N.B5, _N.A5, _N.Fs5, _N.REST, _N.A5, _N.B5,     _N.Cs6, _N.REST, _N.E6, _N.Cs6, _N.B5, _N.REST, _N.A5, _N.Fs5,
+                            _N.D6, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.REST, _N.Fs5, _N.A5,     _N.B5, _N.REST, _N.Cs6, _N.B5, _N.Ab5, _N.REST, _N.E5, _N.Ab5,
+                            _N.A5, _N.B5, _N.Cs6, _N.E6, _N.Fs6, _N.REST, _N.E6, _N.Cs6,      _N.D6, _N.REST, _N.Cs6, _N.A5, _N.Fs5, _N.A5, _N.B5, _N.Cs6,
+                            _N.E6, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.Fs5, _N.E5, _N.Fs5,      _N.Ab5, _N.B5, _N.Cs6, _N.E6, _N.B5, _N.REST, _N.REST, _N.REST
+                        ],
+                        arpSeq: [
+                            _N.Fs5, _N.Cs5, _N.A4, _N.Cs5, _N.Fs5, _N.A5, _N.Cs6, _N.A5,   _N.D5, _N.A4, _N.Fs4, _N.A4, _N.D5, _N.Fs5, _N.A5, _N.Fs5,
+                            _N.E5, _N.Cs5, _N.A4, _N.Cs5, _N.E5, _N.A5, _N.Cs6, _N.A5,     _N.E5, _N.B4, _N.Ab4, _N.B4, _N.E5, _N.Ab5, _N.B5, _N.Ab5,
+                            _N.Fs5, _N.A5, _N.Cs6, _N.A5, _N.Fs5, _N.Cs5, _N.A4, _N.Cs5,   _N.D5, _N.Fs5, _N.A5, _N.Fs5, _N.D5, _N.A4, _N.Fs4, _N.A4,
+                            _N.A5, _N.E5, _N.Cs5, _N.E5, _N.A5, _N.B5, _N.Cs6, _N.E6,      _N.Ab5, _N.E5, _N.B4, _N.E5, _N.Ab5, _N.B5, _N.E6, _N.REST
+                        ],
+                        fbChordSeq: [
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.Fs4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, [_N.D3, _N.Fs3, _N.A3, _N.E4], null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, [_N.A3, _N.Cs4, _N.E4, _N.Cs5], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.A4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, null, null, null, [_N.A3, _N.Cs4, _N.E4, _N.B4], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, null, null, null, null
+                        ],
+                        bassSeq: [
+                            _N.Fs1, _N.REST, _N.Fs2, _N.REST, _N.REST, _N.Fs2, _N.A2, _N.REST,  _N.D2, _N.REST, _N.D2, _N.REST, _N.E2, _N.REST, _N.Fs2, _N.REST,
+                            _N.A1, _N.REST, _N.A2, _N.REST, _N.REST, _N.A2, _N.Ab2, _N.REST,    _N.E2, _N.REST, _N.E2, _N.REST, _N.Fs2, _N.REST, _N.Ab2, _N.REST,
+                            _N.Fs1, _N.REST, _N.Fs2, _N.REST, _N.A2, _N.REST, _N.B2, _N.REST,   _N.D2, _N.REST, _N.D2, _N.REST, _N.Fs2, _N.REST, _N.E2, _N.REST,
+                            _N.A1, _N.REST, _N.Cs2, _N.REST, _N.E2, _N.REST, _N.A2, _N.REST,    _N.E2, _N.REST, _N.Ab2, _N.REST, _N.B2, _N.REST, _N.REST, _N.REST
+                        ],
+                        drumSeq: [
+                            'Z','H','R','G', 'Y','H','O','H', 'H','G','X','H', 'Y','G','O','R',
+                            'X','H','H','G', 'Y','H','O','H', 'H','G','X','H', 'Y','H','G','H',
+                            'Z','H','R','G', 'Y','H','O','H', 'H','G','X','H', 'Y','G','O','H',
+                            'X','H','X','G', 'Y','H','O','H', 'K','G','S','G', 'S','S','Y','C'
+                        ]
+                    },
+
+                    // Section 4: FUTURE_BASS_BREAK (4 Bars / 64 steps) — 半拍 Future Bass 寬闊明亮和弦海浪＋星光鈴音主旋律
+                    FUTURE_BASS_BREAK: {
+                        length: 64,
+                        leadSeq: [
+                            _N.Fs5, _N.REST, _N.REST, _N.E5, _N.Cs5, _N.REST, _N.A4, _N.REST,  _N.B4, _N.REST, _N.Cs5, _N.E5, _N.Fs5, _N.REST, _N.REST, _N.REST,
+                            _N.Ab5, _N.REST, _N.REST, _N.Fs5, _N.E5, _N.REST, _N.Cs5, _N.REST, _N.E5, _N.REST, _N.Fs5, _N.A5, _N.B5, _N.REST, _N.REST, _N.REST,
+                            _N.Cs6, _N.REST, _N.B5, _N.REST, _N.A5, _N.REST, _N.Fs5, _N.E5,    _N.Fs5, _N.REST, _N.A5, _N.REST, _N.B5, _N.REST, _N.A5, _N.Fs5,
+                            _N.E5, _N.REST, _N.Fs5, _N.A5, _N.B5, _N.REST, _N.Cs6, _N.REST,    _N.E6, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.REST, _N.REST, _N.REST
+                        ],
+                        arpSeq: [
+                            _N.D5, _N.REST, _N.A4, _N.Fs4, _N.D5, _N.REST, _N.Cs5, _N.A4,    _N.D5, _N.Fs5, _N.A5, _N.Fs5, _N.Cs5, _N.A4, _N.Fs4, _N.A4,
+                            _N.E5, _N.REST, _N.B4, _N.Ab4, _N.E5, _N.REST, _N.Fs5, _N.B4,    _N.E5, _N.Ab5, _N.B5, _N.Ab5, _N.E5, _N.B4, _N.Ab4, _N.B4,
+                            _N.Fs5, _N.REST, _N.Cs5, _N.A4, _N.Fs5, _N.REST, _N.E5, _N.Cs5,  _N.Fs5, _N.A5, _N.Cs6, _N.A5, _N.E5, _N.Cs5, _N.A4, _N.Cs5,
+                            _N.Cs5, _N.REST, _N.Ab4, _N.E4, _N.Cs5, _N.REST, _N.E5, _N.B4,   _N.E5, _N.Ab5, _N.B5, _N.E6, _N.B5, _N.Ab5, _N.E5, _N.B4
+                        ],
+                        fbChordSeq: [
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, null, null, [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null,
+                            null, null, [_N.D3, _N.Fs3, _N.A3, _N.E4], null, null, null, null, null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null,
+                            null, null, [_N.E3, _N.Ab3, _N.B3, _N.Ab4], null, null, null, null, null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.A4], null,
+                            null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, null, null,
+                            [_N.Cs3, _N.E3, _N.Ab3, _N.B3], null, null, null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null,
+                            null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, null, null, null
+                        ],
+                        bassSeq: [
+                            _N.D2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.D2, _N.REST,   _N.REST, _N.REST, _N.D2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.E2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.E2, _N.REST,   _N.REST, _N.REST, _N.E2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST,
+                            _N.Fs2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.Fs2, _N.REST, _N.REST, _N.REST, _N.Fs2, _N.REST, _N.E2, _N.REST, _N.REST, _N.REST,
+                            _N.Cs2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.E2, _N.REST,  _N.REST, _N.REST, _N.E2, _N.REST, _N.Ab2, _N.REST, _N.REST, _N.REST
+                        ],
+                        drumSeq: [
+                            // Half-time Future Bass groove (kick on 1, big snare on 3)
+                            'Z','.','H','.', '.','.','K','H', 'Y','.','H','.', '.','R','O','.',
+                            'X','.','H','.', '.','.','K','H', 'Y','.','H','.', 'H','G','O','.',
+                            'Z','.','H','.', '.','.','K','H', 'Y','.','H','.', '.','R','O','.',
+                            'X','.','H','.', 'K','.','H','H', 'Y','.','H','G', 'R','G','O','.'
+                        ]
+                    },
+
+                    // Section 5: BUILD_UP (2 Bars / 32 steps) — 加速滾鼓張力推進 -> 2 拍靜音蓄力爆破
+                    BUILD_UP: {
+                        length: 32,
+                        leadSeq: [
+                            _N.A5, _N.REST, _N.B5, _N.REST, _N.Cs6, _N.REST, _N.D6, _N.REST,
+                            _N.E6, _N.REST, _N.E6, _N.REST, _N.Fs6, _N.REST, _N.Fs6, _N.REST,
+                            _N.E6, _N.Fs6, _N.E6, _N.Fs6, _N.E6, _N.Fs6, _N.E6, _N.Fs6,
+                            _N.Fs6, _N.REST, _N.REST, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.REST
+                        ],
+                        arpSeq: [
+                            _N.D4, _N.Fs4, _N.A4, _N.D5, _N.E4, _N.Ab4, _N.B4, _N.E5,
+                            _N.Fs4, _N.A4, _N.Cs5, _N.Fs5, _N.Ab4, _N.B4, _N.E5, _N.Ab5,
+                            _N.A4, _N.Cs5, _N.E5, _N.A5, _N.B4, _N.E5, _N.Ab5, _N.B5,
+                            _N.Cs5, _N.Fs5, _N.A5, _N.Cs6, _N.REST, _N.REST, _N.REST, _N.REST
+                        ],
+                        fbChordSeq: [
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, null,
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, [_N.A3, _N.Cs4, _N.E4, _N.B4], null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null,
+                            null, null, null, null, null, null, null, null
+                        ],
+                        bassSeq: [
+                            _N.D2, _N.REST, _N.D2, _N.REST, _N.E2, _N.REST, _N.E2, _N.REST,
+                            _N.Fs2, _N.REST, _N.Fs2, _N.REST, _N.Ab2, _N.REST, _N.Ab2, _N.REST,
+                            _N.A2, _N.A2, _N.A2, _N.A2, _N.B2, _N.B2, _N.B2, _N.B2,
+                            _N.E2, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST, _N.REST
+                        ],
+                        drumSeq: [
+                            'K','.','.','.', 'S','.','.','.', 'K','.','H','.', 'S','.','H','.',
+                            'K','.','S','.', 'K','.','S','.', 'K','S','K','S', 'S','S','S','S'
+                        ]
+                    },
+
+                    // Section 6: APEX_DROP_B (4 Bars / 64 steps) — 終極高潮！英雄感新主旋律＋反拍 Future Bass 和弦重擊＋疾速切分鼓
+                    APEX_DROP_B: {
+                        length: 64,
+                        leadSeq: [
+                            _N.E6, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.REST, _N.B5, _N.Cs6,     _N.D6, _N.REST, _N.Cs6, _N.A5, _N.Fs5, _N.REST, _N.A5, _N.B5,
+                            _N.Cs6, _N.REST, _N.E6, _N.Fs6, _N.E6, _N.Cs6, _N.B5, _N.A5,      _N.B5, _N.REST, _N.Ab5, _N.E5, _N.Ab5, _N.B5, _N.Cs6, _N.REST,
+                            _N.Fs6, _N.REST, _N.E6, _N.Cs6, _N.D6, _N.Cs6, _N.B5, _N.A5,      _N.B5, _N.Cs6, _N.E6, _N.REST, _N.Cs6, _N.B5, _N.A5, _N.Fs5,
+                            _N.E5, _N.Fs5, _N.A5, _N.Cs6, _N.E6, _N.REST, _N.Cs6, _N.B5,      _N.A5, _N.REST, _N.Fs5, _N.E5, _N.Fs5, _N.REST, _N.REST, _N.REST
+                        ],
+                        arpSeq: [
+                            _N.A5, _N.E5, _N.Cs5, _N.E5, _N.A5, _N.Cs6, _N.E6, _N.Cs6,    _N.D5, _N.A4, _N.Fs4, _N.A4, _N.D5, _N.Fs5, _N.A5, _N.D6,
+                            _N.Fs5, _N.Cs5, _N.A4, _N.Cs5, _N.Fs5, _N.A5, _N.Cs6, _N.Fs6, _N.E5, _N.B4, _N.Ab4, _N.B4, _N.E5, _N.Ab5, _N.B5, _N.E6,
+                            _N.D5, _N.Fs5, _N.A5, _N.D6, _N.A5, _N.Fs5, _N.D5, _N.A4,     _N.E5, _N.Ab5, _N.B5, _N.E6, _N.B5, _N.Ab5, _N.E5, _N.B4,
+                            _N.Fs5, _N.A5, _N.Cs6, _N.E6, _N.Cs6, _N.A5, _N.Fs5, _N.Cs5,  _N.E5, _N.Ab5, _N.B5, _N.E6, _N.Ab5, _N.B5, _N.Cs6, _N.E6
+                        ],
+                        fbChordSeq: [
+                            [_N.A3, _N.Cs4, _N.E4, _N.B4], null, null, [_N.A3, _N.Cs4, _N.E4, _N.Cs5], null, null, [_N.A3, _N.Cs4, _N.E4, _N.B4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, [_N.D3, _N.Fs3, _N.A3, _N.E4], null, null, [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.A4], null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, [_N.E3, _N.Ab3, _N.B3, _N.E4], null,
+                            [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null, null, [_N.D3, _N.Fs3, _N.A3, _N.E4], null, null, [_N.D3, _N.Fs3, _N.A3, _N.Cs4], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, [_N.E3, _N.Ab3, _N.B3, _N.Ab4], null,
+                            [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.A4], null, null, [_N.Fs3, _N.A3, _N.Cs4, _N.E4], null,
+                            [_N.E3, _N.Ab3, _N.B3, _N.E4], null, null, null, [_N.E3, _N.Ab3, _N.B3, _N.Fs4], null, null, null
+                        ],
+                        bassSeq: [
+                            _N.A1, _N.REST, _N.A2, _N.REST, _N.REST, _N.A2, _N.Ab2, _N.REST,   _N.D2, _N.REST, _N.D2, _N.REST, _N.E2, _N.REST, _N.Fs2, _N.REST,
+                            _N.Fs1, _N.REST, _N.Fs2, _N.REST, _N.REST, _N.Fs2, _N.A2, _N.REST, _N.E2, _N.REST, _N.E2, _N.REST, _N.Fs2, _N.REST, _N.Ab2, _N.REST,
+                            _N.D2, _N.REST, _N.D2, _N.REST, _N.Fs2, _N.REST, _N.A2, _N.REST,   _N.E2, _N.REST, _N.E2, _N.REST, _N.Ab2, _N.REST, _N.B2, _N.REST,
+                            _N.Fs1, _N.REST, _N.Fs2, _N.REST, _N.A2, _N.REST, _N.Cs3, _N.REST, _N.E2, _N.REST, _N.E2, _N.Ab2, _N.B2, _N.REST, _N.E2, _N.REST
+                        ],
+                        drumSeq: [
+                            'Z','H','R','G', 'Y','H','O','H', 'H','G','X','H', 'Y','G','O','H',
+                            'X','H','H','G', 'Y','H','O','R', 'H','G','X','H', 'Y','H','G','O',
+                            'Z','H','R','G', 'Y','H','O','H', 'H','G','X','H', 'Y','G','O','R',
+                            'X','H','X','G', 'Y','H','O','H', 'K','G','S','G', 'K','S','S','O'
+                        ]
+                    }
+                }
+            },
+
             // 1. 選單大廳與球機機庫主題曲 (星際機庫 Synthwave Chill)
             LOBBY_THEME: {
                 id: 'LOBBY_THEME',
@@ -5314,31 +5576,159 @@ button { cursor: pointer; }
                 this.bgmEnabled = true;
                 this.currentTrackId = null;
                 this.bgmStepIndex = 0;
+                this.bgmSectionPos = 0;
                 this.bgmTimerId = null;
                 this.bgmMasterBus = null;
                 this.bgmMasterFilter = null;
+                this.bgmCompressor = null;
+                this.bgmSidechainBus = null;
+                this.bgmDelayNode = null;
+                this.bgmDelayFeedback = null;
+                this.bgmDelayWet = null;
                 this._noiseBuffer = null;
                 this.isPreviewingRaceBgm = false;
+                // 外部伺服器音檔 (/audio/*.mp3) 與本機匯入 MP3 清單
+                this.externalAudioTracks = []; // { id, label, shortName, url, isExternal: true, isLocal?: boolean }
+                this._audioEl = null;
+                this._activeExternalUrl = null;
+                this._activeExternalTrackMeta = null;
+                this._activeExternalFallbackUrls = [];
+                this._pendingMatchSeekSec = null;
+                this._raceAnthemFailed = false;
+                // 免費全球 CDN 音檔分流（公網 / Render 優先走免費 jsDelivr CDN，0 Render 流量；本機／教室區網自動走 /audio/）
+                this.audioCdnBase = 'https://cdn.jsdelivr.net/gh/joe761124-dev/drone-soccer-simulator@main/drone_soccer_sim/audio';
+                // 開始畫面 / 主大廳專屬無縫循環配樂（56 小節 162 BPM 精準剪輯，Web Audio 零縫隙循環）
+                this.lobbyAudioFile = 'lobby_theme.mp3';
+                this.lobbyAudioUrl = '/audio/lobby_theme.mp3';
+                this.lobbyExactLoopSec = 82.96492;
+                this._lobbyBuffer = null;
+                this._lobbyLoopStart = 0;
+                this._lobbyLoopEnd = 82.96492;
+                this._lobbyBufferLoading = false;
+                this._lobbyBufferFailed = false;
+                this._lobbySourceNode = null;
+                this._lobbyGainNode = null;
                 this.selectedRaceBgmId = this._loadSavedRaceBgmId();
             }
 
+            _isLocalOrLanHost() {
+                if (typeof window === 'undefined' || !window.location) return true;
+                const h = (window.location.hostname || '').toLowerCase();
+                if (!h || h === 'localhost' || h === '127.0.0.1' || h === '::1' || h.endsWith('.local')) return true;
+                if (/^10\.\d+\.\d+\.\d+$/.test(h)) return true;
+                if (/^192\.168\.\d+\.\d+$/.test(h)) return true;
+                if (/^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(h)) return true;
+                return false;
+            }
+
+            // 三層智慧分流：公網／Render 優先免費 jsDelivr CDN（0 Render 流量）→ 備援 /audio/；教室區網直讀本機 /audio/
+            _resolveAudioCandidateUrls(filenameOrPath) {
+                if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') return [];
+                const cleanFile = String(filenameOrPath || '').replace(/^\/?audio\//i, '').trim();
+                if (!cleanFile) return [];
+                const localUrl = `/audio/${encodeURIComponent(cleanFile)}`;
+                if (this._isLocalOrLanHost() || !this.audioCdnBase) {
+                    return [localUrl];
+                }
+                const cdnUrl = `${this.audioCdnBase}/${encodeURIComponent(cleanFile)}`;
+                return [cdnUrl, localUrl];
+            }
+
+            getAllRaceBgmOptions() {
+                const isFileProto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:');
+                const builtinCatalog = RACE_BGM_CATALOG.filter(t => !(t.isMatchSyncedAudio && (isFileProto || this._raceAnthemFailed)));
+                return [...this.externalAudioTracks, ...builtinCatalog];
+            }
+
+            _findExternalTrack(trackId) {
+                const ext = this.externalAudioTracks.find(t => t.id === trackId);
+                if (ext) return ext;
+                const isFileProto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:');
+                if (!isFileProto && !this._raceAnthemFailed) {
+                    const builtinExt = RACE_BGM_CATALOG.find(t => t.id === trackId && t.isExternal && t.url);
+                    if (builtinExt) return builtinExt;
+                }
+                return null;
+            }
+
             _loadSavedRaceBgmId() {
+                const isFileProto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:');
                 try {
                     const saved = localStorage.getItem(RACE_BGM_STORAGE_KEY);
-                    if (saved && RACE_BGM_CATALOG.some(t => t.id === saved)) return saved;
+                    if (saved && (saved.startsWith('AUDIO_FILE:') || RACE_BGM_CATALOG.some(t => t.id === saved))) {
+                        if (saved === 'RACE_ANTHEM_3MIN' && isFileProto) return 'RACE_MELODIC_DNB_FB';
+                        return saved;
+                    }
                 } catch (_) {}
-                return 'RACE_TURBO_CIRCUIT';
+                return isFileProto ? 'RACE_MELODIC_DNB_FB' : 'RACE_ANTHEM_3MIN';
             }
 
             getRaceBgmMeta(trackId) {
                 const id = trackId || this.selectedRaceBgmId;
-                return RACE_BGM_CATALOG.find(t => t.id === id) || RACE_BGM_CATALOG[0];
+                const all = this.getAllRaceBgmOptions();
+                return all.find(t => t.id === id) || RACE_BGM_CATALOG[0];
+            }
+
+            async loadServerAudioTracks() {
+                if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') return;
+                try {
+                    const resp = await fetch('/api/audio-tracks', { cache: 'no-cache' });
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    if (!data || !Array.isArray(data.tracks)) return;
+                    const localOnes = this.externalAudioTracks.filter(t => t.isLocal);
+                    const serverOnes = data.tracks.map(t => ({
+                        id: t.id,
+                        label: `💿 外部音檔：${t.name}${t.sizeKB ? ` (${(t.sizeKB / 1024).toFixed(1)}MB)` : ''}`,
+                        shortName: t.name.slice(0, 12),
+                        url: t.url,
+                        isExternal: true,
+                        isLocal: false
+                    }));
+                    this.externalAudioTracks = [...localOnes, ...serverOnes];
+                    // 若之前記住的伺服器音檔已移除，自動回退至預設 162 BPM Melodic DnB × Future Bass
+                    if (this.selectedRaceBgmId.startsWith('AUDIO_FILE:') && !this._findExternalTrack(this.selectedRaceBgmId)) {
+                        this.selectedRaceBgmId = 'RACE_MELODIC_DNB_FB';
+                    }
+                    this.syncRaceBgmSelectorsUI();
+                } catch (_) {}
+            }
+
+            importLocalAudioFile(file) {
+                if (!file) return null;
+                try {
+                    const blobUrl = URL.createObjectURL(file);
+                    const cleanName = String(file.name || '自訂音樂').replace(/\.(mp3|ogg|wav|m4a|aac|flac)$/i, '').trim() || '自訂音樂';
+                    const id = `LOCAL_MP3:${Date.now()}_${cleanName.slice(0, 18)}`;
+                    const entry = {
+                        id,
+                        label: `📂 本機 MP3：${cleanName}`,
+                        shortName: cleanName.slice(0, 10),
+                        url: blobUrl,
+                        isExternal: true,
+                        isLocal: true
+                    };
+                    // 保留最多 8 首本機匯入曲目，避免記憶體累積
+                    const prevLocals = this.externalAudioTracks.filter(t => t.isLocal);
+                    const serverOnes = this.externalAudioTracks.filter(t => !t.isLocal);
+                    this.externalAudioTracks = [entry, ...prevLocals.slice(0, 7), ...serverOnes];
+                    this.setRaceBgmTrack(id, true);
+                    if (typeof showRefereeBanner === 'function') {
+                        showRefereeBanner(`📂 已匯入並試聽本機音檔：【${cleanName}】（0 伺服器流量）`);
+                    }
+                    return entry;
+                } catch (_) {
+                    return null;
+                }
             }
 
             setRaceBgmTrack(trackId, autoPreview = false) {
-                const valid = RACE_BGM_CATALOG.some(t => t.id === trackId) ? trackId : 'RACE_TURBO_CIRCUIT';
+                const all = this.getAllRaceBgmOptions();
+                const valid = all.some(t => t.id === trackId) ? trackId : 'RACE_MELODIC_DNB_FB';
                 this.selectedRaceBgmId = valid;
-                try { localStorage.setItem(RACE_BGM_STORAGE_KEY, valid); } catch (_) {}
+                if (!valid.startsWith('LOCAL_MP3:')) {
+                    try { localStorage.setItem(RACE_BGM_STORAGE_KEY, valid); } catch (_) {}
+                }
                 this.syncRaceBgmSelectorsUI();
 
                 if (autoPreview) {
@@ -5374,12 +5764,13 @@ button { cursor: pointer; }
                 if (!this.isPreviewingRaceBgm) return;
                 this.isPreviewingRaceBgm = false;
                 this.syncRaceBgmSelectorsUI();
-                if (this.ctx) this.syncBGMForCurrentContext();
+                if (this.ctx || this._audioEl) this.syncBGMForCurrentContext();
             }
 
             cycleRaceBgmTrack(showBanner = true) {
-                const idx = RACE_BGM_CATALOG.findIndex(t => t.id === this.selectedRaceBgmId);
-                const next = RACE_BGM_CATALOG[(idx + 1) % RACE_BGM_CATALOG.length];
+                const all = this.getAllRaceBgmOptions();
+                const idx = all.findIndex(t => t.id === this.selectedRaceBgmId);
+                const next = all[(idx + 1) % all.length];
                 this.setRaceBgmTrack(next.id, false);
                 if (!this.bgmEnabled) {
                     this.toggleBGM();
@@ -5395,13 +5786,27 @@ button { cursor: pointer; }
 
             syncRaceBgmSelectorsUI() {
                 const sel = document.getElementById('select-race-bgm');
-                if (sel && sel.value !== this.selectedRaceBgmId) {
-                    sel.value = this.selectedRaceBgmId;
+                if (sel) {
+                    const all = this.getAllRaceBgmOptions();
+                    const sig = all.map(t => `${t.id}|${t.label}`).join('\n');
+                    if (sel.dataset.optsSig !== sig) {
+                        sel.dataset.optsSig = sig;
+                        sel.innerHTML = '';
+                        all.forEach(t => {
+                            const opt = document.createElement('option');
+                            opt.value = t.id;
+                            opt.textContent = t.label;
+                            sel.appendChild(opt);
+                        });
+                    }
+                    if (sel.value !== this.selectedRaceBgmId) {
+                        sel.value = this.selectedRaceBgmId;
+                    }
                 }
                 const prevBtn = document.getElementById('btn-preview-race-bgm');
                 if (prevBtn) {
                     const playingPreview = !!(this.isPreviewingRaceBgm && this.bgmEnabled && this.currentTrackId === this.selectedRaceBgmId);
-                    prevBtn.textContent = playingPreview ? '⏹ 停止試聽' : '▶ 試聽';
+                    prevBtn.textContent = playingPreview ? '⏹ 停止' : '▶ 試聽';
                     prevBtn.style.borderColor = playingPreview ? 'rgba(241, 204, 122, 0.85)' : 'rgba(91, 163, 214, 0.65)';
                     prevBtn.style.background = playingPreview ? 'rgba(214, 169, 77, 0.28)' : 'rgba(57, 125, 173, 0.30)';
                 }
@@ -5415,7 +5820,7 @@ button { cursor: pointer; }
             _ensureNoiseBuffer() {
                 if (this._noiseBuffer || !this.ctx) return;
                 const sr = this.ctx.sampleRate || 44100;
-                const len = Math.floor(sr * 0.35);
+                const len = Math.floor(sr * 0.65);
                 const buf = this.ctx.createBuffer(1, len, sr);
                 const data = buf.getChannelData(0);
                 for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -5427,7 +5832,7 @@ button { cursor: pointer; }
                     if (this.ctx.state === 'suspended') {
                         this.ctx.resume().catch(() => {});
                     }
-                    if (!this.bgmTimerId && this.bgmEnabled) {
+                    if (!this.bgmTimerId && !this._activeExternalUrl && !this._lobbySourceNode && !this._lobbyBufferLoading && this.bgmEnabled) {
                         this.syncBGMForCurrentContext();
                     }
                     return;
@@ -5438,21 +5843,84 @@ button { cursor: pointer; }
                     this.ctx = new AudioCtx();
                     this._ensureNoiseBuffer();
 
+                    // 錄音室母帶動態壓縮 ＋ 主濾波 ＋ 共用音軌濾波器（零每拍重建 BiquadFilter、徹底杜絕音訊執行緒過載卡頓！）
                     this.bgmMasterBus = this.ctx.createGain();
+                    this.bgmSidechainBus = this.ctx.createGain();
+                    this.bgmSidechainBus.gain.value = 1.0;
+
                     this.bgmMasterFilter = this.ctx.createBiquadFilter();
                     this.bgmMasterFilter.type = 'lowpass';
-                    this.bgmMasterFilter.frequency.value = 4800;
+                    this.bgmMasterFilter.frequency.value = 6800;
                     this.bgmMasterFilter.Q.value = 0.7;
 
+                    this.bgmCompressor = this.ctx.createDynamicsCompressor();
+                    this.bgmCompressor.threshold.value = -14;
+                    this.bgmCompressor.knee.value = 18;
+                    this.bgmCompressor.ratio.value = 4;
+                    this.bgmCompressor.attack.value = 0.005;
+                    this.bgmCompressor.release.value = 0.14;
+
+                    // 共用持續型濾波匯流排（取代每顆音符重建濾波器，CPU 佔用暴降 80%）
+                    this.bgmLeadFilter = this.ctx.createBiquadFilter();
+                    this.bgmLeadFilter.type = 'lowpass';
+                    this.bgmLeadFilter.frequency.value = 3800;
+                    this.bgmLeadFilter.Q.value = 1.2;
+                    this.bgmLeadFilter.connect(this.bgmMasterBus);
+
+                    this.bgmBassFilter = this.ctx.createBiquadFilter();
+                    this.bgmBassFilter.type = 'lowpass';
+                    this.bgmBassFilter.frequency.value = 720;
+                    this.bgmBassFilter.Q.value = 1.6;
+                    this.bgmBassFilter.connect(this.bgmMasterBus);
+
+                    this.bgmPadFilter = this.ctx.createBiquadFilter();
+                    this.bgmPadFilter.type = 'lowpass';
+                    this.bgmPadFilter.frequency.value = 1400;
+                    this.bgmPadFilter.Q.value = 0.7;
+                    this.bgmPadFilter.connect(this.bgmMasterBus);
+
+                    this.bgmSnareFilter = this.ctx.createBiquadFilter();
+                    this.bgmSnareFilter.type = 'bandpass';
+                    this.bgmSnareFilter.frequency.value = 2200;
+                    this.bgmSnareFilter.Q.value = 0.95;
+                    this.bgmSnareFilter.connect(this.bgmMasterBus);
+
+                    this.bgmHatFilter = this.ctx.createBiquadFilter();
+                    this.bgmHatFilter.type = 'highpass';
+                    this.bgmHatFilter.frequency.value = 6800;
+                    this.bgmHatFilter.connect(this.bgmMasterBus);
+
+                    // 節拍同步立體聲回音 (共用單一 Send Bus，絕不累積殭屍 GainNode！)
+                    this.bgmDelaySendBus = this.ctx.createGain();
+                    this.bgmDelaySendBus.gain.value = 0.22;
+                    this.bgmDelayNode = this.ctx.createDelay(1.0);
+                    this.bgmDelayNode.delayTime.value = 0.278;
+                    this.bgmDelayFeedback = this.ctx.createGain();
+                    this.bgmDelayFeedback.gain.value = 0.28;
+                    const delayFilter = this.ctx.createBiquadFilter();
+                    delayFilter.type = 'lowpass';
+                    delayFilter.frequency.value = 2600;
+                    this.bgmDelayWet = this.ctx.createGain();
+                    this.bgmDelayWet.gain.value = 0.22;
+
+                    this.bgmDelaySendBus.connect(this.bgmDelayNode);
+                    this.bgmDelayNode.connect(delayFilter);
+                    delayFilter.connect(this.bgmDelayFeedback);
+                    this.bgmDelayFeedback.connect(this.bgmDelayNode);
+                    delayFilter.connect(this.bgmDelayWet);
+                    this.bgmDelayWet.connect(this.bgmMasterBus);
+
+                    this.bgmSidechainBus.connect(this.bgmMasterBus);
                     this.bgmMasterBus.connect(this.bgmMasterFilter);
-                    this.bgmMasterFilter.connect(this.ctx.destination);
+                    this.bgmMasterFilter.connect(this.bgmCompressor);
+                    this.bgmCompressor.connect(this.ctx.destination);
 
                     this.syncBGMForCurrentContext();
                 } catch (_) {
                     this.ctx = null;
                 }
             }
-            // 已永久移除吵雜的無人機馬達持續嗡嗡聲，改由配樂大師各模式專屬與自選競速背景音樂陪伴飛行！
+            // 已永久移除吵雜的無人機馬達持續嗡嗡聲，改由配樂大師各模式專屬、多段落 Future DnB 與外部 MP3 陪伴飛行！
             updateMotorSound() {}
             playCollisionClack() {}
             playNetThud() {}
@@ -5469,8 +5937,7 @@ button { cursor: pointer; }
                 if (['CAMPAIGN_1', 'CAMPAIGN_2', 'CAMPAIGN_3', 'CAMPAIGN_4', 'FREE_FLIGHT'].includes(m)) {
                     return 'CAMPAIGN_ADVENTURE';
                 }
-                // 所有競賽／足球／穿環／攻守／防守挑戰模式，皆使用玩家自選的競速音樂
-                return this.selectedRaceBgmId || 'RACE_TURBO_CIRCUIT';
+                return this.selectedRaceBgmId || 'RACE_MELODIC_DNB_FB';
             }
 
             syncBGMForCurrentContext() {
@@ -5482,37 +5949,338 @@ button { cursor: pointer; }
                 this.syncRaceBgmSelectorsUI();
             }
 
+            _stopExternalAudio() {
+                if (this._audioEl) {
+                    try {
+                        this._audioEl.pause();
+                        this._audioEl.currentTime = 0;
+                    } catch (_) {}
+                }
+                this._activeExternalUrl = null;
+                this._activeExternalTrackMeta = null;
+                this._activeExternalFallbackUrls = [];
+                this._pendingMatchSeekSec = null;
+            }
+
+            // 3 分鐘整場比賽同步配樂：自動對齊比賽剩餘秒數，在 00:00 終場哨聲時剛好落下史詩尾奏！
+            syncMatchAudioToClock(timeRemaining, isPaused = false, forceSeek = false) {
+                const meta = this._activeExternalTrackMeta;
+                if (!meta || !meta.isMatchSyncedAudio || this.isPreviewingRaceBgm || !this._audioEl) return;
+                if (!this.enabled || !this.bgmEnabled) return;
+
+                const syncTotal = meta.matchSyncSec || 180.0;
+                const rem = Math.max(0, Number(timeRemaining) || 0);
+
+                // 單人暫停時凍結音樂進度，恢復比賽後無縫銜接不跑拍
+                if (isPaused) {
+                    if (!this._audioEl.paused) {
+                        try { this._audioEl.pause(); } catch (_) {}
+                    }
+                    return;
+                }
+
+                // 比賽剩餘 0 秒：讓最後尾奏自然收尾，絕不重頭循環
+                if (rem <= 0) {
+                    this._audioEl.loop = false;
+                    return;
+                }
+
+                const targetSec = Math.max(0, Math.min(syncTotal - 0.5, syncTotal - rem));
+                this._audioEl.loop = false;
+
+                if (forceSeek || Math.abs((this._audioEl.currentTime || 0) - targetSec) > 2.2) {
+                    if (this._audioEl.readyState >= 1) {
+                        try { this._audioEl.currentTime = targetSec; } catch (_) {}
+                        this._pendingMatchSeekSec = null;
+                    } else {
+                        this._pendingMatchSeekSec = targetSec;
+                    }
+                }
+                if (this._audioEl.paused && !this._audioEl.ended) {
+                    this._audioEl.play().catch(() => {});
+                }
+            }
+
+            _stopLobbyBuffer() {
+                if (this._lobbySourceNode) {
+                    try { this._lobbySourceNode.stop(); } catch (_) {}
+                    try { this._lobbySourceNode.disconnect(); } catch (_) {}
+                    this._lobbySourceNode = null;
+                }
+                if (this._lobbyGainNode) {
+                    try { this._lobbyGainNode.disconnect(); } catch (_) {}
+                    this._lobbyGainNode = null;
+                }
+            }
+
+            _startLobbyBufferLoop() {
+                if (!this.ctx || !this._lobbyBuffer) return false;
+                if (this.currentTrackId !== 'LOBBY_THEME') return false;
+                if (!this.enabled || !this.bgmEnabled) return false;
+                if (this.bgmTimerId) {
+                    clearInterval(this.bgmTimerId);
+                    this.bgmTimerId = null;
+                }
+                this._stopExternalAudio();
+                this._stopLobbyBuffer();
+                try {
+                    const gainNode = this.ctx.createGain();
+                    const now = this.ctx.currentTime;
+                    gainNode.gain.setValueAtTime(0.0001, now);
+                    gainNode.gain.linearRampToValueAtTime(0.46, now + 0.18);
+                    gainNode.connect(this.ctx.destination);
+
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = this._lobbyBuffer;
+                    src.loop = true;
+                    src.loopStart = this._lobbyLoopStart;
+                    src.loopEnd = this._lobbyLoopEnd;
+                    src.connect(gainNode);
+                    src.start(0, this._lobbyLoopStart);
+
+                    this._lobbyGainNode = gainNode;
+                    this._lobbySourceNode = src;
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            _playLobbyCustomAudio() {
+                if (!this.ctx || this._lobbyBufferFailed) return false;
+                if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') {
+                    return false;
+                }
+                if (this.currentTrackId === 'LOBBY_THEME' && (this._lobbySourceNode || this._lobbyBufferLoading)) {
+                    return true;
+                }
+                this.stopBGM();
+                this.currentTrackId = 'LOBBY_THEME';
+
+                if (this._lobbyBuffer) {
+                    if (this.enabled && this.bgmEnabled) {
+                        this._startLobbyBufferLoop();
+                    }
+                    return true;
+                }
+
+                const candidates = this._resolveAudioCandidateUrls(this.lobbyAudioFile || this.lobbyAudioUrl);
+                if (!candidates.length) return false;
+
+                this._lobbyBufferLoading = true;
+                const fetchFirstWorking = async () => {
+                    let lastErr = null;
+                    for (const url of candidates) {
+                        try {
+                            const resp = await fetch(url, { mode: 'cors' });
+                            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                            return await resp.arrayBuffer();
+                        } catch (err) {
+                            lastErr = err;
+                        }
+                    }
+                    throw lastErr || new Error('All lobby audio URLs failed');
+                };
+                fetchFirstWorking()
+                    .then(ab => this.ctx ? this.ctx.decodeAudioData(ab) : Promise.reject(new Error('no ctx')))
+                    .then(buf => {
+                        this._lobbyBufferLoading = false;
+                        // 自動偵測並跳過 MP3 編碼器開頭靜音延遲（~25-50ms），鎖定精確 56 小節無縫循環點
+                        const ch0 = buf.getChannelData(0);
+                        let firstIdx = 0;
+                        const maxScan = Math.min(ch0.length, Math.floor(buf.sampleRate * 0.15));
+                        for (let i = 0; i < maxScan; i++) {
+                            if (Math.abs(ch0[i]) > 0.008) {
+                                firstIdx = Math.max(0, i - 8);
+                                break;
+                            }
+                        }
+                        const startSec = firstIdx / buf.sampleRate;
+                        this._lobbyBuffer = buf;
+                        this._lobbyLoopStart = startSec;
+                        this._lobbyLoopEnd = Math.min(buf.duration, startSec + this.lobbyExactLoopSec);
+                        if (this.currentTrackId === 'LOBBY_THEME' && this.enabled && this.bgmEnabled) {
+                            this._startLobbyBufferLoop();
+                        }
+                    })
+                    .catch(() => {
+                        this._lobbyBufferLoading = false;
+                        this._lobbyBufferFailed = true;
+                        // 離線或找不到音檔時自動回退內建合成配樂
+                        if (this.currentTrackId === 'LOBBY_THEME') {
+                            this.currentTrackId = null;
+                            this.playBGMTrack('LOBBY_THEME');
+                        }
+                    });
+                return true;
+            }
+
             playBGMTrack(trackId) {
+                // (A) 開始畫面 / 主大廳專屬音檔（無縫循環 Web Audio Buffer，離線時自動回退內建合成）
+                if (trackId === 'LOBBY_THEME' && this.ctx && !this._lobbyBufferFailed && typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:') {
+                    if (this._playLobbyCustomAudio()) return;
+                }
+
+                // (B) 檢查是否為內建完整母帶音檔 (3分鐘比賽同步版) / 外部伺服器音檔 / 本機匯入 MP3
+                const extTrack = this._findExternalTrack(trackId);
+                if (extTrack) {
+                    const isSyncedMatchMode = !!(extTrack.isMatchSyncedAudio && !this.isPreviewingRaceBgm);
+                    const candidateUrls = extTrack.isMatchSyncedAudio
+                        ? this._resolveAudioCandidateUrls(extTrack.url)
+                        : [extTrack.url];
+                    const primaryUrl = candidateUrls[0] || extTrack.url;
+                    if (this.currentTrackId === trackId && this._activeExternalUrl && candidateUrls.includes(this._activeExternalUrl) && this._audioEl && !this._audioEl.paused) {
+                        if (isSyncedMatchMode && typeof matchState !== 'undefined' && matchState) {
+                            this.syncMatchAudioToClock(matchState.timeRemaining, !!matchState.isPaused, false);
+                        }
+                        return;
+                    }
+                    this.stopBGM();
+                    this.currentTrackId = trackId;
+                    this._activeExternalUrl = primaryUrl;
+                    this._activeExternalTrackMeta = extTrack;
+                    this._activeExternalFallbackUrls = candidateUrls.slice(1);
+                    if (!this._audioEl) {
+                        this._audioEl = new Audio();
+                        this._audioEl.preload = 'auto';
+                        this._audioEl.crossOrigin = 'anonymous';
+                        this._audioEl.addEventListener('loadedmetadata', () => {
+                            if (typeof this._pendingMatchSeekSec === 'number' && this._audioEl) {
+                                try {
+                                    const maxSeek = Math.max(0, (this._audioEl.duration || 180) - 0.5);
+                                    this._audioEl.currentTime = Math.min(this._pendingMatchSeekSec, maxSeek);
+                                } catch (_) {}
+                                this._pendingMatchSeekSec = null;
+                            }
+                        });
+                        this._audioEl.addEventListener('error', () => {
+                            // 若免費 CDN 尚未推送或被校網擋住，自動無縫切換至備援網址 (/audio/...)
+                            if (this._activeExternalFallbackUrls && this._activeExternalFallbackUrls.length > 0 && this._audioEl) {
+                                const nextUrl = this._activeExternalFallbackUrls.shift();
+                                this._activeExternalUrl = nextUrl;
+                                this._audioEl.src = nextUrl;
+                                if (this.enabled && this.bgmEnabled) {
+                                    this._audioEl.play().catch(() => {});
+                                }
+                                return;
+                            }
+                            if (this.currentTrackId === 'RACE_ANTHEM_3MIN') {
+                                this._raceAnthemFailed = true;
+                                this.selectedRaceBgmId = 'RACE_MELODIC_DNB_FB';
+                                this.syncRaceBgmSelectorsUI();
+                                this.currentTrackId = null;
+                                this.playBGMTrack('RACE_MELODIC_DNB_FB');
+                            }
+                        });
+                    }
+                    this._audioEl.loop = !isSyncedMatchMode;
+                    this._audioEl.src = primaryUrl;
+                    this._audioEl.volume = (this.enabled && this.bgmEnabled) ? 0.54 : 0;
+
+                    if (isSyncedMatchMode && typeof matchState !== 'undefined' && matchState) {
+                        const syncTotal = extTrack.matchSyncSec || 180.0;
+                        const rem = Math.max(0, Number(matchState.timeRemaining) || syncTotal);
+                        const startSec = Math.max(0, Math.min(syncTotal - 0.5, syncTotal - rem));
+                        this._pendingMatchSeekSec = startSec;
+                    } else {
+                        this._pendingMatchSeekSec = 0;
+                    }
+
+                    if (this.enabled && this.bgmEnabled) {
+                        const pausedInSolo = isSyncedMatchMode && typeof matchState !== 'undefined' && matchState && matchState.isPaused;
+                        if (!pausedInSolo) {
+                            this._audioEl.play().catch(() => {});
+                        }
+                    }
+                    return;
+                }
+
+                // (C) 內建 Web Audio API 程序化多軌合成配樂
                 if (!this.ctx || !this.bgmMasterBus) return;
                 if (this.currentTrackId === trackId && this.bgmTimerId) return;
                 this.stopBGM();
-                const track = BGM_TRACKS[trackId];
+                const track = BGM_TRACKS[trackId] || BGM_TRACKS.RACE_MELODIC_DNB_FB;
                 if (!track) return;
 
-                this.currentTrackId = trackId;
+                this.currentTrackId = track.id;
                 this.bgmStepIndex = 0;
+                this.bgmSectionPos = 0;
+                const nowCtx = this.ctx.currentTime;
                 const targetGain = (this.enabled && this.bgmEnabled) ? track.masterGain : 0;
-                this.bgmMasterBus.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.08);
+                this.bgmMasterBus.gain.setTargetAtTime(targetGain, nowCtx, 0.06);
                 if (this.bgmMasterFilter) {
-                    this.bgmMasterFilter.frequency.setTargetAtTime(track.masterFilterFreq || 4800, this.ctx.currentTime, 0.08);
+                    this.bgmMasterFilter.frequency.setTargetAtTime(track.masterFilterFreq || 6000, nowCtx, 0.06);
+                }
+                const sp = track.synthParams || {};
+                if (this.bgmLeadFilter && sp.lead) {
+                    this.bgmLeadFilter.frequency.setTargetAtTime(sp.lead.filterFreq || 3200, nowCtx, 0.04);
+                    this.bgmLeadFilter.Q.setTargetAtTime(sp.lead.filterQ || 1.2, nowCtx, 0.04);
+                }
+                if (this.bgmBassFilter && sp.bass) {
+                    this.bgmBassFilter.frequency.setTargetAtTime(sp.bass.filterFreq || 680, nowCtx, 0.04);
+                    this.bgmBassFilter.Q.setTargetAtTime(sp.bass.filterQ || 1.6, nowCtx, 0.04);
+                }
+                if (this.bgmPadFilter && sp.pad) {
+                    this.bgmPadFilter.frequency.setTargetAtTime(sp.pad.filterFreq || 1300, nowCtx, 0.04);
+                }
+                if (this.bgmDelayNode && track.delayTimeSec) {
+                    this.bgmDelayNode.delayTime.setTargetAtTime(track.delayTimeSec, nowCtx, 0.05);
+                }
+                if (this.bgmDelayWet) {
+                    this.bgmDelayWet.gain.setTargetAtTime(track.useDelaySend ? 0.22 : 0.0, nowCtx, 0.05);
                 }
 
-                const loopLen = track.loopLength || 32;
-                const tick = () => {
-                    if (this.ctx && this.ctx.state === 'running' && this.enabled && this.bgmEnabled) {
-                        this._triggerBGMStep(track, this.bgmStepIndex);
+                // 專業 Web Audio 硬體時鐘前瞻排程器 (Lookahead Scheduler)：
+                // 每 25ms 預先排程未來 150ms 內的精準音訊時間點，完全不受 3D WebGL 畫面更新或主執行緒抖動影響！
+                const stepSec = (track.stepTimeMs || 120) / 1000;
+                this._nextStepTime = nowCtx + 0.05;
+                const scheduleAhead = () => {
+                    if (!this.ctx || this.currentTrackId !== track.id) return;
+                    if (this.ctx.state !== 'running' || !this.enabled || !this.bgmEnabled) {
+                        this._nextStepTime = this.ctx.currentTime + 0.06;
+                        return;
                     }
-                    this.bgmStepIndex = (this.bgmStepIndex + 1) % loopLen;
-                    this.bgmTimerId = setTimeout(tick, track.stepTimeMs);
+                    const curT = this.ctx.currentTime;
+                    // 若瀏覽器切背景後恢復，直接對齊現在時間，避免一次爆發數十拍
+                    if (this._nextStepTime < curT - 0.20) {
+                        this._nextStepTime = curT + 0.04;
+                    }
+                    let guard = 0;
+                    while (this._nextStepTime < curT + 0.15 && guard < 6) {
+                        guard++;
+                        const when = Math.max(curT + 0.005, this._nextStepTime);
+                        if (track.sections && Array.isArray(track.sectionOrder)) {
+                            const secName = track.sectionOrder[this.bgmSectionPos] || track.sectionOrder[0];
+                            const sec = track.sections[secName];
+                            if (sec) {
+                                this._triggerBGMStep(track, this.bgmStepIndex, sec, when);
+                                this.bgmStepIndex++;
+                                if (this.bgmStepIndex >= (sec.length || 64)) {
+                                    this.bgmStepIndex = 0;
+                                    this.bgmSectionPos++;
+                                    if (this.bgmSectionPos >= track.sectionOrder.length) {
+                                        this.bgmSectionPos = (typeof track.loopFromSectionIndex === 'number') ? track.loopFromSectionIndex : 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            this._triggerBGMStep(track, this.bgmStepIndex, track, when);
+                            this.bgmStepIndex = (this.bgmStepIndex + 1) % (track.loopLength || 32);
+                        }
+                        this._nextStepTime += stepSec;
+                    }
                 };
-                tick();
+                scheduleAhead();
+                this.bgmTimerId = setInterval(scheduleAhead, 25);
             }
 
             stopBGM() {
                 if (this.bgmTimerId) {
-                    clearTimeout(this.bgmTimerId);
+                    clearInterval(this.bgmTimerId);
                     this.bgmTimerId = null;
                 }
+                this._stopExternalAudio();
+                this._stopLobbyBuffer();
                 this.currentTrackId = null;
             }
 
@@ -5521,92 +6289,268 @@ button { cursor: pointer; }
                 this.bgmEnabled = !this.bgmEnabled;
                 this.enabled = this.bgmEnabled;
                 if (!this.bgmEnabled) this.isPreviewingRaceBgm = false;
+                if (this._audioEl && this._activeExternalUrl) {
+                    this._audioEl.volume = this.bgmEnabled ? 0.55 : 0;
+                    if (this.bgmEnabled) this._audioEl.play().catch(() => {});
+                    else this._audioEl.pause();
+                }
+                if (this.currentTrackId === 'LOBBY_THEME' && this._lobbyBuffer) {
+                    if (this.bgmEnabled) this._startLobbyBufferLoop();
+                    else this._stopLobbyBuffer();
+                }
                 if (this.ctx && this.bgmMasterBus) {
                     const track = BGM_TRACKS[this.currentTrackId];
-                    const g = (this.bgmEnabled && track) ? track.masterGain : 0;
+                    const g = (this.bgmEnabled && track && !this._lobbySourceNode) ? track.masterGain : 0;
                     this.bgmMasterBus.gain.setTargetAtTime(g, this.ctx.currentTime, 0.05);
                 }
-                if (this.bgmEnabled && !this.bgmTimerId) {
+                if (this.bgmEnabled && !this.bgmTimerId && !this._activeExternalUrl && !this._lobbySourceNode && !this._lobbyBufferLoading) {
                     this.syncBGMForCurrentContext();
                 }
                 this.syncRaceBgmSelectorsUI();
                 return this.bgmEnabled;
             }
 
-            _triggerBGMStep(track, step) {
-                const now = this.ctx.currentTime;
+            _triggerSidechainDuck(when, duckFloor = 0.28, releaseSec = 0.125) {
+                if (!this.bgmSidechainBus) return;
+                const g = this.bgmSidechainBus.gain;
+                const t0 = Math.max(this.ctx.currentTime, when);
+                g.setValueAtTime(Math.max(0.22, duckFloor), t0);
+                g.linearRampToValueAtTime(1.0, t0 + releaseSec);
+            }
+
+            _triggerBGMStep(track, step, seqSrc, when) {
+                const src = seqSrc || track;
+                const now = (typeof when === 'number') ? when : this.ctx.currentTime;
                 const p = track.synthParams;
-                const leadFreq = track.leadSeq && track.leadSeq[step];
+
+                // 1. Future Bass 側鏈立體超級鋸齒和弦 (SuperSaw Swell)
+                const fbChord = src.fbChordSeq && src.fbChordSeq[step];
+                if (Array.isArray(fbChord) && p.fbChord) {
+                    this._playFutureBassChord(fbChord, p.fbChord, now);
+                }
+
+                // 2. 主旋律 Lead
+                const leadFreq = src.leadSeq && src.leadSeq[step];
                 if (leadFreq && leadFreq > 0) {
-                    this._playWarmBGMNote(leadFreq, p.lead, now);
+                    this._playWarmBGMNote(leadFreq, p.lead, now, this.bgmLeadFilter);
                 }
-                const arpFreq = track.arpSeq && track.arpSeq[step];
+
+                // 3. 高速琶音 Arp
+                const arpFreq = src.arpSeq && src.arpSeq[step];
                 if (arpFreq && arpFreq > 0 && p.arp) {
-                    this._playWarmBGMNote(arpFreq, p.arp, now);
+                    this._playWarmBGMNote(arpFreq, p.arp, now, this.bgmLeadFilter);
                 }
-                const padChord = track.padSeq && track.padSeq[step];
+
+                // 4. 鋪底和弦 Pad
+                const padChord = src.padSeq && src.padSeq[step];
                 if (Array.isArray(padChord)) {
-                    padChord.forEach(freq => this._playWarmBGMNote(freq, p.pad, now));
+                    padChord.forEach(freq => this._playWarmBGMNote(freq, p.pad, now, this.bgmPadFilter));
                 }
-                const bassFreq = track.bassSeq && track.bassSeq[step];
+
+                // 5. 低音貝斯（支援 Melodic DnB 雙層 Sub+Mid 低音與經典低音）
+                const bassFreq = src.bassSeq && src.bassSeq[step];
                 if (bassFreq && bassFreq > 0) {
-                    this._playWarmBGMNote(bassFreq, p.bass, now);
+                    if (p.bass && p.bass.subGain) {
+                        this._playMelodicDnBBass(bassFreq, p.bass, now);
+                    } else {
+                        this._playWarmBGMNote(bassFreq, p.bass, now, this.bgmBassFilter);
+                    }
                 }
-                if (p.perc && p.perc.enabled && track.drumSeq) {
-                    const hit = track.drumSeq[step];
+
+                // 6. 鼓組與切分打擊（含 Ghost Snare、Rim、Crash 與側鏈壓縮觸發）
+                if (p.perc && p.perc.enabled && src.drumSeq) {
+                    const hit = src.drumSeq[step];
                     if (hit === 'K') {
                         this._playSoftKick(p.perc, now);
+                        if (p.perc.sidechain) this._triggerSidechainDuck(now, 0.28, 0.13);
                     } else if (hit === 'S') {
                         this._playCrispSnare(p.perc, now);
+                        if (p.perc.sidechain) this._triggerSidechainDuck(now, 0.62, 0.09);
+                    } else if (hit === 'G') {
+                        this._playGhostSnare(p.perc, now);
                     } else if (hit === 'H') {
                         this._playSoftHat(p.perc, now, false);
                     } else if (hit === 'O') {
                         this._playSoftHat(p.perc, now, true);
+                    } else if (hit === 'R') {
+                        this._playRimPerc(p.perc, now);
+                    } else if (hit === 'C') {
+                        this._playCrashCymbal(p.perc, now);
                     } else if (hit === 'X') {
                         this._playSoftKick(p.perc, now);
                         this._playSoftHat(p.perc, now, false);
+                        if (p.perc.sidechain) this._triggerSidechainDuck(now, 0.28, 0.13);
                     } else if (hit === 'Y') {
                         this._playCrispSnare(p.perc, now);
                         this._playSoftHat(p.perc, now, false);
+                        if (p.perc.sidechain) this._triggerSidechainDuck(now, 0.62, 0.09);
+                    } else if (hit === 'Z') {
+                        this._playSoftKick(p.perc, now);
+                        this._playCrashCymbal(p.perc, now);
+                        if (p.perc.sidechain) this._triggerSidechainDuck(now, 0.26, 0.14);
                     }
                 }
             }
 
-            _playWarmBGMNote(freq, params, now) {
+            _playFutureBassChord(freqs, params, now) {
+                if (!params || !Array.isArray(freqs) || freqs.length === 0) return;
+                const flt = this.ctx.createBiquadFilter();
+                const env = this.ctx.createGain();
+                const att = params.attack || 0.028;
+                const dec = params.decay || 0.48;
+                flt.type = 'lowpass';
+                flt.Q.setValueAtTime(1.5, now);
+                flt.frequency.setValueAtTime(params.filterStart || 780, now);
+                flt.frequency.exponentialRampToValueAtTime(params.filterPeak || 4000, now + att + 0.045);
+                flt.frequency.exponentialRampToValueAtTime(params.filterEnd || 1250, now + att + dec);
+
+                const totalGain = (params.gain || 0.072) / Math.sqrt(freqs.length);
+                env.gain.setValueAtTime(0.0001, now);
+                env.gain.linearRampToValueAtTime(totalGain, now + att);
+                env.gain.exponentialRampToValueAtTime(0.0002, now + att + dec);
+
+                flt.connect(env);
+                env.connect(this.bgmSidechainBus || this.bgmMasterBus);
+
+                const detunes = [-11, 11];
+                const stopAt = now + att + dec + 0.03;
+                let lastOsc = null;
+                freqs.forEach(f => {
+                    detunes.forEach(dt => {
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(f, now);
+                        osc.detune.setValueAtTime(dt, now);
+                        osc.connect(flt);
+                        osc.start(now);
+                        osc.stop(stopAt);
+                        lastOsc = osc;
+                    });
+                });
+                if (lastOsc) {
+                    lastOsc.onended = () => {
+                        try { flt.disconnect(); env.disconnect(); } catch (_) {}
+                    };
+                }
+            }
+
+            _playMelodicDnBBass(freq, params, now) {
+                const dur = (params.attack || 0.006) + (params.decay || 0.25);
+                const stopAt = now + dur + 0.03;
+                // 1. 純淨厚實超低音 (Sub Sine)
+                const subOsc = this.ctx.createOscillator();
+                const subEnv = this.ctx.createGain();
+                subOsc.type = 'sine';
+                subOsc.frequency.setValueAtTime(freq, now);
+                subEnv.gain.setValueAtTime(0.0001, now);
+                subEnv.gain.linearRampToValueAtTime(params.subGain || 0.22, now + 0.008);
+                subEnv.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+                subOsc.connect(subEnv);
+                subEnv.connect(this.bgmMasterBus);
+                subOsc.onended = () => { try { subEnv.disconnect(); } catch (_) {} };
+                subOsc.start(now);
+                subOsc.stop(stopAt);
+
+                // 2. 律動感中低音 (Warm Reese Mid-Saw -> 共用低音濾波匯流排)
+                const midOsc = this.ctx.createOscillator();
+                const midEnv = this.ctx.createGain();
+                midOsc.type = 'sawtooth';
+                midOsc.frequency.setValueAtTime(freq * 2, now);
+                midOsc.detune.setValueAtTime(9, now);
+                midEnv.gain.setValueAtTime(0.0001, now);
+                midEnv.gain.linearRampToValueAtTime(params.midGain || 0.12, now + (params.attack || 0.006));
+                midEnv.gain.exponentialRampToValueAtTime(0.0004, now + dur * 0.92);
+                midOsc.connect(midEnv);
+                midEnv.connect(this.bgmBassFilter || this.bgmMasterBus);
+                midOsc.onended = () => { try { midEnv.disconnect(); } catch (_) {} };
+                midOsc.start(now);
+                midOsc.stop(stopAt);
+            }
+
+            _playGhostSnare(perc, now) {
+                this._ensureNoiseBuffer();
+                if (!this._noiseBuffer) return;
+                const src = this.ctx.createBufferSource();
+                src.buffer = this._noiseBuffer;
+                const env = this.ctx.createGain();
+                env.gain.setValueAtTime(perc.ghostGain || 0.06, now);
+                env.gain.exponentialRampToValueAtTime(0.0004, now + 0.055);
+                src.connect(env);
+                env.connect(this.bgmSnareFilter || this.bgmMasterBus);
+                src.onended = () => { try { env.disconnect(); } catch (_) {} };
+                src.start(now);
+                src.stop(now + 0.062);
+            }
+
+            _playRimPerc(perc, now) {
+                const osc = this.ctx.createOscillator();
+                const env = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(840, now);
+                osc.frequency.exponentialRampToValueAtTime(420, now + 0.028);
+                env.gain.setValueAtTime(perc.rimGain || 0.075, now);
+                env.gain.exponentialRampToValueAtTime(0.0004, now + 0.038);
+                osc.connect(env);
+                env.connect(this.bgmMasterBus);
+                osc.onended = () => { try { env.disconnect(); } catch (_) {} };
+                osc.start(now);
+                osc.stop(now + 0.045);
+            }
+
+            _playCrashCymbal(perc, now) {
+                this._ensureNoiseBuffer();
+                if (!this._noiseBuffer) return;
+                const src = this.ctx.createBufferSource();
+                src.buffer = this._noiseBuffer;
+                const env = this.ctx.createGain();
+                env.gain.setValueAtTime(perc.crashGain || 0.10, now);
+                env.gain.exponentialRampToValueAtTime(0.0004, now + 0.45);
+                src.connect(env);
+                env.connect(this.bgmHatFilter || this.bgmMasterBus);
+                src.onended = () => { try { env.disconnect(); } catch (_) {} };
+                src.start(now);
+                src.stop(now + 0.48);
+            }
+
+            _playWarmBGMNote(freq, params, now, targetBus) {
                 if (!params) return;
                 const osc = this.ctx.createOscillator();
-                const filter = this.ctx.createBiquadFilter();
                 const env = this.ctx.createGain();
+                const att = params.attack || 0.01;
+                const dec = params.decay || 0.22;
+                const stopAt = now + att + dec + 0.03;
 
                 osc.type = params.type || 'sine';
                 osc.frequency.setValueAtTime(freq, now);
                 if (params.detuneCents) osc.detune.setValueAtTime(params.detuneCents, now);
 
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(params.filterFreq || 1600, now);
-                filter.Q.setValueAtTime(params.filterQ || 1.0, now);
-
                 env.gain.setValueAtTime(0.0001, now);
-                env.gain.linearRampToValueAtTime(params.gain, now + params.attack);
-                env.gain.exponentialRampToValueAtTime(0.0001, now + params.attack + params.decay);
+                env.gain.linearRampToValueAtTime(params.gain, now + att);
+                env.gain.exponentialRampToValueAtTime(0.0001, now + att + dec);
 
-                osc.connect(filter);
-                filter.connect(env);
-                env.connect(this.bgmMasterBus);
+                osc.connect(env);
+                env.connect(targetBus || this.bgmLeadFilter || this.bgmMasterBus);
+                if (params.delaySend && this.bgmDelaySendBus) {
+                    env.connect(this.bgmDelaySendBus);
+                }
 
+                osc.onended = () => { try { env.disconnect(); } catch (_) {} };
                 osc.start(now);
-                osc.stop(now + params.attack + params.decay + 0.05);
+                osc.stop(stopAt);
 
                 if (params.subType) {
                     const subOsc = this.ctx.createOscillator();
-                    const subGain = this.ctx.createGain();
+                    const subEnv = this.ctx.createGain();
                     subOsc.type = params.subType;
                     subOsc.frequency.setValueAtTime(freq * 0.5, now);
-                    subGain.gain.setValueAtTime(0.32, now);
-                    subOsc.connect(subGain);
-                    subGain.connect(filter);
+                    subEnv.gain.setValueAtTime(0.0001, now);
+                    subEnv.gain.linearRampToValueAtTime(params.gain * 0.30, now + att);
+                    subEnv.gain.exponentialRampToValueAtTime(0.0001, now + att + dec);
+                    subOsc.connect(subEnv);
+                    subEnv.connect(targetBus || this.bgmLeadFilter || this.bgmMasterBus);
+                    subOsc.onended = () => { try { subEnv.disconnect(); } catch (_) {} };
                     subOsc.start(now);
-                    subOsc.stop(now + params.attack + params.decay + 0.05);
+                    subOsc.stop(stopAt);
                 }
             }
 
@@ -5620,6 +6564,7 @@ button { cursor: pointer; }
                 env.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
                 osc.connect(env);
                 env.connect(this.bgmMasterBus);
+                osc.onended = () => { try { env.disconnect(); } catch (_) {} };
                 osc.start(now);
                 osc.stop(now + 0.14);
             }
@@ -5630,18 +6575,14 @@ button { cursor: pointer; }
                 if (this._noiseBuffer) {
                     const src = this.ctx.createBufferSource();
                     src.buffer = this._noiseBuffer;
-                    const bp = this.ctx.createBiquadFilter();
-                    bp.type = 'bandpass';
-                    bp.frequency.setValueAtTime(2150, now);
-                    bp.Q.setValueAtTime(0.9, now);
                     const nEnv = this.ctx.createGain();
                     nEnv.gain.setValueAtTime(gainVal, now);
-                    nEnv.gain.exponentialRampToValueAtTime(0.0005, now + 0.115);
-                    src.connect(bp);
-                    bp.connect(nEnv);
-                    nEnv.connect(this.bgmMasterBus);
+                    nEnv.gain.exponentialRampToValueAtTime(0.0005, now + 0.11);
+                    src.connect(nEnv);
+                    nEnv.connect(this.bgmSnareFilter || this.bgmMasterBus);
+                    src.onended = () => { try { nEnv.disconnect(); } catch (_) {} };
                     src.start(now);
-                    src.stop(now + 0.125);
+                    src.stop(now + 0.12);
                 }
                 const body = this.ctx.createOscillator();
                 const bEnv = this.ctx.createGain();
@@ -5652,6 +6593,7 @@ button { cursor: pointer; }
                 bEnv.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
                 body.connect(bEnv);
                 bEnv.connect(this.bgmMasterBus);
+                body.onended = () => { try { bEnv.disconnect(); } catch (_) {} };
                 body.start(now);
                 body.stop(now + 0.095);
             }
@@ -5659,37 +6601,20 @@ button { cursor: pointer; }
             _playSoftHat(perc, now, isOpen = false) {
                 this._ensureNoiseBuffer();
                 const gainVal = isOpen ? (perc.openHatGain || 0.07) : (perc.hatGain || 0.045);
-                const dur = isOpen ? 0.125 : 0.036;
+                const dur = isOpen ? 0.12 : 0.036;
                 if (this._noiseBuffer) {
                     const src = this.ctx.createBufferSource();
                     src.buffer = this._noiseBuffer;
-                    const hp = this.ctx.createBiquadFilter();
-                    hp.type = 'highpass';
-                    hp.frequency.setValueAtTime(isOpen ? 6400 : 7600, now);
                     const env = this.ctx.createGain();
                     env.gain.setValueAtTime(gainVal, now);
                     env.gain.exponentialRampToValueAtTime(0.0003, now + dur);
-                    src.connect(hp);
-                    hp.connect(env);
-                    env.connect(this.bgmMasterBus);
+                    src.connect(env);
+                    env.connect(this.bgmHatFilter || this.bgmMasterBus);
+                    src.onended = () => { try { env.disconnect(); } catch (_) {} };
                     src.start(now);
                     src.stop(now + dur + 0.01);
                     return;
                 }
-                const osc = this.ctx.createOscillator();
-                const filter = this.ctx.createBiquadFilter();
-                const env = this.ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(perc.hatFilterFreq || 5800, now);
-                filter.type = 'highpass';
-                filter.frequency.setValueAtTime(4500, now);
-                env.gain.setValueAtTime(gainVal, now);
-                env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-                osc.connect(filter);
-                filter.connect(env);
-                env.connect(this.bgmMasterBus);
-                osc.start(now);
-                osc.stop(now + dur + 0.01);
             }
             playBeep(freq = 880, duration = 0.25) {
                 this.init();
@@ -5758,6 +6683,20 @@ button { cursor: pointer; }
         const soundEngine = new DroneSoundEngine();
         window.soundEngine = soundEngine;
         soundEngine.syncRaceBgmSelectorsUI();
+        soundEngine.loadServerAudioTracks();
+        // 首次點擊或按鍵自動解鎖瀏覽器音訊並立即播放開始畫面無縫循環配樂
+        (function bindFirstGestureAudioUnlock() {
+            const unlock = (ev) => {
+                if (ev && ev.target && ev.target.closest && ev.target.closest('#btn-toggle-audio, #pause-btn-bgm')) return;
+                if (soundEngine && soundEngine.bgmEnabled) {
+                    soundEngine.init();
+                }
+                document.removeEventListener('pointerdown', unlock, true);
+                document.removeEventListener('keydown', unlock, true);
+            };
+            document.addEventListener('pointerdown', unlock, true);
+            document.addEventListener('keydown', unlock, true);
+        })();
 
         /**************************************************************************
          * 3. 全域狀態與物理參數設定 (預設啟動 20cm 小球機模式 F9A-B)
@@ -16638,6 +17577,10 @@ button { cursor: pointer; }
                 if (window.StageResultUI && window.StageResultUI.isOpen) return;
                 this.isOpen = true;
                 matchState.isPaused = true;
+                const isLanPause = !!(window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected);
+                if (!isLanPause && soundEngine && soundEngine.syncMatchAudioToClock) {
+                    soundEngine.syncMatchAudioToClock(matchState.timeRemaining, true, false);
+                }
                 if (window.TouchController) window.TouchController.releaseAll();
                 this.syncLabels();
                 if (window.TouchController) window.TouchController.syncModeLabels();
@@ -16649,6 +17592,9 @@ button { cursor: pointer; }
             resume() {
                 this.isOpen = false;
                 matchState.isPaused = false;
+                if (soundEngine && soundEngine.syncMatchAudioToClock) {
+                    soundEngine.syncMatchAudioToClock(matchState.timeRemaining, false, false);
+                }
                 const modal = document.getElementById('ingame-pause-modal');
                 if (modal) modal.classList.add('hidden');
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
@@ -21580,6 +22526,10 @@ button { cursor: pointer; }
             matchState.phase = 'ARMING_COUNTDOWN';
             matchState.hasTakenOff = false;
             matchState.countdownValue = 5;
+            // 新回合開始：若選擇 3 分鐘比賽同步曲，精準重置並對齊目前回合總秒數（3:00 從頭播、1:00 直接切入最終衝刺段）
+            if (soundEngine && soundEngine.syncMatchAudioToClock) {
+                soundEngine.syncMatchAudioToClock(matchState.timeRemaining, false, true);
+            }
             document.getElementById('btn-start-set').classList.remove('animate-pulse');
 
             const overlay = document.getElementById('center-countdown-overlay');
@@ -21909,7 +22859,9 @@ button { cursor: pointer; }
             }
             if (isOn) {
                 const track = BGM_TRACKS[soundEngine.currentTrackId];
-                showRefereeBanner(`🎵 已開啟背景配樂：【${track ? track.name : '模式專屬配樂'}】`);
+                const ext = soundEngine._findExternalTrack && soundEngine._findExternalTrack(soundEngine.currentTrackId);
+                const label = ext ? ext.label : (track ? track.name : '模式專屬配樂');
+                showRefereeBanner(`🎵 已開啟背景配樂：【${label}】`);
             } else {
                 showRefereeBanner('🔇 已將背景配樂與音效設為靜音');
             }
@@ -21931,6 +22883,9 @@ button { cursor: pointer; }
             if (isTimedActive) {
                 if (matchState.timeRemaining > 0) {
                     matchState.timeRemaining--;
+                    if (soundEngine && soundEngine.syncMatchAudioToClock) {
+                        soundEngine.syncMatchAudioToClock(matchState.timeRemaining, false, false);
+                    }
                     if (matchState.timeRemaining <= 10 && matchState.timeRemaining > 0) {
                         soundEngine.playBeep(740 + (10 - matchState.timeRemaining) * 35, 0.07);
                     }
