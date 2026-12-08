@@ -31,6 +31,9 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
   '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json'
@@ -1710,7 +1713,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.12';
+const APP_VERSION = 'v0.13';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -2493,6 +2496,36 @@ function serveStatic(req, res) {
     return;
   }
 
+  // ==================== 🎧 自動掃描外部競賽音檔歌單 (/audio/*.mp3|ogg|wav|m4a) ====================
+  if (reqUrl === '/api/audio-tracks' && req.method === 'GET') {
+    const audioDir = path.join(__dirname, 'audio');
+    const AUDIO_EXT_RE = /\.(mp3|ogg|wav|m4a|aac)$/i;
+    const tracks = [];
+    try {
+      if (fs.existsSync(audioDir)) {
+        const entries = fs.readdirSync(audioDir, { withFileTypes: true });
+        entries
+          .filter(e => e.isFile() && AUDIO_EXT_RE.test(e.name) && !/^(lobby_theme|race_anthem_3min)\./i.test(e.name))
+          .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))
+          .forEach(e => {
+            const full = path.join(audioDir, e.name);
+            let sizeKB = 0;
+            try { sizeKB = Math.round(fs.statSync(full).size / 1024); } catch (_) {}
+            const cleanName = e.name.replace(AUDIO_EXT_RE, '').replace(/[_-]+/g, ' ').trim() || e.name;
+            tracks.push({
+              id: `AUDIO_FILE:${e.name}`,
+              name: cleanName,
+              filename: e.name,
+              url: `/audio/${encodeURIComponent(e.name)}`,
+              sizeKB
+            });
+          });
+      }
+    } catch (_) {}
+    sendJson(res, 200, { ok: true, tracks });
+    return;
+  }
+
   // ==================== 👩‍🏫 老師後台 API (v0.08) ====================
   if (reqUrl === '/api/teacher/register' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
@@ -2962,10 +2995,33 @@ function serveStatic(req, res) {
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const etag = `W/"${stats.size}-${Math.floor(stats.mtimeMs)}"`;
-    const isVendorAsset = filePath.replace(/\\/g, '/').includes('/vendor/');
-    const cacheControl = isVendorAsset ? 'public, max-age=2592000' : 'public, no-cache';
+    const normFp = filePath.replace(/\\/g, '/');
+    const isLongCacheAsset = normFp.includes('/vendor/') || normFp.includes('/audio/');
+    const cacheControl = isLongCacheAsset ? 'public, max-age=2592000' : 'public, no-cache';
     const isCompressible = COMPRESSIBLE_EXTS.has(ext);
     const acceptsGzip = isCompressible && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+
+    // 音檔串流 Range 支援 (206 Partial Content，確保 Chrome/Safari/iOS MP3 無縫循環播放與快轉)
+    if (normFp.includes('/audio/') && req.headers.range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range).trim());
+      if (m) {
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(stats.size - 1, parseInt(m[2], 10)) : (stats.size - 1);
+        if (start >= 0 && start <= end && end < stats.size) {
+          res.writeHead(206, {
+            'Content-Type': contentType,
+            'Content-Range': `bytes ${start}-${end}/${stats.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': (end - start) + 1,
+            'ETag': etag,
+            'Cache-Control': cacheControl,
+            'Access-Control-Allow-Origin': '*'
+          });
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
 
     // 智慧快取：檔案未更動直接回傳 304 (幾乎 0 流量、瞬間開啟)
     if (req.headers['if-none-match'] === etag) {
