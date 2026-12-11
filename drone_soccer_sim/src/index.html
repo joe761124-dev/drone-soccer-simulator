@@ -2120,13 +2120,62 @@ button { cursor: pointer; }
                         <button type="button" id="btn-tp-toggle-create" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleCreateClassBox()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
                             ➕ 新增班級
                         </button>
-                        <a id="tp-dash-sheet-link" href="#" target="_blank" rel="noopener" class="hidden bg-sky-600 hover:bg-sky-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                        <button type="button" id="btn-tp-toggle-sheet-link" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleSheetLinkBox()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
+                            🔗 連結 Google 試算表
+                        </button>
+                        <a id="tp-dash-sheet-link" href="#" target="_blank" rel="noopener" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white font-black px-3.5 py-1.5 rounded-full transition shadow">
                             📄 開啟我的 Google 試算表
                         </a>
                         <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.logout()" class="bg-slate-800 hover:bg-rose-700 text-slate-200 font-black px-3 py-1.5 rounded-full border border-slate-600 transition">
                             登出
                         </button>
                     </div>
+                </div>
+
+                <!-- 連結老師自己的 Google 試算表抽屜（支援區網伺服器一鍵全班生效＋學生專屬連結） -->
+                <div id="tp-sheet-link-box" class="hidden bg-slate-900/95 rounded-2xl p-4 border-2 border-sky-400/70 space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-sky-300 text-sm">🔗 連結老師自己的 Google 試算表（自動彙整個人最佳成績＋多人攻防紀錄）</div>
+                        <span id="tp-sheet-lan-status-pill" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">尚未套用區網試算表</span>
+                    </div>
+                    <div class="bg-slate-950/85 rounded-xl p-2.5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-slate-200 font-bold leading-relaxed">
+                            <span class="text-amber-300 font-black">步驟 1：</span>開空白 Google 試算表 → 點上方「擴充功能 ➔ Apps Script」貼上腳本，部署為「網頁應用程式（執行身分：我、存取：所有人）」並複製 <code class="text-emerald-300">/exec</code> 網址。
+                        </div>
+                        <button type="button" id="btn-tp-copy-apps-script" onclick="window.ScoreReporter && window.ScoreReporter.copyAppsScript()" class="px-3.5 py-1.5 rounded-full font-black text-slate-950 shrink-0 shadow" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
+                            📋 一鍵複製 Apps Script 腳本
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input id="input-teacher-label" type="text" maxlength="40" placeholder="老師 / 班級名稱（例：701王老師）" class="bg-slate-950 border border-slate-600 focus:border-sky-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                        <input id="input-teacher-sheet-url" type="url" placeholder="步驟 2：貼上 Google Apps Script 網址（結尾為 /exec）" class="sm:col-span-2 bg-slate-950 border border-sky-400/70 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold mono text-sky-200 focus:outline-none" />
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btn-tp-test-sheet-conn" onclick="window.ScoreReporter && window.ScoreReporter.testConnection()" class="px-3.5 py-1.5 rounded-full font-black text-white bg-indigo-600 hover:bg-indigo-500 transition shadow">
+                                🧪 測試連線並建分頁
+                            </button>
+                            <button type="button" id="btn-tp-apply-lan-sheet" onclick="window.ScoreReporter && window.ScoreReporter.applyToLanServer()" class="px-4 py-1.5 rounded-full font-black text-slate-950 transition shadow" style="background:linear-gradient(90deg,#38bdf8,#10b981);">
+                                🏫 套用至本教室區網伺服器
+                            </button>
+                            <button type="button" id="btn-tp-copy-student-link" onclick="window.ScoreReporter && window.ScoreReporter.generateAndCopyStudentLink()" class="px-3.5 py-1.5 rounded-full font-black text-sky-200 bg-slate-800 hover:bg-slate-700 border border-sky-400/50 transition">
+                                🔗 複製學生專屬連結
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-tp-clear-sheet" onclick="window.ScoreReporter && window.ScoreReporter.clearLocalTeacherBinding()" class="px-3 py-1.5 rounded-full font-bold text-rose-300 bg-slate-800 hover:bg-rose-900/60 border border-rose-500/40 transition">
+                                🗑️ 清除綁定
+                            </button>
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleSheetLinkBox(false)" class="px-3 py-1.5 rounded-full font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">
+                                收合
+                            </button>
+                        </div>
+                    </div>
+                    <div id="teacher-generated-link-wrap" class="hidden bg-slate-950/90 rounded-xl p-2 border border-sky-500/40 flex items-center gap-2">
+                        <span class="text-[11px] font-black text-sky-300 shrink-0">學生專屬連結：</span>
+                        <input id="output-teacher-student-link" type="text" readonly class="flex-1 bg-transparent text-[11px] mono text-emerald-300 focus:outline-none" />
+                    </div>
+                    <div id="teacher-modal-status" class="hidden text-[11px] font-black px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700"></div>
                 </div>
 
                 <!-- 快速新增班級抽屜 -->
@@ -23431,7 +23480,16 @@ button { cursor: pointer; }
                         state.serverInfo.serverLabel = label;
                         saveTeacherStorage();
                         syncUI();
-                        setModalStatus('✅ 已套用至本教室區網伺服器！全教室學生連進來後將自動回傳到您的 Google 試算表並同步備份本機 Excel。', true);
+                        const pill = document.getElementById('tp-sheet-lan-status-pill');
+                        if (pill) {
+                            pill.textContent = url ? `✅ 區網已綁定：${label || '老師試算表'}` : '尚未套用區網試算表';
+                            pill.className = url
+                                ? 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60'
+                                : 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                        }
+                        setModalStatus(url
+                            ? '✅ 已套用至本教室區網伺服器！全教室學生連進來後將自動回傳到您的 Google 試算表並同步備份本機 Excel。'
+                            : '🗑️ 已清除本教室區網伺服器的試算表綁定（仍保留本機 Excel 自動備份）。', true);
                     } else {
                         setModalStatus(`⚠️ ${res.error || '無法套用至伺服器'}`, false);
                     }
@@ -23440,7 +23498,7 @@ button { cursor: pointer; }
                 }
             }
 
-            function clearLocalTeacherBinding() {
+            async function clearLocalTeacherBinding() {
                 state.teacherLabel = '';
                 state.sheetUrl = '';
                 state.lastClassCode = '';
@@ -23449,8 +23507,25 @@ button { cursor: pointer; }
                 const urlEl = document.getElementById('input-teacher-sheet-url');
                 if (lblEl) lblEl.value = '';
                 if (urlEl) urlEl.value = '';
+                // 若在教室區網本機伺服器運作，同步清除伺服器端 teacher_config.json
+                if (/^https?:/i.test(window.location.protocol) && !state.serverInfo.isCloudProduction) {
+                    try {
+                        await fetch('/api/teacher-config', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ label: '', sheetUrl: '' })
+                        });
+                        state.serverInfo.serverConfigured = false;
+                        state.serverInfo.serverLabel = '';
+                    } catch (_) {}
+                }
+                const pill = document.getElementById('tp-sheet-lan-status-pill');
+                if (pill) {
+                    pill.textContent = '尚未套用區網試算表';
+                    pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                }
                 syncUI();
-                setModalStatus('🗑️ 已清除此裝置的老師試算表綁定。', true);
+                setModalStatus('🗑️ 已清除老師試算表綁定（仍保留本機 Excel 自動備份）。', true);
             }
 
             async function resolvePublicBaseUrl() {
@@ -24381,8 +24456,48 @@ button { cursor: pointer; }
                 const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
                 box.classList.toggle('hidden', !show);
                 if (show) {
+                    const sheetBox = document.getElementById('tp-sheet-link-box');
+                    if (sheetBox) sheetBox.classList.add('hidden');
                     const inp = document.getElementById('tp-new-class-name');
                     if (inp) inp.focus();
+                }
+            }
+
+            async function toggleSheetLinkBox(force) {
+                const box = document.getElementById('tp-sheet-link-box');
+                if (!box) return;
+                const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
+                box.classList.toggle('hidden', !show);
+                if (show) {
+                    const createBox = document.getElementById('tp-create-class-box');
+                    if (createBox) createBox.classList.add('hidden');
+                    // 自動帶入目前已儲存的老師名稱與網址，並同步檢查區網伺服器是否已綁定
+                    const lblEl = document.getElementById('input-teacher-label');
+                    const urlEl = document.getElementById('input-teacher-sheet-url');
+                    const pill = document.getElementById('tp-sheet-lan-status-pill');
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('fai_f9a_teacher_sheet_v1') || '{}');
+                        if (lblEl && !lblEl.value) lblEl.value = saved.label || (st.teacher && st.teacher.displayName) || '';
+                        if (urlEl && !urlEl.value && saved.url) urlEl.value = saved.url;
+                    } catch (_) {}
+                    if (/^https?:/i.test(window.location.protocol)) {
+                        try {
+                            const r = await fetch('/api/teacher-config', { cache: 'no-store' });
+                            if (r.ok) {
+                                const cfg = await r.json();
+                                if (pill) {
+                                    if (cfg && cfg.configured) {
+                                        pill.textContent = `✅ 區網已綁定：${cfg.label || '老師試算表'}`;
+                                        pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                                    } else {
+                                        pill.textContent = cfg && cfg.isCloudProduction ? '☁️ 雲端模式（可用學生專屬連結）' : '尚未套用區網試算表';
+                                        pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                    if (urlEl) urlEl.focus();
                 }
             }
 
@@ -24686,6 +24801,7 @@ button { cursor: pointer; }
                 submitRegister,
                 logout,
                 toggleCreateClassBox,
+                toggleSheetLinkBox,
                 submitCreateClass,
                 selectClass,
                 refreshSelectedClass,
