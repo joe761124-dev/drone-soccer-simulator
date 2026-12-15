@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.13 (2026 Official Rules Edition)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.14 (WebXR VR + 2026 Official Rules)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -2973,7 +2973,7 @@ button { cursor: pointer; }
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.13</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.14</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
@@ -3621,12 +3621,15 @@ button { cursor: pointer; }
 
         <!-- 頂部統一單排自適應工具列：左側「👩‍🏫 老師後台 + 版本」／ 右側「學生帳戶列」，永遠不會互相重疊或被內容遮擋！ -->
         <div id="lobby-top-header-bar" class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 shrink-0 z-40 mb-2">
-            <!-- 左側：老師專屬後台登入入口 ＋ 版本標示 -->
+            <!-- 左側：老師專屬後台登入入口 ＋ VR 快捷鈕 ＋ 版本標示 -->
             <div id="lobby-teacher-entry-bar" class="glass-panel rounded-full px-3 py-1.5 flex items-center gap-2 shrink-0" style="border-color:rgba(86,167,138,0.48);">
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.13</span>
+                <button type="button" id="btn-enter-vr-top" onclick="window.VRSystem && window.VRSystem.openOrEnter()" class="bg-sky-600/90 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
+                    <span>🥽</span> <span id="vr-top-btn-label">VR</span>
+                </button>
+                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.14</span>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -3693,6 +3696,48 @@ button { cursor: pointer; }
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('settings')" class="arcade-pill-btn">
                     遊 戲 設 定
                 </button>
+                <button type="button" id="btn-enter-vr-hub" onclick="window.VRSystem && window.VRSystem.openOrEnter()" class="arcade-pill-btn flex items-center justify-between px-6" style="border-color:rgba(56,189,248,0.68) !important;">
+                    <span>🥽 V R 體 驗</span>
+                    <span id="vr-hub-badge" class="text-[11px] font-black mono px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/50">VIVE · Quest</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 極簡高質感 VR 啟動與預覽面板（僅未偵測到頭盔或點擊檢視時顯示，零雜亂文字） -->
+        <div id="vr-launch-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 hidden select-none">
+            <div class="glass-panel w-full max-w-md rounded-3xl p-6 border-2 border-sky-400/75 shadow-[0_0_55px_rgba(56,189,248,0.28)] space-y-4 text-center">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black mono px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/50">WebXR · 6DoF VR</span>
+                    <button type="button" onclick="window.VRSystem && window.VRSystem.closeLaunchModal()" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
+                </div>
+                <div class="space-y-1">
+                    <div class="text-3xl">🥽</div>
+                    <h3 class="text-xl font-black text-white tracking-wider">VR 立體競技場模式</h3>
+                    <p id="vr-modal-status-text" class="text-xs font-bold text-sky-300">支援 HTC VIVE Pro（SteamVR）與 Meta Quest 3</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-left">
+                    <div class="bg-slate-950/80 rounded-2xl p-3 border border-slate-700/80 space-y-1">
+                        <div class="font-black text-emerald-300">HTC VIVE Pro</div>
+                        <div class="text-[11px] text-slate-300 font-bold">開啟 SteamVR，用 Chrome / Edge 進本頁即點即玩</div>
+                    </div>
+                    <div class="bg-slate-950/80 rounded-2xl p-3 border border-slate-700/80 space-y-1">
+                        <div class="font-black text-sky-300">Meta Quest 3</div>
+                        <div class="text-[11px] text-slate-300 font-bold">頭盔瀏覽器開 HTTPS 網址，搖桿即美國手操控</div>
+                    </div>
+                </div>
+                <div class="bg-slate-950/75 rounded-2xl px-3.5 py-2.5 border border-slate-700/70 text-[11px] text-slate-200 font-bold flex items-center justify-between">
+                    <span>🎮 左/右觸控板或搖桿飛行</span>
+                    <span>📋 左側鍵開 3D 選單</span>
+                </div>
+                <div class="space-y-2 pt-1">
+                    <button type="button" id="btn-vr-modal-enter" onclick="window.VRSystem && window.VRSystem.enterVR()" class="w-full py-3 rounded-full font-black text-base text-slate-950 transition shadow-lg" style="background:linear-gradient(90deg,#38bdf8,#10b981);">
+                        🥽 立即進入 VR 球場
+                    </button>
+                    <button type="button" id="btn-vr-modal-preview" onclick="window.VRSystem && window.VRSystem.enterDesktopPreview()" class="w-full py-2.5 rounded-full font-black text-xs text-sky-200 bg-slate-900 hover:bg-slate-800 border border-sky-400/50 transition">
+                        👁️ 桌面預覽 VR 3D 選單與球場看板
+                    </button>
+                </div>
+                <div id="vr-modal-err" class="hidden text-[11px] font-black text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-xl px-3 py-2"></div>
             </div>
         </div>
 
@@ -6841,6 +6886,11 @@ button { cursor: pointer; }
         scene.fog = new THREE.Fog(0xeaf0f5, 30, 84);
 
         const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.06, 120);
+        // WebXR VR 攝影機載具（2D 模式維持原點 0,0,0 零干擾；進入 VR 後負責場邊 1:1 站位與防暈 FPV 定位）
+        const vrCameraRig = new THREE.Group();
+        vrCameraRig.name = 'vrCameraRig';
+        vrCameraRig.add(camera);
+        scene.add(vrCameraRig);
 
         // 當電腦教室部分舊電腦或 Edge 關閉硬體加速導致 WebGL 無法建立時，自動切換為 Canvas 2D 透視投影渲染器，確保永遠不會當機且所有按鈕 100% 可點！
         class Canvas3DFallbackRenderer {
@@ -7024,6 +7074,13 @@ button { cursor: pointer; }
         if ('toneMapping' in renderer) {
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 0.92;
+        }
+        // 啟用標準 WebXR (支援 HTC VIVE Pro / Meta Quest 3 / Pico / VIVE Focus)
+        if (!renderer.isFallback2D && renderer.xr) {
+            renderer.xr.enabled = true;
+            if (typeof renderer.xr.setReferenceSpaceType === 'function') {
+                renderer.xr.setReferenceSpaceType('local-floor');
+            }
         }
         container.appendChild(renderer.domElement);
 
@@ -11945,6 +12002,10 @@ button { cursor: pointer; }
             lastScopeId: '',
 
             getActiveScope() {
+                const vrLaunchModal = document.getElementById('vr-launch-modal');
+                if (vrLaunchModal && !vrLaunchModal.classList.contains('hidden')) {
+                    return { id: 'vr-launch-modal', root: vrLaunchModal, type: 'VR_LAUNCH_MODAL' };
+                }
                 const swapReqModal = document.getElementById('seat-swap-request-modal');
                 if (swapReqModal && !swapReqModal.classList.contains('hidden')) {
                     return { id: 'seat-swap-request-modal', root: swapReqModal, type: 'SWAP_REQ_MODAL' };
@@ -12219,6 +12280,10 @@ button { cursor: pointer; }
                 soundEngine.init();
                 soundEngine.playBeep(520, 0.08);
 
+                if (scope.type === 'VR_LAUNCH_MODAL' && window.VRSystem) {
+                    window.VRSystem.closeLaunchModal();
+                    return;
+                }
                 if (scope.type === 'SWAP_REQ_MODAL' && window.lanManager) {
                     window.lanManager.respondSeatSwap(false);
                     return;
@@ -12344,6 +12409,21 @@ button { cursor: pointer; }
             updateControllerBlueprintHighlights(gp, axesObj, btns);
 
             const nav = window.GamepadMenuNavigator;
+
+            // =========================================================================
+            // (A0) 若目前開啟 3D VR 懸浮選單（含 HTC VIVE Pro / Meta Quest 3 / 桌面 VR 預覽）：
+            //      讓實體遊戲手把也能直接用十字鍵/搖桿＋A確認＋B關閉來操作 3D VR 選單！
+            // =========================================================================
+            if (window.VRSystem && window.VRSystem.isMenuActive && window.VRSystem.isMenuActive()) {
+                if (nav && nav.focusedEl) {
+                    nav.clearFocus();
+                    nav.lastScopeId = '';
+                }
+                window.VRSystem.handleGamepadMenu(axesObj, btns, prevGamepadButtons);
+                prevGamepadButtons = btns;
+                return;
+            }
+
             const activeScope = nav ? nav.getActiveScope() : null;
 
             // =========================================================================
@@ -12466,10 +12546,12 @@ button { cursor: pointer; }
                 nav.lastScopeId = '';
             }
 
-            // Select / Share / Back (Button 8): 隨時開啟 ESC 比賽暫停選單 (繼續比賽 / 重新比賽 / 結束比賽)
+            // Select / Share / Back (Button 8): VR 模式切換 3D VR 選單；2D 模式開啟 ESC 比賽暫停選單
             if (justPressed(8)) {
                 soundEngine.init();
-                if (window.PauseMenuUI) {
+                if (window.VRSystem && (window.VRSystem.isInVR() || window.VRSystem.isDesktopPreview())) {
+                    window.VRSystem.toggleVRMenu();
+                } else if (window.PauseMenuUI) {
                     window.PauseMenuUI.toggle();
                 } else {
                     toggleHomeLobby(true);
@@ -12644,50 +12726,173 @@ button { cursor: pointer; }
 
         let lastGamepadDomSig = '';
         let lastGaugeUpdateMs = 0;
+        let lastSelectedGamepadIndex = -1;
+        let lastVrFlightSource = 'GAMEPAD'; // 'GAMEPAD' | 'VR_HANDS'
+        let lastVrAutoStartMs = 0;
+
+        // 智慧挑選實體遊戲手把／遙控器：自動略過 0 軸虛擬裝置與 SteamVR / OpenVR 虛擬占位裝置，
+        // 避免 SteamVR 開啟時搶占 slot 0 導致真正的 Xbox / PS / USB 搖桿無法操控！
+        function isVirtualVrGamepadId(idStr) {
+            return /(openvr|vive\s*(controller|wand|tracker|cosmos)|oculus\s*touch|quest\s*touch|pico\s*neo|xr[\s_-]?standard|motion\s*controller|spatial\s*controller|knuckles|index\s*controller|wmr\s*controller)/i.test(idStr || '');
+        }
+
+        function selectBestPhysicalGamepad(excludeVrDevices = false) {
+            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+            let best = null;
+            let bestScore = -1e9;
+            let bestActive = false;
+
+            for (let i = 0; i < gamepads.length; i++) {
+                const gp = gamepads[i];
+                if (!gp || !gp.connected) continue;
+                const axes = gp.axes || [];
+                const buttons = gp.buttons || [];
+                if (axes.length < 2) continue; // 略過無搖桿軸的虛擬裝置 / 踏板 / 音訊鍵
+
+                const idStr = gp.id || '';
+                const isVrVirt = isVirtualVrGamepadId(idStr);
+                if (excludeVrDevices && isVrVirt) continue;
+
+                const idLow = idStr.toLowerCase();
+                const isRC = /opentx|edgetx|radiomaster|frsky|betafpv|elrs/.test(idLow);
+
+                // 檢查是否有主動搖桿撥動或按鍵輸入
+                let anyAxisMoved = false;
+                const checkAxesCount = Math.min(4, axes.length);
+                for (let a = 0; a < checkAxesCount; a++) {
+                    const v = axes[a] || 0;
+                    // 排除非標準手把靜止時可能卡在 -1.0 的扳機軸，同時正常偵測有效偏移
+                    if (Math.abs(v) > 0.16 && !(gp.mapping !== 'standard' && a === 3 && Math.abs(v + 1.0) < 0.03)) {
+                        anyAxisMoved = true;
+                        break;
+                    }
+                }
+                let anyBtnPressed = false;
+                for (let b = 0; b < buttons.length; b++) {
+                    const btn = buttons[b];
+                    if (btn && (btn.pressed || btn.value > 0.5)) {
+                        anyBtnPressed = true;
+                        break;
+                    }
+                }
+                const activeNow = anyAxisMoved || anyBtnPressed;
+
+                let score = 0;
+                if (activeNow) score += 220;
+                if (gp.index === lastSelectedGamepadIndex) score += 55;
+                if (axes.length >= 4) score += 50;
+                if (gp.mapping === 'standard') score += 35;
+                if (isRC) score += 30;
+                if (isVrVirt) score -= 120;
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = gp;
+                    bestActive = activeNow;
+                }
+            }
+
+            if (best) {
+                lastSelectedGamepadIndex = best.index;
+                return { gp: best, active: bestActive };
+            }
+            return null;
+        }
 
         function readPilotControls() {
             let thr = 0, yaw = 0, pitch = 0, roll = 0;
             let usingGamepad = false;
             let throttlePushedUp = false; // 偵測搖桿或鍵盤是否有明確把油門往上推
 
-            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-            for (let i = 0; i < gamepads.length; i++) {
-                const gp = gamepads[i];
-                if (gp && gp.connected) {
-                    usingGamepad = true;
-                    const gpSig = `${gp.id}_${gp.axes.length}_${gp.buttons.length}`;
-                    if (gpSig !== lastGamepadDomSig) {
-                        lastGamepadDomSig = gpSig;
-                        document.getElementById('gamepad-name-display').textContent = `已連線: ${gp.id}`;
-                        document.getElementById('gamepad-indicator').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] ml-1';
-                        const lobbyDot = document.getElementById('lobby-gp-dot');
-                        const lobbyTxt = document.getElementById('lobby-gp-text');
-                        if (lobbyDot) lobbyDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-                        if (lobbyTxt) lobbyTxt.textContent = `🎮 已連接手把: ${gp.id.substring(0, 28)}`;
-                        const studioDot = document.getElementById('ctrl-studio-dot');
-                        const studioName = document.getElementById('ctrl-studio-name');
-                        if (studioDot) studioDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-                        if (studioName) studioName.textContent = `🟢 已配對連線: ${gp.id} (${gp.axes.length}軸 / ${gp.buttons.length}鍵)`;
-                    }
+            const inVRNow = !!(window.VRSystem && window.VRSystem.isInVR && window.VRSystem.isInVR());
+            const inVrPreviewNow = !!(window.VRSystem && window.VRSystem.isDesktopPreview && window.VRSystem.isDesktopPreview());
 
-                    const { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 } = resolveGamepadAxes(gp);
-                    pollGamepadButtons(gp, { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 });
+            // (1) 在 VR 模式永遠讀取 WebXR 雙手把（即使電腦同時插著 Xbox / USB 手把也不會被封鎖！）
+            const vrCtrl = inVRNow ? window.VRSystem.readFlightAxes() : null;
 
-                    if (simParams.stickMode === 2) {
-                        thr = (-ax1 + 1) / 2;
-                        yaw = applyDeadzoneAndExpo(ax0, simParams.deadzone, simParams.expo);
-                        pitch = applyDeadzoneAndExpo(-ax3, simParams.deadzone, simParams.expo);
-                        roll = applyDeadzoneAndExpo(ax2, simParams.deadzone, simParams.expo);
-                    } else {
-                        thr = (-ax3 + 1) / 2;
-                        yaw = applyDeadzoneAndExpo(ax0, simParams.deadzone, simParams.expo);
-                        pitch = applyDeadzoneAndExpo(-ax1, simParams.deadzone, simParams.expo);
-                        roll = applyDeadzoneAndExpo(ax2, simParams.deadzone, simParams.expo);
-                    }
-                    // 搖桿油門推超過 56% 視為明確往上推起飛
-                    if (thr > 0.56) throttlePushedUp = true;
-                    break;
+            // (2) 智慧挑選最佳實體遊戲手把 / RC 遙控器（略過 SteamVR 0 軸虛擬裝置）
+            const picked = selectBestPhysicalGamepad(inVRNow);
+            const gp = picked ? picked.gp : null;
+
+            let gpThr = 0, gpYaw = 0, gpPitch = 0, gpRoll = 0, gpThrPushed = false, gpStickMoved = false;
+
+            if (gp) {
+                const gpSig = `${gp.index}_${gp.id}_${gp.axes.length}_${gp.buttons.length}`;
+                if (gpSig !== lastGamepadDomSig) {
+                    lastGamepadDomSig = gpSig;
+                    const nameDisp = document.getElementById('gamepad-name-display');
+                    const indDisp = document.getElementById('gamepad-indicator');
+                    if (nameDisp) nameDisp.textContent = `已連線: ${gp.id}`;
+                    if (indDisp) indDisp.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] ml-1';
+                    const lobbyDot = document.getElementById('lobby-gp-dot');
+                    const lobbyTxt = document.getElementById('lobby-gp-text');
+                    if (lobbyDot) lobbyDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                    if (lobbyTxt) lobbyTxt.textContent = `🎮 已連接手把: ${gp.id.substring(0, 28)}`;
+                    const studioDot = document.getElementById('ctrl-studio-dot');
+                    const studioName = document.getElementById('ctrl-studio-name');
+                    if (studioDot) studioDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                    if (studioName) studioName.textContent = `🟢 已配對連線: ${gp.id} (${gp.axes.length}軸 / ${gp.buttons.length}鍵)`;
                 }
+
+                const { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 } = resolveGamepadAxes(gp);
+                pollGamepadButtons(gp, { leftX: ax0, leftY: ax1, rightX: ax2, rightY: ax3 });
+
+                if (simParams.stickMode === 2) {
+                    gpThr = (-ax1 + 1) / 2;
+                    gpYaw = applyDeadzoneAndExpo(ax0, simParams.deadzone, simParams.expo);
+                    gpPitch = applyDeadzoneAndExpo(-ax3, simParams.deadzone, simParams.expo);
+                    gpRoll = applyDeadzoneAndExpo(ax2, simParams.deadzone, simParams.expo);
+                } else {
+                    gpThr = (-ax3 + 1) / 2;
+                    gpYaw = applyDeadzoneAndExpo(ax0, simParams.deadzone, simParams.expo);
+                    gpPitch = applyDeadzoneAndExpo(-ax1, simParams.deadzone, simParams.expo);
+                    gpRoll = applyDeadzoneAndExpo(ax2, simParams.deadzone, simParams.expo);
+                }
+                if (gpThr > 0.56) gpThrPushed = true;
+                gpStickMoved = Math.abs(gpYaw) > 0.04 || Math.abs(gpPitch) > 0.04 || Math.abs(gpRoll) > 0.04 || Math.abs(gpThr - 0.5) > 0.14;
+            } else if (lastGamepadDomSig !== '') {
+                lastGamepadDomSig = '';
+            }
+
+            // (3) 無縫雙模仲裁：VR 模式下實體遊戲手把與 VIVE Pro / Quest 3 雙手把誰動就即時接手，互不卡死！
+            const hasVrHands = !!(vrCtrl && vrCtrl.hasControllers);
+            const vrHandsActive = !!(hasVrHands && (vrCtrl.leftActive || vrCtrl.rightActive));
+            let useVrHandsNow = false;
+
+            if (inVRNow && hasVrHands) {
+                if (vrHandsActive) {
+                    lastVrFlightSource = 'VR_HANDS';
+                } else if (gp && (gpStickMoved || (picked && picked.active))) {
+                    lastVrFlightSource = 'GAMEPAD';
+                } else if (!gp) {
+                    lastVrFlightSource = 'VR_HANDS';
+                }
+                useVrHandsNow = (lastVrFlightSource === 'VR_HANDS');
+            }
+
+            if (useVrHandsNow) {
+                usingGamepad = true;
+                const vrExpo = simParams.expo * 0.75;
+                const hoverBase = simParams.altitudeHold ? 0.50 : (playerDrone && playerDrone.pos.y > currentSpec.ballDiameter * 0.6 ? 0.44 : 0.0);
+                if (simParams.stickMode === 2) {
+                    thr = vrCtrl.leftActive ? ((-vrCtrl.leftY + 1) * 0.5) : hoverBase;
+                    yaw = vrCtrl.leftActive ? applyDeadzoneAndExpo(vrCtrl.leftX, simParams.deadzone, vrExpo) : 0;
+                    pitch = vrCtrl.rightActive ? applyDeadzoneAndExpo(-vrCtrl.rightY, simParams.deadzone, vrExpo) : 0;
+                    roll = vrCtrl.rightActive ? applyDeadzoneAndExpo(vrCtrl.rightX, simParams.deadzone, vrExpo) : 0;
+                } else {
+                    thr = vrCtrl.rightActive ? ((-vrCtrl.rightY + 1) * 0.5) : hoverBase;
+                    yaw = vrCtrl.leftActive ? applyDeadzoneAndExpo(vrCtrl.leftX, simParams.deadzone, vrExpo) : 0;
+                    pitch = vrCtrl.leftActive ? applyDeadzoneAndExpo(-vrCtrl.leftY, simParams.deadzone, vrExpo) : 0;
+                    roll = vrCtrl.rightActive ? applyDeadzoneAndExpo(vrCtrl.rightX, simParams.deadzone, vrExpo) : 0;
+                }
+                if (thr > 0.56) throttlePushedUp = true;
+            } else if (gp) {
+                usingGamepad = true;
+                thr = gpThr;
+                yaw = gpYaw;
+                pitch = gpPitch;
+                roll = gpRoll;
+                throttlePushedUp = gpThrPushed;
             }
 
             if (!usingGamepad) {
@@ -12725,6 +12930,17 @@ button { cursor: pointer; }
                     if (keyState['ArrowDown']) pitch = -0.75;
                     if (keyState['ArrowLeft']) roll = -0.75;
                     if (keyState['ArrowRight']) roll = 0.75;
+                }
+            }
+
+            // VR / 桌面預覽模式防呆：關閉 3D 選單後若球機仍在待命狀態，往上推油門直接啟動開賽倒數，避免玩家推搖桿卻卡在地上
+            if ((inVRNow || inVrPreviewNow) && window.VRSystem && !window.VRSystem.isMenuActive() && !isLobbyOpen) {
+                if (matchState.phase === 'STANDBY_ON_START_AREA' && thr > 0.65) {
+                    const nowStart = performance.now();
+                    if (nowStart - lastVrAutoStartMs > 1500) {
+                        lastVrAutoStartMs = nowStart;
+                        if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                    }
                 }
             }
 
@@ -17657,9 +17873,11 @@ button { cursor: pointer; }
 
             syncLabels() {
                 const isLan = !!(window.lanManager && window.lanManager.isLanMatch);
+                const isLanHost = !isLan || !window.lanManager.isConnected || window.lanManager.isHost();
                 const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
                 const badgeEl = document.getElementById('pause-mode-badge');
                 const subEl = document.getElementById('pause-subtitle');
+                const restartBtn = document.getElementById('btn-pause-restart');
                 const endBtn = document.getElementById('btn-pause-end');
                 if (badgeEl) {
                     badgeEl.textContent = isLan
@@ -17671,9 +17889,15 @@ button { cursor: pointer; }
                         ? '多人連線中：您的球機將暫時停駐，按 ESC 隨時繼續比賽'
                         : '單人模式已暫停計時與物理，按 ESC 鍵可隨時繼續比賽';
                 }
+                if (restartBtn) {
+                    const canRestart = !isLan || isLanHost;
+                    restartBtn.classList.toggle('hidden', !canRestart);
+                }
                 if (endBtn) {
                     const totalFoulsNow = (matchState.redFouls || 0) + (matchState.blueFouls || 0);
-                    if (curMode === 'MATCH' && matchState.foulMode === 'PENALTY_SHOOTOUT' && matchState.phase === 'ACTIVE_SET' && totalFoulsNow > 0) {
+                    if (isLan && !isLanHost && curMode !== 'MP_TIMED_SHOOTING') {
+                        endBtn.textContent = '🚪 離 開 本 場 比 賽 (返回大廳)';
+                    } else if (curMode === 'MATCH' && matchState.foulMode === 'PENALTY_SHOOTOUT' && matchState.phase === 'ACTIVE_SET' && totalFoulsNow > 0) {
                         endBtn.textContent = `⚡ 結束正規賽 ➔ 進行犯規罰球 (共 ${totalFoulsNow} 球)`;
                     } else if (isLan || curMode === 'MATCH') {
                         endBtn.textContent = '🏁 結 束 比 賽 (顯示比分與犯規結算)';
@@ -17706,6 +17930,11 @@ button { cursor: pointer; }
             },
 
             restartMatch() {
+                if (window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected && !window.lanManager.isHost()) {
+                    soundEngine.playBeep(280, 0.14);
+                    showRefereeBanner('⏳ 只有房主可以重新開始全房比賽！');
+                    return;
+                }
                 this.resume();
                 startOfficialMatchCountdown(false);
             },
@@ -17718,8 +17947,18 @@ button { cursor: pointer; }
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
 
                 const isLan = !!(window.lanManager && window.lanManager.isLanMatch);
+                const isLanHost = !isLan || !window.lanManager.isConnected || window.lanManager.isHost();
                 const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
                 const totalFoulsNow = (matchState.redFouls || 0) + (matchState.blueFouls || 0);
+
+                // 非房主在 3v3/1v1 中途離場：只退回多人大廳，絕不強制中斷其他人的比賽！
+                if (isLan && !isLanHost && curMode !== 'MP_TIMED_SHOOTING') {
+                    window.lanManager.leaveRoomBackToLobby();
+                    toggleHomeLobby(true);
+                    if (window.ArcadeUI) window.ArcadeUI.openSubScreen('multi');
+                    showRefereeBanner('🚪 您已離開該場比賽並返回多人大廳。');
+                    return;
+                }
 
                 // 若選擇「犯規罰球模式」且正規賽中已有犯規紀錄 -> 結束正規賽後立即進入 FAI F9A.9.1 賽後罰球！
                 if (curMode === 'MATCH' && matchState.foulMode === 'PENALTY_SHOOTOUT' && matchState.phase === 'ACTIVE_SET' && totalFoulsNow > 0) {
@@ -17895,6 +18134,14 @@ button { cursor: pointer; }
                 if (retBtn) {
                     retBtn.textContent = this.wasLanMatch ? '📋 返回多人連線房間' : '🏠 返回首頁選單';
                 }
+                const rematchBtn = document.getElementById('btn-mp-sum-rematch');
+                if (rematchBtn) {
+                    const isLanNonHost = this.wasLanMatch && window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost();
+                    rematchBtn.disabled = !!isLanNonHost;
+                    rematchBtn.textContent = isLanNonHost ? '⏳ 等待房主開始下一局' : '🔄 再來一局';
+                    rematchBtn.style.opacity = isLanNonHost ? '0.45' : '1';
+                    rematchBtn.style.cursor = isLanNonHost ? 'not-allowed' : 'pointer';
+                }
 
                 if (soundEngine.playVictoryFanfare) soundEngine.playVictoryFanfare();
                 const modal = document.getElementById('mp-match-summary-modal');
@@ -17909,6 +18156,11 @@ button { cursor: pointer; }
             },
 
             rematch() {
+                if (this.wasLanMatch && window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost()) {
+                    soundEngine.playBeep(280, 0.14);
+                    showRefereeBanner('⏳ 只有房主可以按下「再來一局」，請等待房主開賽！');
+                    return;
+                }
                 this.close();
                 if (this.wasLanMatch && window.lanManager && window.lanManager.isConnected) {
                     const mpMode = window.selectedMultiplayerMode || 'MATCH';
@@ -17916,6 +18168,7 @@ button { cursor: pointer; }
                         type: 'start_match',
                         mpMode,
                         subclass: currentSubclassKey,
+                        arenaId: normalizeArenaId(window.lanManager.activeRoomArenaId || currentArenaId),
                         foulMode: matchState.foulMode,
                         aiFill: window.lanManager.aiFill,
                         difficulty: drillManager.currentDifficulty.key
@@ -18083,6 +18336,14 @@ button { cursor: pointer; }
                 if (retBtn) {
                     retBtn.textContent = this.wasLanMatch ? '📋 返回多人連線房間' : '🏠 返回首頁選單';
                 }
+                const timedRematchBtn = document.getElementById('btn-timed-rank-rematch');
+                if (timedRematchBtn) {
+                    const isLanNonHost = this.wasLanMatch && window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost();
+                    timedRematchBtn.disabled = !!isLanNonHost;
+                    timedRematchBtn.textContent = isLanNonHost ? '⏳ 等待房主開始下一局' : '🔄 再比一局 (1分鐘)';
+                    timedRematchBtn.style.opacity = isLanNonHost ? '0.45' : '1';
+                    timedRematchBtn.style.cursor = isLanNonHost ? 'not-allowed' : 'pointer';
+                }
 
                 if (!this._savedThisRound && window.LeaderboardManager) {
                     this._savedThisRound = true;
@@ -18114,12 +18375,18 @@ button { cursor: pointer; }
             },
 
             rematch() {
+                if (this.wasLanMatch && window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost()) {
+                    soundEngine.playBeep(280, 0.14);
+                    showRefereeBanner('⏳ 只有房主可以按下「再比一局」，請等待房主開賽！');
+                    return;
+                }
                 this.close();
                 if (this.wasLanMatch && window.lanManager && window.lanManager.isConnected) {
                     window.lanManager.send({
                         type: 'start_match',
                         mpMode: 'MP_TIMED_SHOOTING',
                         subclass: currentSubclassKey,
+                        arenaId: normalizeArenaId(window.lanManager.activeRoomArenaId || currentArenaId),
                         foulMode: matchState.foulMode,
                         aiFill: window.lanManager.aiFill,
                         difficulty: drillManager.currentDifficulty.key
@@ -18716,7 +18983,8 @@ button { cursor: pointer; }
             renderRoomList(rooms) {
                 const listEl = document.getElementById('mp-room-list-container');
                 const countEl = document.getElementById('mp-room-list-count');
-                const safeRooms = Array.isArray(rooms) ? rooms : [];
+                // 雙重把關：已開始比賽的房間不顯示在大廳列表，杜絕點選進入進行中房間！
+                const safeRooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && !r.matchActive);
                 if (countEl) countEl.textContent = `${safeRooms.length} 間`;
 
                 // 若先前選取的房間已不存在，清除選取狀態
@@ -18824,8 +19092,14 @@ button { cursor: pointer; }
                 const rooms = (window.lanManager && Array.isArray(window.lanManager.availableRooms)) ? window.lanManager.availableRooms : [];
                 const target = rooms.find(r => r.id === roomId);
                 if (!target) {
-                    showRefereeBanner('⚠️ 找不到該房間，正在重新整理列表...');
+                    showRefereeBanner('⚠️ 找不到該房間或該房間已開始比賽，正在重新整理列表...');
                     if (window.lanManager) window.lanManager.refreshRoomList(true);
+                    return;
+                }
+                if (target.matchActive) {
+                    soundEngine.playBeep(260, 0.18);
+                    showRefereeBanner(`⚠️ 房間「${target.roomName}」已開始比賽，無法中途加入！`);
+                    if (window.lanManager) window.lanManager.refreshRoomList(false);
                     return;
                 }
                 if (target.playerCount >= target.maxPlayers) {
@@ -18905,8 +19179,22 @@ button { cursor: pointer; }
                 const aId = normalizeArenaId((roomState && roomState.arenaId) || (window.lanManager && window.lanManager.activeRoomArenaId) || currentArenaId);
                 if (titleEl) titleEl.textContent = rName;
                 if (lockEl) lockEl.classList.toggle('hidden', !(roomState && roomState.hasPassword));
+                const isHostNow = !!(window.lanManager && window.lanManager.isHost());
                 if (hostBadge && window.lanManager) {
-                    hostBadge.textContent = window.lanManager.isHost() ? '👑 您是房主' : '🎮 房內選手';
+                    hostBadge.textContent = isHostNow ? '👑 您是房主' : '🎮 房內選手';
+                }
+                // 嚴格房主權限控制：只有房主可按「🚀 開始連線比賽」與調整補位設定；非房主按鈕停用並顯示等待提示！
+                const launchBtn = document.getElementById('btn-launch-mp-match');
+                if (launchBtn) {
+                    launchBtn.disabled = !isHostNow;
+                    launchBtn.textContent = isHostNow ? '🚀 開始連線比賽' : '⏳ 等待房主開始比賽...';
+                    launchBtn.style.opacity = isHostNow ? '1' : '0.45';
+                    launchBtn.style.cursor = isHostNow ? 'pointer' : 'not-allowed';
+                    launchBtn.style.pointerEvents = isHostNow ? 'auto' : 'none';
+                }
+                const chkAi = document.getElementById('chk-lan-ai-fill');
+                if (chkAi) {
+                    chkAi.disabled = !isHostNow;
                 }
                 if (clsTag) clsTag.textContent = subKey === 'F9A-A' ? '40cm制 大球機' : '20cm制 小球機';
                 if (modeTag) modeTag.textContent = this.formatModeShort(mpMode);
@@ -19456,7 +19744,21 @@ button { cursor: pointer; }
                 this.activeRoomHasPassword = false;
                 this.activeRoomPassword = '';
                 this.activeRoomArenaId = null;
+                this.hostClientId = null;
+                this.currentMatchId = '';
+                this.matchRoster = {};
+                this._lastWorldMetaSig = '';
                 this._isRejoiningRoom = false;
+                stopCountdownOverlay();
+                matchState.isPaused = false;
+                matchState.phase = 'STANDBY_ON_START_AREA';
+                matchState.hasTakenOff = false;
+                duelState.active = false;
+                const endBtn = document.getElementById('btn-end-lan-match');
+                if (endBtn) endBtn.classList.add('hidden');
+                const lanPill = document.getElementById('ingame-lan-seat-pill');
+                if (lanPill) lanPill.classList.add('hidden');
+                if (window.TimedLiveBoardUI) window.TimedLiveBoardUI.hide();
                 window.setCurrentArenaId(getSavedSoloArenaId(), { saveSolo: false });
                 if (this.wakeProbeTimer) {
                     clearTimeout(this.wakeProbeTimer);
@@ -19468,6 +19770,7 @@ button { cursor: pointer; }
                 this.isLanMatch = false;
                 this.pendingSwapRequest = null;
                 if (window.MultiplayerLobbyUI) {
+                    window.MultiplayerLobbyUI.selectedRoomId = null;
                     window.MultiplayerLobbyUI.closeSwapRequestModal();
                     window.MultiplayerLobbyUI.showLobbyView();
                 }
@@ -19545,7 +19848,15 @@ button { cursor: pointer; }
                 this.activeRoomName = '';
                 this.activeRoomHasPassword = false;
                 this.activeRoomPassword = '';
+                this.hostClientId = null;
+                this.currentMatchId = '';
+                this.matchRoster = {};
+                this._lastWorldMetaSig = '';
                 this._isRejoiningRoom = false;
+                stopCountdownOverlay();
+                matchState.isPaused = false;
+                matchState.phase = 'STANDBY_ON_START_AREA';
+                matchState.hasTakenOff = false;
                 this.pendingSwapRequest = null;
                 this._pendingWsAction = null;
                 this.isConnected = false;
@@ -20525,9 +20836,12 @@ button { cursor: pointer; }
             }
 
             checkHasGamepad() {
+                if (typeof selectBestPhysicalGamepad === 'function') {
+                    return !!selectBestPhysicalGamepad(false);
+                }
                 const gps = navigator.getGamepads ? navigator.getGamepads() : [];
                 for (let i = 0; i < gps.length; i++) {
-                    if (gps[i] && gps[i].connected) return true;
+                    if (gps[i] && gps[i].connected && gps[i].axes && gps[i].axes.length >= 2) return true;
                 }
                 return false;
             }
@@ -20599,7 +20913,11 @@ button { cursor: pointer; }
             }
 
             isHost() {
-                return !this.isConnected || !this.hostClientId || this.hostClientId === this.clientId;
+                if (!this.isConnected) return true;
+                if (this.activeRoomId) {
+                    return !!(this.hostClientId && this.clientId && this.hostClientId === this.clientId);
+                }
+                return !this.hostClientId || this.hostClientId === this.clientId;
             }
 
             isSeatOccupiedByHuman(seatId) {
@@ -20662,20 +20980,33 @@ button { cursor: pointer; }
                     return;
                 }
 
+                if (msg.type === 'room_error') {
+                    soundEngine.playBeep(260, 0.18);
+                    showRefereeBanner(`⚠️ ${msg.message || '此操作僅限房主執行！'}`);
+                    if (window.MultiplayerLobbyUI) {
+                        window.MultiplayerLobbyUI.updateRoomHeaderInfo(null);
+                    }
+                    return;
+                }
+
                 if (msg.type === 'join_error') {
                     this._isRejoiningRoom = false;
                     soundEngine.playBeep(240, 0.22);
-                    if (this.isLanMatch && (msg.reason === 'NOT_FOUND' || msg.reason === 'ROOM_FULL')) {
+                    if (this.isLanMatch && (msg.reason === 'NOT_FOUND' || msg.reason === 'ROOM_FULL' || msg.reason === 'MATCH_IN_PROGRESS')) {
                         this.activeRoomId = null;
                         this.activeRoomName = '';
                         this.activeRoomHasPassword = false;
                         this.activeRoomPassword = '';
+                        this.hostClientId = null;
                         this._handleLocalReturnToMultiplayerRoom(
-                            msg.reason === 'NOT_FOUND'
-                                ? '⚠️ 原對戰房間已關閉，已為您返回多人連線大廳！'
-                                : '⚠️ 原對戰房間人數已滿，已為您返回多人連線大廳！'
+                            msg.reason === 'MATCH_IN_PROGRESS'
+                                ? '⚠️ 該房間比賽已進行中，已為您返回多人連線大廳！'
+                                : (msg.reason === 'NOT_FOUND'
+                                    ? '⚠️ 原對戰房間已關閉，已為您返回多人連線大廳！'
+                                    : '⚠️ 原對戰房間人數已滿，已為您返回多人連線大廳！')
                         );
                         if (window.MultiplayerLobbyUI) {
+                            window.MultiplayerLobbyUI.selectedRoomId = null;
                             window.MultiplayerLobbyUI.closePasswordModal();
                             window.MultiplayerLobbyUI.showLobbyView();
                         }
@@ -20685,7 +21016,10 @@ button { cursor: pointer; }
                     if (msg.reason === 'WRONG_PASSWORD' && window.MultiplayerLobbyUI) {
                         window.MultiplayerLobbyUI.showPasswordError(msg.message || '房間密碼錯誤，請重新輸入！');
                     } else {
-                        if (window.MultiplayerLobbyUI) window.MultiplayerLobbyUI.closePasswordModal();
+                        if (window.MultiplayerLobbyUI) {
+                            window.MultiplayerLobbyUI.selectedRoomId = null;
+                            window.MultiplayerLobbyUI.closePasswordModal();
+                        }
                         showRefereeBanner(`⚠️ ${msg.message || '無法加入該房間'}`);
                         this.refreshRoomList(false);
                     }
@@ -20708,7 +21042,14 @@ button { cursor: pointer; }
                         });
                     }
                     if (this.isLanMatch && this.hostClientId === this.clientId) {
-                        showRefereeBanner('⚡ 原房主已離開或視窗縮小，系統已無縫由您接手房主並保留原球場設定！');
+                        // 接手房主後立即強制重送賽況中繼資料，確保倒數計時無縫延續不中斷！
+                        this._lastWorldMetaSig = '';
+                        this._lastWorldMetaSentAt = 0;
+                        this._lastAiBinSentAt = 0;
+                        matchState.isPaused = false;
+                        const startBtn = document.getElementById('btn-start-set');
+                        if (startBtn) startBtn.classList.remove('hidden');
+                        showRefereeBanner('⚡ 原房主已離開或視窗縮小，系統已無縫由您接手房主並繼續計時！');
                     }
                     return;
                 }
@@ -20754,6 +21095,7 @@ button { cursor: pointer; }
                     const wasRejoining = !!msg.rejoined || this._isRejoiningRoom;
                     this._isRejoiningRoom = false;
                     this.clientId = msg.clientId;
+                    if (msg.hostClientId) this.hostClientId = msg.hostClientId;
                     this.mySeat = msg.seat || this.mySeat || 'RED_0';
                     this.activeRoomId = msg.roomId || this.activeRoomId;
                     this.roomId = this.activeRoomId || 'ROOM-1';
@@ -21017,20 +21359,28 @@ button { cursor: pointer; }
 
                 if (msg.type === 'world_state' && msg.state) {
                     const st = msg.state;
-                    this.hostClientId = msg.hostClientId;
+                    if (msg.hostClientId) this.hostClientId = msg.hostClientId;
 
                     // 非房主同步比賽分數、時間、階段與 Clear 旗標
                     if (!this.isHost()) {
-                        if (st.phase === 'PLAYING' && this.isLanMatch && matchState.phase !== 'PLAYING') {
+                        const hostActivePhase = (st.phase === 'ACTIVE_SET' || st.phase === 'FREE_FLIGHT' || st.phase === 'PENALTY_SHOT' || st.phase === 'POST_MATCH_PENALTY');
+                        if (hostActivePhase && this.isLanMatch && (matchState.phase !== st.phase || !matchState.hasTakenOff)) {
                             stopCountdownOverlay();
-                            matchState.phase = 'PLAYING';
+                            matchState.phase = st.phase;
+                            matchState.hasTakenOff = true;
                             matchState.isPaused = false;
+                            updateStatusBadges();
                         }
                         if (typeof st.timeRemaining === 'number' && matchState.timeRemaining !== st.timeRemaining) {
                             matchState.timeRemaining = st.timeRemaining;
                             const mins = String(Math.floor(matchState.timeRemaining / 60)).padStart(2, '0');
                             const secs = String(matchState.timeRemaining % 60).padStart(2, '0');
                             document.getElementById('match-timer').textContent = `${mins}:${secs}`;
+                            const examTimerEl = document.getElementById('hud-exam-timer');
+                            if (examTimerEl) examTimerEl.textContent = `${mins}:${secs}`;
+                            if (soundEngine && soundEngine.syncMatchAudioToClock) {
+                                soundEngine.syncMatchAudioToClock(matchState.timeRemaining, false, false);
+                            }
                         }
                         if (typeof st.redScore === 'number' && matchState.redScore !== st.redScore) {
                             matchState.redScore = st.redScore;
@@ -21422,10 +21772,24 @@ button { cursor: pointer; }
                 this.remoteDroneStates = {};
                 this._lastSentStyleSig = '';
                 teamSize = (targetMpMode === 'MP_TIMED_SHOOTING' || targetMpMode === 'MP_1V1_DUEL') ? 1 : 3;
+
+                // 核心修正：無論先前是否進入過單人闖關或戶外考照場 (OUTDOOR_EXAM_FIELD)，進入多人比賽前強制切換並重建標準室內足球競技場！
+                if (typeof drillManager !== 'undefined' && drillManager) {
+                    drillManager.currentMode = targetMpMode;
+                    drillManager.isDrillCompleted = false;
+                    if (typeof drillManager._clearDrillMeshes === 'function') drillManager._clearDrillMeshes();
+                    if (typeof drillManager.resetRunState === 'function') drillManager.resetRunState();
+                }
+                const targetArenaId = normalizeArenaId(this.activeRoomArenaId || currentArenaId);
+                if (currentEnvironmentType !== 'SOCCER_ARENA' || currentArenaId !== targetArenaId) {
+                    currentArenaId = targetArenaId;
+                    buildArena(currentSpec);
+                }
+
                 toggleHomeLobby(false);
 
                 const startBtn = document.getElementById('btn-start-set');
-                if (startBtn) startBtn.classList.remove('hidden');
+                if (startBtn) startBtn.classList.toggle('hidden', !this.isHost());
 
                 const lanPill = document.getElementById('ingame-lan-seat-pill');
                 if (lanPill) {
@@ -21843,6 +22207,11 @@ button { cursor: pointer; }
                 const chkAi = document.getElementById('chk-lan-ai-fill');
                 if (chkAi) {
                     chkAi.addEventListener('change', e => {
+                        if (this.isConnected && !this.isHost()) {
+                            e.target.checked = this.aiFill;
+                            showRefereeBanner('⏳ 只有房主可以變更房間 AI 補位設定！');
+                            return;
+                        }
                         this.aiFill = e.target.checked;
                         this.send({ type: 'room_config', aiFill: this.aiFill });
                     });
@@ -22166,16 +22535,13 @@ button { cursor: pointer; }
             rescanGamepad() {
                 soundEngine.init();
                 soundEngine.playBeep(720, 0.07);
-                const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-                let found = null;
-                for (let i = 0; i < gps.length; i++) {
-                    if (gps[i] && gps[i].connected) { found = gps[i]; break; }
-                }
+                const picked = (typeof selectBestPhysicalGamepad === 'function') ? selectBestPhysicalGamepad(false) : null;
+                const found = picked ? picked.gp : null;
                 const dot = document.getElementById('ctrl-studio-dot');
                 const nameEl = document.getElementById('ctrl-studio-name');
                 if (found) {
                     if (dot) dot.className = 'w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-                    if (nameEl) nameEl.textContent = `已連線：${found.id}`;
+                    if (nameEl) nameEl.textContent = `已連線：${found.id} (${found.axes.length}軸)`;
                     showRefereeBanner(`🎮 搖桿配對成功：${found.id}`);
                 } else {
                     if (dot) dot.className = 'w-3.5 h-3.5 rounded-full bg-amber-400';
@@ -22186,11 +22552,8 @@ button { cursor: pointer; }
             calibrateStickTrim() {
                 soundEngine.init();
                 soundEngine.playBeep(880, 0.12);
-                const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-                let found = null;
-                for (let i = 0; i < gps.length; i++) {
-                    if (gps[i] && gps[i].connected) { found = gps[i]; break; }
-                }
+                const picked = (typeof selectBestPhysicalGamepad === 'function') ? selectBestPhysicalGamepad(false) : null;
+                const found = picked ? picked.gp : null;
                 if (found && found.axes) {
                     for (let a = 0; a < 4; a++) {
                         const raw = found.axes[a] || 0;
@@ -22401,6 +22764,11 @@ button { cursor: pointer; }
             const lanPill = document.getElementById('ingame-lan-seat-pill');
 
             if (selectedLobbyCategory === 'LAN') {
+                if (window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost()) {
+                    soundEngine.playBeep(260, 0.16);
+                    showRefereeBanner('⏳ 只有房主可以按下「開始連線比賽」，請等待房主開賽！');
+                    return;
+                }
                 const mpMode = window.selectedMultiplayerMode || 'MATCH';
                 const roomArenaId = normalizeArenaId((window.lanManager && window.lanManager.activeRoomArenaId) || currentArenaId);
                 if (window.lanManager && window.lanManager.isConnected) {
@@ -22496,6 +22864,14 @@ button { cursor: pointer; }
 
         // 所有模式統一：進入賽場後立即顯示 5 -> 4 -> 3 -> 2 -> 1 -> 嗶 (START!)，鳴笛瞬間遊戲立即開始！
         function startOfficialMatchCountdown(fromNetwork = false, isDuelRound2Transition = false) {
+            const curModeGuard = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+            if (!fromNetwork && window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected && !window.lanManager.isHost() && curModeGuard !== 'MP_TIMED_SHOOTING') {
+                soundEngine.playBeep(260, 0.14);
+                showRefereeBanner('⏳ 只有房主可以重新倒數開賽！');
+                return;
+            }
+            // 核心修正：先徹底清除先前任何殘留倒數計時器，避免雙重 setInterval 互搶 countdownValue 導致卡死不倒數！
+            stopCountdownOverlay();
             soundEngine.init();
             if (window.StageResultUI && window.StageResultUI.isOpen) {
                 window.StageResultUI.close();
@@ -22608,13 +22984,24 @@ button { cursor: pointer; }
             showRefereeBanner('📢 準備開始："ARM YOUR QUADS!" — 5 秒倒數開始 (5 ➔ 4 ➔ 3 ➔ 2 ➔ 1 ➔ 嗶)！', false);
             soundEngine.playBeep(523.25, 0.20);
 
+            // 改採牆鐘單調計時 (Date.now()) 驅動 5 秒倒數：即使瀏覽器短暫降頻也不會漏掉 0 秒鳴笛與開賽計時！
+            const countdownStartMs = Date.now();
+            let lastShownStep = 5;
+            let startWhistleFired = false;
             matchState.armIntervalId = setInterval(() => {
-                matchState.countdownValue--;
-                if (matchState.countdownValue > 0) {
-                    renderCountdownStep(String(matchState.countdownValue), false);
-                    updateStatusBadges();
-                    soundEngine.playBeep(523.25, 0.20);
-                } else if (matchState.countdownValue === 0) {
+                const elapsedSec = (Date.now() - countdownStartMs) / 1000;
+                const remainStep = Math.ceil(5 - elapsedSec);
+                if (remainStep > 0) {
+                    if (remainStep < lastShownStep) {
+                        lastShownStep = remainStep;
+                        matchState.countdownValue = remainStep;
+                        renderCountdownStep(String(remainStep), false);
+                        updateStatusBadges();
+                        soundEngine.playBeep(523.25, 0.20);
+                    }
+                } else if (!startWhistleFired) {
+                    startWhistleFired = true;
+                    matchState.countdownValue = 0;
                     const activePhase = (curMode === 'PENALTY_SHOT')
                         ? 'PENALTY_SHOT'
                         : (curMode === 'MATCH' ? 'ACTIVE_SET' : 'FREE_FLIGHT');
@@ -22629,10 +23016,10 @@ button { cursor: pointer; }
                     } else {
                         showRefereeBanner('🔔 嗶——！遊戲正式開始！祝您飛行順利！', true);
                     }
-                } else {
+                } else if (elapsedSec >= 6.0) {
                     stopCountdownOverlay();
                 }
-            }, 1000);
+            }, 150);
         }
 
         document.getElementById('btn-start-set').addEventListener('click', () => startOfficialMatchCountdown(false));
@@ -23878,8 +24265,8 @@ button { cursor: pointer; }
                 const isTouch = !!(window.TouchController && window.TouchController.isEnabled());
                 const minSide = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
                 if (isTouch) return minSide >= 600 ? '平板觸控' : '手機觸控';
-                const gps = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(g => g && g.connected) : [];
-                return gps.length > 0 ? '電腦搖桿' : '電腦鍵盤';
+                const pickedGp = (typeof selectBestPhysicalGamepad === 'function') ? selectBestPhysicalGamepad(false) : null;
+                return pickedGp ? '電腦搖桿' : '電腦鍵盤';
             }
 
             function loadStorage() {
@@ -25753,6 +26140,7 @@ button { cursor: pointer; }
         })();
 
         window.addEventListener('resize', () => {
+            if (window.VRSystem && window.VRSystem.isInVR && window.VRSystem.isInVR()) return;
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -25761,7 +26149,719 @@ button { cursor: pointer; }
         });
 
         /**************************************************************************
-         * 15. 啟動模擬器主迴圈 (預設進入 20cm 小球機模式 F9A-B + 60FPS 幀率監控)
+         * 14.12 WebXR 6DoF VR 競技場系統 (v0.14 — 支援 HTC VIVE Pro / Meta Quest 3 / Pico)
+         *       - 自動相容 VIVE Pro 圓形觸控板 (axes[0,1]) ＋ Quest 3 雙搖桿 (axes[2,3]) ＋ 實體遙控器
+         *       - 極簡高質感懸浮 3D VR 雷射選單（6 大精簡按鈕、零雜亂文字）
+         *       - 球場上空 3D LED 記分看板（紅藍比分＋倒數時間，零暈眩 90FPS）
+         *       - 內建桌面預覽模式：無頭盔也能在螢幕直接檢視與點擊 3D VR 選單與球場看板！
+         **************************************************************************/
+        window.VRSystem = (() => {
+            let xrSupported = false;
+            let xrSession = null;
+            let desktopPreview = false;
+            let vrMenuOpen = true;
+            let hoveredBtnId = null;
+            let gpMenuSelectedIdx = 0;
+            let gpMenuLastDir = null;
+            let gpMenuNextMoveAt = 0;
+            let prevLeftGrip = false;
+            let prevRightGrip = false;
+            let prevLeftTrig = false;
+            let prevRightTrig = false;
+            let vrViewMode = 'PILOT_LOS'; // 'PILOT_LOS' | 'FPV'
+
+            // 1) 極簡 3D 懸浮玻璃選單 (1024 x 640 HiDPI CanvasTexture)
+            const menuCanvas = document.createElement('canvas');
+            menuCanvas.width = 1024;
+            menuCanvas.height = 640;
+            const mCtx = menuCanvas.getContext('2d');
+            const menuTex = new THREE.CanvasTexture(menuCanvas);
+            if (!renderer.isFallback2D) menuTex.anisotropy = Math.min(8, MAX_TEX_ANISO);
+            const menuMat = new THREE.MeshBasicMaterial({ map: menuTex, transparent: true, depthTest: false, side: THREE.DoubleSide });
+            const menuGeo = new THREE.PlaneGeometry(1.52, 0.95);
+            const menuMesh = new THREE.Mesh(menuGeo, menuMat);
+            menuMesh.name = 'vrMenu3DMesh';
+            menuMesh.renderOrder = 999;
+            menuMesh.visible = false;
+            vrCameraRig.add(menuMesh);
+
+            // 選單按鈕正規化區域 (UV 0..1，y=0 頂部、y=1 底部)
+            const MENU_BUTTONS = [
+                { id: 'START_MATCH',  col: 0, row: 0, label: '▶ 開始比賽',    accent: '#10b981', primary: true },
+                { id: 'MODE_3V3',     col: 1, row: 0, label: '⚽ 3v3 正式賽',  accent: '#38bdf8' },
+                { id: 'MODE_1MIN',    col: 0, row: 1, label: '🎯 1分鐘穿環',   accent: '#f59e0b' },
+                { id: 'MODE_EXAM',    col: 1, row: 1, label: '🎓 四面停懸',    accent: '#a78bfa' },
+                { id: 'TOGGLE_VIEW',  col: 0, row: 2, label: '👁 視角：站位',  accent: '#38bdf8' },
+                { id: 'TOGGLE_SPEC',  col: 1, row: 2, label: '🛸 規格：20cm',  accent: '#f59e0b' },
+                { id: 'HIDE_MENU',    col: 0, row: 3, label: '✕ 隱藏選單',     accent: '#94a3b8', footer: true },
+                { id: 'EXIT_VR',      col: 1, row: 3, label: '🚪 離開 VR',     accent: '#f43f5e', footer: true }
+            ];
+
+            function getBtnRectPx(btn) {
+                const padX = 56;
+                const gapX = 28;
+                const w = (1024 - padX * 2 - gapX) / 2;
+                const x = padX + btn.col * (w + gapX);
+                if (btn.footer) {
+                    return { x, y: 492, w, h: 66 };
+                }
+                const y = 132 + btn.row * 114;
+                return { x, y, w, h: 94 };
+            }
+
+            function drawRoundRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            }
+
+            let lastMenuSig = '';
+            function redrawVRMenu(force = false) {
+                const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+                const hasPhysGp = !!(typeof selectBestPhysicalGamepad === 'function' && selectBestPhysicalGamepad(isInVR()));
+                const activeHighlightId = hoveredBtnId || (hasPhysGp && MENU_BUTTONS[gpMenuSelectedIdx] ? MENU_BUTTONS[gpMenuSelectedIdx].id : null);
+                const sig = `${activeHighlightId}|${vrViewMode}|${currentSubclassKey}|${curMode}|${desktopPreview}|${hasPhysGp}`;
+                if (!force && sig === lastMenuSig) return;
+                lastMenuSig = sig;
+
+                const ctx = mCtx;
+                ctx.clearRect(0, 0, 1024, 640);
+
+                // 深色磨砂玻璃外框（高對比、無雜亂資訊）
+                drawRoundRect(ctx, 12, 12, 1000, 616, 36);
+                const bgGrad = ctx.createLinearGradient(0, 12, 0, 628);
+                bgGrad.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
+                bgGrad.addColorStop(1, 'rgba(9, 14, 26, 0.96)');
+                ctx.fillStyle = bgGrad;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.stroke();
+
+                // 頂部冠軍光帶
+                drawRoundRect(ctx, 42, 26, 940, 4, 2);
+                const topGrad = ctx.createLinearGradient(42, 0, 982, 0);
+                topGrad.addColorStop(0, '#38bdf8');
+                topGrad.addColorStop(0.5, '#f1cc7a');
+                topGrad.addColorStop(1, '#10b981');
+                ctx.fillStyle = topGrad;
+                ctx.fill();
+
+                // 簡潔標題列
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 38px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('FAI F9A · VR 競技場', 56, 76);
+
+                // 右上單一規格狀態膠囊
+                const badgeText = desktopPreview ? 'VR 3D 預覽' : (currentSubclassKey === 'F9A-B' ? '20cm 小球機' : '40cm 大球機');
+                drawRoundRect(ctx, 766, 52, 202, 48, 24);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.stroke();
+                ctx.fillStyle = '#bae6fd';
+                ctx.font = '800 22px "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(badgeText, 867, 77);
+
+                // 繪製 6 大主按鈕 ＋ 2 顆底欄鈕
+                MENU_BUTTONS.forEach(btn => {
+                    const r = getBtnRectPx(btn);
+                    const isHover = activeHighlightId === btn.id;
+                    let label = btn.label;
+                    if (btn.id === 'TOGGLE_VIEW') label = vrViewMode === 'FPV' ? '👁 視角：水平 FPV' : '👁 視角：場邊站位';
+                    if (btn.id === 'TOGGLE_SPEC') label = currentSubclassKey === 'F9A-B' ? '🛸 規格：20cm' : '🛸 規格：40cm';
+                    if (btn.id === 'EXIT_VR' && desktopPreview) label = '🚪 結束預覽';
+
+                    const isSelectedMode = (btn.id === 'MODE_3V3' && curMode === 'MATCH')
+                        || (btn.id === 'MODE_1MIN' && curMode === 'DRILL_TIMED_1MIN')
+                        || (btn.id === 'MODE_EXAM' && curMode === 'EXAM_4HOVER');
+
+                    drawRoundRect(ctx, r.x, r.y, r.w, r.h, btn.footer ? 33 : 24);
+                    if (btn.primary) {
+                        const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y);
+                        g.addColorStop(0, isHover ? '#34d399' : '#10b981');
+                        g.addColorStop(1, isHover ? '#38bdf8' : '#14b8a6');
+                        ctx.fillStyle = g;
+                    } else if (isHover) {
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                    } else if (isSelectedMode) {
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                    } else {
+                        ctx.fillStyle = 'rgba(30, 41, 59, 0.84)';
+                    }
+                    ctx.fill();
+
+                    ctx.lineWidth = isHover ? 4 : (isSelectedMode ? 3 : 2);
+                    ctx.strokeStyle = isHover ? '#ffffff' : (isSelectedMode ? btn.accent : 'rgba(148, 163, 184, 0.35)');
+                    ctx.stroke();
+
+                    ctx.fillStyle = btn.primary ? '#06131a' : '#ffffff';
+                    ctx.font = `900 ${btn.footer ? 25 : 31}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1);
+                });
+
+                // 底部極簡 1 行操作提示（依手把連線自動切換）
+                ctx.fillStyle = hasPhysGp ? '#6ee7b7' : '#94a3b8';
+                ctx.font = '700 20px "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(
+                    hasPhysGp
+                        ? '🎮 實體手把就緒：方向鍵選取 · A 確認 · Select 開關選單 · 雙搖桿飛行'
+                        : '搖桿 / VIVE 觸控板飛行  ·  左側鍵切換選單  ·  右板機點擊 / 翻正',
+                    512,
+                    594
+                );
+
+                menuTex.needsUpdate = true;
+            }
+
+            // 2) 球場上空 3D LED 記分看板 (1024 x 256，進 VR 時自動掛在遠端球場上方)
+            const sbCanvas = document.createElement('canvas');
+            sbCanvas.width = 1024;
+            sbCanvas.height = 256;
+            const sbCtx = sbCanvas.getContext('2d');
+            const sbTex = new THREE.CanvasTexture(sbCanvas);
+            if (!renderer.isFallback2D) sbTex.anisotropy = Math.min(8, MAX_TEX_ANISO);
+            const sbMat = new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, side: THREE.DoubleSide });
+            const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), sbMat);
+            sbMesh.name = 'vrScoreboard3D';
+            sbMesh.visible = false;
+            scene.add(sbMesh);
+
+            let lastSbSig = '';
+            function updateVRScoreboard(force = false) {
+                const active = isInVR() || desktopPreview;
+                sbMesh.visible = active;
+                if (!active) return;
+
+                const L = Number(currentSpec.length || currentSpec.arenaLength || 6.0);
+                const H = Number(currentSpec.height || currentSpec.arenaHeight || 3.0);
+                const isBlue = (typeof isLocalPilotOnBlueTeam === 'function') ? isLocalPilotOnBlueTeam() : false;
+                const sideSign = isBlue ? 1 : -1;
+
+                if (currentEnvironmentType === 'OUTDOOR_EXAM_FIELD') {
+                    sbMesh.position.set(4.5, 4.4, 0);
+                    sbMesh.rotation.set(0, -Math.PI / 2, 0);
+                    sbMesh.scale.set(1.2, 1.2, 1);
+                } else {
+                    // 懸掛在遠端球門上方，面向選手站位，抬頭即可看清比分與倒數
+                    sbMesh.position.set(-sideSign * (L * 0.42), H + 0.55, 0);
+                    sbMesh.rotation.set(0.14 * sideSign, sideSign > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+                    const sc = currentSubclassKey === 'F9A-B' ? 0.78 : 1.35;
+                    sbMesh.scale.set(sc, sc, 1);
+                }
+
+                const rem = Math.max(0, Math.floor(matchState.timeRemaining || 0));
+                const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+                const ss = String(rem % 60).padStart(2, '0');
+                const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+                const modeShort = curMode === 'DRILL_TIMED_1MIN' ? '1 分鐘穿環'
+                    : (curMode === 'EXAM_4HOVER' ? '四面停懸考照' : (currentSubclassKey === 'F9A-B' ? '20cm · 3v3' : '40cm · 3v3'));
+                const sig = `${matchState.redScore}|${matchState.blueScore}|${mm}:${ss}|${modeShort}|${matchState.phase}`;
+                if (!force && sig === lastSbSig) return;
+                lastSbSig = sig;
+
+                const ctx = sbCtx;
+                ctx.clearRect(0, 0, 1024, 256);
+                drawRoundRect(ctx, 10, 10, 1004, 236, 30);
+                ctx.fillStyle = 'rgba(11, 18, 34, 0.92)';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(214, 169, 77, 0.72)';
+                ctx.stroke();
+
+                // 紅隊比分
+                ctx.fillStyle = '#fb7185';
+                ctx.font = '900 32px "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('紅 隊', 190, 74);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 104px Consolas, monospace';
+                ctx.fillText(String(matchState.redScore || 0), 190, 178);
+
+                // 中央時間＋極簡模式標籤
+                ctx.fillStyle = '#f1cc7a';
+                ctx.font = '800 28px "Microsoft JhengHei", sans-serif';
+                ctx.fillText(modeShort, 512, 66);
+                ctx.fillStyle = rem <= 10 && matchState.phase === 'ACTIVE_SET' ? '#fb7185' : '#ffffff';
+                ctx.font = '900 106px Consolas, monospace';
+                ctx.fillText(`${mm}:${ss}`, 512, 176);
+
+                // 藍隊比分
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '900 32px "Microsoft JhengHei", sans-serif';
+                ctx.fillText('藍 隊', 834, 74);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 104px Consolas, monospace';
+                ctx.fillText(String(matchState.blueScore || 0), 834, 178);
+
+                sbTex.needsUpdate = true;
+            }
+
+            // 3) 雙手把模型與 3D 雷射指標
+            const xrControllers = [];
+            const laserLines = [];
+            const reticleDot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.016, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false })
+            );
+            reticleDot.renderOrder = 1000;
+            reticleDot.visible = false;
+            scene.add(reticleDot);
+
+            const raycaster = new THREE.Raycaster();
+            const tmpMat4 = new THREE.Matrix4();
+
+            function setupXRControllers() {
+                if (renderer.isFallback2D || !renderer.xr || xrControllers.length > 0) return;
+                for (let i = 0; i < 2; i++) {
+                    const ctrl = renderer.xr.getController(i);
+                    // 極簡光束指標（選單開啟時才顯示，飛行時自動隱藏不擋視野）
+                    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(0, 0, 0),
+                        new THREE.Vector3(0, 0, -4.0)
+                    ]);
+                    const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+                    const line = new THREE.Line(lineGeo, lineMat);
+                    line.visible = false;
+                    ctrl.add(line);
+
+                    // 簡約手把本體指示柱（不搶畫面）
+                    const gripMesh = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.016, 0.022, 0.12, 12),
+                        new THREE.MeshBasicMaterial({ color: i === 0 ? 0x38bdf8 : 0x10b981, transparent: true, opacity: 0.72 })
+                    );
+                    gripMesh.rotation.x = Math.PI / 2;
+                    ctrl.add(gripMesh);
+
+                    ctrl.addEventListener('selectstart', () => {
+                        if (vrMenuOpen && hoveredBtnId) {
+                            triggerMenuAction(hoveredBtnId);
+                        }
+                    });
+                    vrCameraRig.add(ctrl);
+                    xrControllers.push(ctrl);
+                    laserLines.push(line);
+                }
+            }
+
+            function triggerMenuAction(btnId) {
+                if (soundEngine && soundEngine.playBeep) {
+                    try { soundEngine.init(); soundEngine.playBeep(860, 0.06); } catch (_) {}
+                }
+                if (btnId === 'START_MATCH') {
+                    vrMenuOpen = false;
+                    toggleHomeLobby(false);
+                    if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                } else if (btnId === 'MODE_3V3') {
+                    if (typeof drillManager !== 'undefined' && drillManager) drillManager.setMode('MATCH');
+                    vrMenuOpen = false;
+                    toggleHomeLobby(false);
+                    if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                } else if (btnId === 'MODE_1MIN') {
+                    if (typeof drillManager !== 'undefined' && drillManager) drillManager.setMode('DRILL_TIMED_1MIN');
+                    vrMenuOpen = false;
+                    toggleHomeLobby(false);
+                    if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                } else if (btnId === 'MODE_EXAM') {
+                    if (typeof drillManager !== 'undefined' && drillManager) drillManager.setMode('EXAM_4HOVER');
+                    vrMenuOpen = false;
+                    toggleHomeLobby(false);
+                    if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                } else if (btnId === 'TOGGLE_VIEW') {
+                    vrViewMode = vrViewMode === 'PILOT_LOS' ? 'FPV' : 'PILOT_LOS';
+                    cameraMode = vrViewMode;
+                    redrawVRMenu(true);
+                } else if (btnId === 'TOGGLE_SPEC') {
+                    const next = currentSubclassKey === 'F9A-B' ? 'F9A-A' : 'F9A-B';
+                    if (typeof selectSubclassCard === 'function') selectSubclassCard(next);
+                    redrawVRMenu(true);
+                    updateVRScoreboard(true);
+                } else if (btnId === 'HIDE_MENU') {
+                    vrMenuOpen = false;
+                    if (matchState.phase === 'STANDBY_ON_START_AREA' && typeof startOfficialMatchCountdown === 'function') {
+                        startOfficialMatchCountdown(false);
+                    }
+                } else if (btnId === 'EXIT_VR') {
+                    if (desktopPreview) exitDesktopPreview();
+                    else exitVR();
+                }
+            }
+
+            function hitTestMenuUv(uv) {
+                if (!uv) return null;
+                const px = uv.x * 1024;
+                const py = (1 - uv.y) * 640;
+                for (const btn of MENU_BUTTONS) {
+                    const r = getBtnRectPx(btn);
+                    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) {
+                        return btn.id;
+                    }
+                }
+                return null;
+            }
+
+            // 讀取 VIVE Pro 圓形觸控板 (axes[0,1]) ＋ Meta Quest 3 雙類比搖桿 (axes[2,3])
+            function pickBestPair(axes) {
+                if (!axes || axes.length < 2) return { x: 0, y: 0, active: false };
+                const padX = axes[0] || 0, padY = axes[1] || 0;
+                const stickX = axes.length >= 4 ? (axes[2] || 0) : 0;
+                const stickY = axes.length >= 4 ? (axes[3] || 0) : 0;
+                const padMag = Math.hypot(padX, padY);
+                const stickMag = Math.hypot(stickX, stickY);
+                if (stickMag >= padMag && stickMag > 0.06) return { x: stickX, y: stickY, active: true };
+                if (padMag > 0.06) return { x: padX, y: padY, active: true };
+                return { x: 0, y: 0, active: false };
+            }
+
+            function readFlightAxes() {
+                if (!xrSession || !xrSession.inputSources) return null;
+                let leftX = 0, leftY = 0, rightX = 0, rightY = 0;
+                let leftActive = false, rightActive = false;
+                let hasControllers = false;
+                let idx = 0;
+
+                for (const src of xrSession.inputSources) {
+                    if (!src || !src.gamepad) continue;
+                    hasControllers = true;
+                    const gp = src.gamepad;
+                    const pair = pickBestPair(gp.axes);
+                    const isLeft = src.handedness === 'left' || (src.handedness !== 'right' && idx === 0);
+                    if (isLeft) {
+                        leftX = pair.x; leftY = pair.y; leftActive = pair.active;
+                        const gripPressed = !!(gp.buttons[1] && gp.buttons[1].pressed) || !!(gp.buttons[3] && gp.buttons[3].pressed);
+                        if (gripPressed && !prevLeftGrip) {
+                            vrMenuOpen = !vrMenuOpen;
+                            redrawVRMenu(true);
+                        }
+                        prevLeftGrip = gripPressed;
+                        const trigPressed = !!(gp.buttons[0] && gp.buttons[0].pressed);
+                        if (trigPressed && !prevLeftTrig && !vrMenuOpen && matchState.phase === 'STANDBY_ON_START_AREA') {
+                            if (typeof startOfficialMatchCountdown === 'function') startOfficialMatchCountdown(false);
+                        }
+                        prevLeftTrig = trigPressed;
+                    } else {
+                        rightX = pair.x; rightY = pair.y; rightActive = pair.active;
+                        const gripPressed = !!(gp.buttons[1] && gp.buttons[1].pressed);
+                        if (gripPressed && !prevRightGrip) {
+                            vrViewMode = vrViewMode === 'PILOT_LOS' ? 'FPV' : 'PILOT_LOS';
+                            cameraMode = vrViewMode;
+                            redrawVRMenu(true);
+                        }
+                        prevRightGrip = gripPressed;
+                        const trigPressed = !!(gp.buttons[0] && gp.buttons[0].pressed);
+                        if (trigPressed && !prevRightTrig && !vrMenuOpen && playerDrone && typeof triggerTurtleRecovery === 'function') {
+                            triggerTurtleRecovery();
+                        }
+                        prevRightTrig = trigPressed;
+                    }
+                    idx++;
+                }
+                return { hasControllers, leftX, leftY, leftActive, rightX, rightY, rightActive };
+            }
+
+            function updateCameraRig(dt) {
+                const L = Number(currentSpec.length || currentSpec.arenaLength || 6.0);
+                const isBlue = (typeof isLocalPilotOnBlueTeam === 'function') ? isLocalPilotOnBlueTeam() : false;
+                const sideSign = isBlue ? 1 : -1;
+
+                if (vrViewMode === 'FPV' && playerDrone) {
+                    // 水平鎖定防暈 FPV：跟隨球機位置但保持地平線平穩，不隨球機翻滾！
+                    vrCameraRig.position.set(playerDrone.pos.x, Math.max(0.2, playerDrone.pos.y - 1.45), playerDrone.pos.z);
+                    vrCameraRig.rotation.set(0, playerDrone.yaw + Math.PI / 2, 0);
+                } else if (currentEnvironmentType === 'OUTDOOR_EXAM_FIELD') {
+                    vrCameraRig.position.set(-7.2, 0, simParams.pilotStandOffsetZ);
+                    vrCameraRig.rotation.set(0, -Math.PI / 2, 0);
+                } else {
+                    // 場邊真實 1:1 飛手站位（local-floor 自動帶入真實身高，完全不暈眩！）
+                    vrCameraRig.position.set(sideSign * (L / 2 + 1.55), 0, -sideSign * simParams.pilotStandOffsetZ);
+                    vrCameraRig.rotation.set(0, sideSign > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+                }
+            }
+
+            function update(dt) {
+                const inXR = isInVR();
+                if (!inXR && !desktopPreview) {
+                    menuMesh.visible = false;
+                    sbMesh.visible = false;
+                    reticleDot.visible = false;
+                    laserLines.forEach(l => { l.visible = false; });
+                    return;
+                }
+
+                if (inXR) {
+                    updateCameraRig(dt);
+                    menuMesh.position.set(0, 1.48, -2.05);
+                    menuMesh.rotation.set(0, 0, 0);
+                } else if (desktopPreview) {
+                    // 桌面預覽時將 3D VR 選單優雅浮在攝影機正前方 2.05m
+                    const fwd = new THREE.Vector3(0, 0, -2.05).applyQuaternion(camera.quaternion);
+                    menuMesh.position.copy(camera.position).add(fwd);
+                    menuMesh.quaternion.copy(camera.quaternion);
+                }
+
+                menuMesh.visible = vrMenuOpen;
+                updateVRScoreboard(false);
+
+                // VR 雙手把雷射指針對準 3D 選單
+                if (inXR && vrMenuOpen) {
+                    let hitId = null;
+                    reticleDot.visible = false;
+                    for (let i = 0; i < xrControllers.length; i++) {
+                        const ctrl = xrControllers[i];
+                        if (laserLines[i]) laserLines[i].visible = true;
+                        tmpMat4.identity().extractRotation(ctrl.matrixWorld);
+                        raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+                        raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
+                        const hits = raycaster.intersectObject(menuMesh, false);
+                        if (hits.length > 0 && hits[0].uv) {
+                            reticleDot.position.copy(hits[0].point);
+                            reticleDot.visible = true;
+                            hitId = hitTestMenuUv(hits[0].uv);
+                            break;
+                        }
+                    }
+                    if (hitId !== hoveredBtnId) {
+                        hoveredBtnId = hitId;
+                        redrawVRMenu(true);
+                    }
+                } else {
+                    laserLines.forEach(l => { l.visible = false; });
+                    reticleDot.visible = false;
+                    if (vrMenuOpen) redrawVRMenu(false);
+                }
+            }
+
+            // 桌面預覽模式支援滑鼠直接指向／點擊 3D VR 選單按鈕
+            const previewMouse = new THREE.Vector2();
+            function onDesktopPointerMove(ev) {
+                if (!desktopPreview || !vrMenuOpen) return;
+                previewMouse.x = (ev.clientX / window.innerWidth) * 2 - 1;
+                previewMouse.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(previewMouse, camera);
+                const hits = raycaster.intersectObject(menuMesh, false);
+                const id = (hits.length > 0 && hits[0].uv) ? hitTestMenuUv(hits[0].uv) : null;
+                if (id !== hoveredBtnId) {
+                    hoveredBtnId = id;
+                    redrawVRMenu(true);
+                    renderer.domElement.style.cursor = id ? 'pointer' : 'default';
+                }
+            }
+            function onDesktopPointerDown(ev) {
+                if (!desktopPreview || !vrMenuOpen) return;
+                onDesktopPointerMove(ev);
+                if (hoveredBtnId) triggerMenuAction(hoveredBtnId);
+            }
+
+            function isInVR() {
+                return !!(renderer && !renderer.isFallback2D && renderer.xr && renderer.xr.isPresenting);
+            }
+
+            function isMenuActive() {
+                return !!((isInVR() || desktopPreview) && vrMenuOpen);
+            }
+
+            function toggleVRMenu(forceState) {
+                vrMenuOpen = (typeof forceState === 'boolean') ? forceState : !vrMenuOpen;
+                if (vrMenuOpen) {
+                    gpMenuSelectedIdx = 0;
+                    redrawVRMenu(true);
+                }
+            }
+
+            function handleGamepadMenu(axesObj, btns, prevBtns) {
+                if (!isMenuActive()) return;
+                const justPressed = (idx) => !!(btns[idx] && !(prevBtns && prevBtns[idx]));
+                const { leftX = 0, leftY = 0, rightX = 0, rightY = 0 } = axesObj || {};
+
+                let dir = null;
+                if (btns[12] || leftY < -0.55 || rightY < -0.55) dir = 'UP';
+                else if (btns[13] || leftY > 0.55 || rightY > 0.55) dir = 'DOWN';
+                else if (btns[14] || leftX < -0.55 || rightX < -0.55) dir = 'LEFT';
+                else if (btns[15] || leftX > 0.55 || rightX > 0.55) dir = 'RIGHT';
+
+                const nowMs = performance.now();
+                if (dir) {
+                    if (dir !== gpMenuLastDir || nowMs >= gpMenuNextMoveAt) {
+                        const isFirstTap = (dir !== gpMenuLastDir);
+                        gpMenuLastDir = dir;
+                        gpMenuNextMoveAt = nowMs + (isFirstTap ? 280 : 140);
+                        const curBtn = MENU_BUTTONS[gpMenuSelectedIdx] || MENU_BUTTONS[0];
+                        let nextCol = curBtn.col;
+                        let nextRow = curBtn.row;
+                        if (dir === 'LEFT' || dir === 'RIGHT') nextCol = (nextCol + 1) % 2;
+                        if (dir === 'UP') nextRow = (nextRow + 3) % 4;
+                        if (dir === 'DOWN') nextRow = (nextRow + 1) % 4;
+                        const foundIdx = MENU_BUTTONS.findIndex(b => b.col === nextCol && b.row === nextRow);
+                        if (foundIdx >= 0) {
+                            gpMenuSelectedIdx = foundIdx;
+                            hoveredBtnId = null;
+                            if (soundEngine && soundEngine.playBeep) {
+                                try { soundEngine.init(); soundEngine.playBeep(680, 0.045); } catch (_) {}
+                            }
+                            redrawVRMenu(true);
+                        }
+                    }
+                } else {
+                    gpMenuLastDir = null;
+                    gpMenuNextMoveAt = 0;
+                }
+
+                // A / Start 確認執行目前高亮的 3D VR 選單項目
+                if (justPressed(0) || justPressed(9)) {
+                    const targetId = hoveredBtnId || (MENU_BUTTONS[gpMenuSelectedIdx] && MENU_BUTTONS[gpMenuSelectedIdx].id) || 'START_MATCH';
+                    triggerMenuAction(targetId);
+                    return;
+                }
+                // B / Select 隱藏 3D VR 選單並直接準備起飛
+                if (justPressed(1) || justPressed(8)) {
+                    triggerMenuAction('HIDE_MENU');
+                }
+            }
+
+            function openLaunchModal(errMsg = '') {
+                const modal = document.getElementById('vr-launch-modal');
+                const errEl = document.getElementById('vr-modal-err');
+                if (errEl) {
+                    if (errMsg) { errEl.textContent = errMsg; errEl.classList.remove('hidden'); }
+                    else errEl.classList.add('hidden');
+                }
+                if (modal) modal.classList.remove('hidden');
+            }
+
+            function closeLaunchModal() {
+                const modal = document.getElementById('vr-launch-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            async function enterVR() {
+                if (renderer.isFallback2D || !renderer.xr || !navigator.xr) {
+                    openLaunchModal('⚠️ 目前瀏覽器尚未偵測到 WebXR 頭盔。請確認已啟動 SteamVR（HTC VIVE Pro）或使用 Meta Quest 3 內建瀏覽器開啟 HTTPS 網址！');
+                    return;
+                }
+                try {
+                    const supported = await navigator.xr.isSessionSupported('immersive-vr');
+                    if (!supported) {
+                        openLaunchModal('⚠️ 尚未偵測到連線中的 VR 頭盔（HTC VIVE Pro 請先開啟 SteamVR；Meta Quest 3 請用頭盔內建瀏覽器開啟）。您也可先點下方「桌面預覽」檢視 VR 介面！');
+                        return;
+                    }
+                    closeLaunchModal();
+                    exitDesktopPreview();
+                    setupXRControllers();
+                    const session = await navigator.xr.requestSession('immersive-vr', {
+                        optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
+                    });
+                    xrSession = session;
+                    vrMenuOpen = true;
+                    toggleHomeLobby(false);
+                    redrawVRMenu(true);
+                    updateVRScoreboard(true);
+                    session.addEventListener('end', () => {
+                        xrSession = null;
+                        vrCameraRig.position.set(0, 0, 0);
+                        vrCameraRig.rotation.set(0, 0, 0);
+                        menuMesh.visible = false;
+                        sbMesh.visible = false;
+                        reticleDot.visible = false;
+                        laserLines.forEach(l => { l.visible = false; });
+                        toggleHomeLobby(true);
+                    });
+                    await renderer.xr.setSession(session);
+                    if (soundEngine && soundEngine.init) soundEngine.init();
+                } catch (err) {
+                    openLaunchModal(`⚠️ 啟動 VR 失敗：${err && err.message ? err.message : err}`);
+                }
+            }
+
+            async function exitVR() {
+                if (xrSession) {
+                    try { await xrSession.end(); } catch (_) {}
+                }
+            }
+
+            function enterDesktopPreview() {
+                closeLaunchModal();
+                desktopPreview = true;
+                vrMenuOpen = true;
+                toggleHomeLobby(false);
+                redrawVRMenu(true);
+                updateVRScoreboard(true);
+                window.addEventListener('pointermove', onDesktopPointerMove);
+                window.addEventListener('pointerdown', onDesktopPointerDown);
+                if (typeof showRefereeBanner === 'function') {
+                    showRefereeBanner('🥽 已開啟 VR 3D 選單與球場看板桌面預覽（可用滑鼠直接點擊測試，點「結束預覽」返回）', false);
+                }
+            }
+
+            function exitDesktopPreview() {
+                if (!desktopPreview) return;
+                desktopPreview = false;
+                vrMenuOpen = false;
+                hoveredBtnId = null;
+                menuMesh.visible = false;
+                sbMesh.visible = false;
+                renderer.domElement.style.cursor = 'default';
+                window.removeEventListener('pointermove', onDesktopPointerMove);
+                window.removeEventListener('pointerdown', onDesktopPointerDown);
+                toggleHomeLobby(true);
+            }
+
+            function openOrEnter() {
+                if (xrSupported) enterVR();
+                else openLaunchModal('');
+            }
+
+            async function init() {
+                redrawVRMenu(true);
+                if (navigator.xr && typeof navigator.xr.isSessionSupported === 'function') {
+                    try {
+                        xrSupported = await navigator.xr.isSessionSupported('immersive-vr');
+                        const hubBadge = document.getElementById('vr-hub-badge');
+                        const topLabel = document.getElementById('vr-top-btn-label');
+                        const stText = document.getElementById('vr-modal-status-text');
+                        if (xrSupported) {
+                            if (hubBadge) {
+                                hubBadge.textContent = '🟢 頭盔已就緒';
+                                hubBadge.className = 'text-[11px] font-black mono px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+                            }
+                            if (topLabel) topLabel.textContent = '進入 VR';
+                            if (stText) stText.textContent = '🟢 已偵測到 VR 頭盔就緒！一鍵立即進入 1:1 立體球場';
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            return {
+                init,
+                isInVR,
+                isDesktopPreview: () => desktopPreview,
+                isMenuActive,
+                toggleVRMenu,
+                handleGamepadMenu,
+                openOrEnter,
+                openLaunchModal,
+                closeLaunchModal,
+                enterVR,
+                exitVR,
+                enterDesktopPreview,
+                exitDesktopPreview,
+                readFlightAxes,
+                update
+            };
+        })();
+
+        /**************************************************************************
+         * 15. 啟動模擬器主迴圈 (預設進入 20cm 小球機模式 F9A-B + WebXR 90FPS / 60FPS 監控)
          **************************************************************************/
         window._suppressLanConfigSync = true;
         try {
@@ -25771,35 +26871,51 @@ button { cursor: pointer; }
             if (window.TouchController) window.TouchController.init();
             if (window.ScoreReporter) window.ScoreReporter.init();
             if (window.TeacherPortalUI) window.TeacherPortalUI.init();
+            if (window.VRSystem) window.VRSystem.init();
         } finally {
             window._suppressLanConfigSync = false;
         }
 
         let lastTime = performance.now();
         function animate(now) {
-            requestAnimationFrame(animate);
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
-            lastTime = now;
+            const ts = typeof now === 'number' ? now : performance.now();
+            const dt = Math.min(Math.max((ts - lastTime) / 1000, 0.001), 0.05);
+            lastTime = ts;
 
             _fpsFrames++;
-            if (now - _fpsLastSampleMs >= 500) {
-                _currentFps = Math.round((_fpsFrames * 1000) / (now - _fpsLastSampleMs));
+            if (ts - _fpsLastSampleMs >= 500) {
+                _currentFps = Math.round((_fpsFrames * 1000) / (ts - _fpsLastSampleMs));
                 _fpsFrames = 0;
-                _fpsLastSampleMs = now;
+                _fpsLastSampleMs = ts;
             }
 
             updatePhysics(dt);
             netRippleVFX.update(dt);
             goalRippleVFX.update(dt);
-            updateCamera(dt);
 
-            if (useBloom && composer) {
+            const inVRNow = !!(window.VRSystem && window.VRSystem.isInVR());
+            if (!inVRNow) {
+                updateCamera(dt);
+            }
+            if (window.VRSystem) {
+                window.VRSystem.update(dt);
+            }
+
+            if (inVRNow) {
+                // WebXR 立體雙眼直繪：自動略過 Bloom 後處理，確保 HTC VIVE Pro 90FPS / Meta Quest 3 72-90FPS 零暈眩！
+                renderer.render(scene, camera);
+            } else if (useBloom && composer) {
                 composer.render();
             } else {
                 renderer.render(scene, camera);
             }
         }
-        requestAnimationFrame(animate);
+        if (renderer && !renderer.isFallback2D && typeof renderer.setAnimationLoop === 'function') {
+            renderer.setAnimationLoop(animate);
+        } else {
+            const fallbackLoop = (t) => { requestAnimationFrame(fallbackLoop); animate(t); };
+            requestAnimationFrame(fallbackLoop);
+        }
 
         // =========================================================================
         // 🛡️ 縮小視窗 / 切換背景分頁防停頓雙重保護系統：
