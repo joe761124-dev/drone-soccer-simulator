@@ -3288,6 +3288,9 @@ button { cursor: pointer; }
             <button type="button" id="btn-corner-tele" onclick="window.toggleTelemetryHud && window.toggleTelemetryHud()" class="glass-panel hover:bg-slate-800/95 text-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-full border border-slate-600/70 transition flex items-center gap-1 shadow-lg" title="按下 T 鍵顯示或隱藏下方搖桿與油門儀表">
                 <span>🕹️</span> <span id="corner-tele-label">T 儀表：關</span>
             </button>
+            <button type="button" id="btn-corner-depth-guide" onclick="window.toggleStageDepthGuide && window.toggleStageDepthGuide()" class="hidden glass-panel hover:bg-slate-800/95 text-emerald-200 font-black text-xs px-2.5 py-1.5 rounded-full border border-emerald-400/70 transition flex items-center gap-1 shadow-lg" title="闖關／考照專用：按下 G 鍵開啟或關閉地板投影對位與距離輔助">
+                <span>🎯</span> <span id="corner-depth-guide-label">G 對位：開</span>
+            </button>
             <span id="gamepad-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" title="搖桿狀態指示燈"></span>
         </div>
         <span id="ingame-lan-seat-pill" class="hidden text-[11px] font-black mono px-2.5 py-1 rounded-full bg-indigo-600/90 text-white border border-indigo-400/70 shadow" style="background-color:rgba(79,70,229,0.9);">
@@ -3403,6 +3406,9 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" id="pause-btn-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="col-span-2 py-2 px-3 rounded-xl font-black text-cyan-100 border border-cyan-400/50 transition" style="background:rgba(8,51,68,0.65);">
                     📱 觸屏雙搖桿：自動偵測
+                </button>
+                <button type="button" id="pause-btn-depth-guide" onclick="window.toggleStageDepthGuide && window.toggleStageDepthGuide(); window.PauseMenuUI && window.PauseMenuUI.syncLabels();" class="hidden col-span-2 py-2 px-3 rounded-xl font-black text-emerald-100 border border-emerald-400/60 transition" style="background:rgba(6,78,59,0.65);">
+                    🎯 闖關／考照地板對位輔助：開啟 (G)
                 </button>
                 <div class="col-span-2 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-600/80" style="background:rgba(15,23,42,0.88);">
                     <span class="text-[11px] font-black text-slate-200 whitespace-nowrap">👣 選手站位 <b id="pause-val-pilot-offset" class="mono text-amber-300">+0.6m</b></span>
@@ -3945,7 +3951,7 @@ button { cursor: pointer; }
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_FIGURE8')" class="arcade-pill-btn max-w-none flex items-center justify-between px-5 py-2 text-base sm:col-span-2">
                     <div class="text-left">
-                        <div class="leading-tight">八字立體繞環 (1~8號環)</div>
+                        <div class="leading-tight">八字立體繞環 (1~8號環 + 返航降落)</div>
                         <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">★完賽 ｜ ★★≤55秒 ｜ ★★★≤35秒</div>
                     </div>
                     <span id="stage-star-DRILL_FIGURE8" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆</span>
@@ -6804,6 +6810,7 @@ button { cursor: pointer; }
         let isTelemetryHudVisible = false; // 遊戲進行時預設隱藏下方搖桿與油門儀表，按 T / Tab 或於 ESC 選單切換
 
         // 零 GC 熱迴圈重用暫存向量 (Master 60FPS Smoothness Optimization)
+        let isStageDepthGuideEnabled = true; // 闖關／考照專用「方案 A 地板垂直投影對齊＋距離提示」開關（預設開啟，按 G 或左上角鈕隨時開關）
         const _tmpV1 = new THREE.Vector3();
         const _tmpV2 = new THREE.Vector3();
         const _tmpV3 = new THREE.Vector3();
@@ -7272,6 +7279,16 @@ button { cursor: pointer; }
             }
             return validId;
         };
+
+        function isCampaignOrExamMode(modeKey) {
+            const m = modeKey || ((typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH');
+            return typeof m === 'string' && (
+                m.startsWith('CAMPAIGN_') ||
+                m.startsWith('EXAM_') ||
+                m === 'DRILL_HOVER' ||
+                m === 'DRILL_FIGURE8'
+            );
+        }
 
         function isOutdoorExamEnvironmentMode(modeKey) {
             const m = modeKey || ((typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH');
@@ -11674,10 +11691,12 @@ button { cursor: pointer; }
             if (mode === 'DRILL_DEFENSE') {
                 // 防守攔截專項訓練：1 架玩家守門機 (位於紅門前) vs 1 架藍隊 AI 攻擊機 (位於中場偏右準備進攻)
                 const pDrone = new DroneBall('RED_0', 'RED', 'DEFENDER', new THREE.Vector3(-goalX + 0.85, R, 0), currentSpec, playerCustomAppearance);
+                pDrone.homeSpawnPos = pDrone.pos.clone();
                 allDrones.push(pDrone);
                 playerDrone = pDrone;
 
                 const aiStriker = new DroneBall('BLUE_0', 'BLUE', 'STRIKER', new THREE.Vector3(L * 0.22, R, 0), currentSpec);
+                aiStriker.homeSpawnPos = aiStriker.pos.clone();
                 allDrones.push(aiStriker);
                 return;
             }
@@ -11685,10 +11704,12 @@ button { cursor: pointer; }
             if (mode === 'PENALTY_SHOT') {
                 // 1v1 罰球訓練：1 架玩家攻擊機 vs 1 架藍隊 AI 守門員
                 const pDrone = new DroneBall('RED_0', 'RED', 'STRIKER', new THREE.Vector3(-startX, R, 0), currentSpec, playerCustomAppearance);
+                pDrone.homeSpawnPos = pDrone.pos.clone();
                 allDrones.push(pDrone);
                 playerDrone = pDrone;
 
                 const aiKeeper = new DroneBall('BLUE_0', 'BLUE', 'DEFENDER', new THREE.Vector3(goalX - 0.55, R, 0), currentSpec);
+                aiKeeper.homeSpawnPos = aiKeeper.pos.clone();
                 allDrones.push(aiKeeper);
                 return;
             }
@@ -11765,7 +11786,8 @@ button { cursor: pointer; }
                 const role = i === 0 ? 'STRIKER' : 'DEFENDER';
                 const zOffset = (i - (redCount - 1) / 2) * (currentSpec.ballDiameter * 1.45);
                 const pos = new THREE.Vector3(-startX, R, zOffset);
-                const drone = new DroneBall(`RED_${i}`, 'RED', role, pos, currentSpec);
+                const isDefaultLocalPilot = (i === 0 && !(window.lanManager && window.lanManager.isLanMatch && window.lanManager.mySeat !== 'RED_0'));
+                const drone = new DroneBall(`RED_${i}`, 'RED', role, pos, currentSpec, isDefaultLocalPilot ? playerCustomAppearance : null);
                 drone.homeSpawnPos = pos.clone();
                 allDrones.push(drone);
                 if (i === 0) playerDrone = drone;
@@ -11965,6 +11987,11 @@ button { cursor: pointer; }
             if (e.code === 'KeyT' || e.code === 'Tab') {
                 e.preventDefault();
                 if (typeof toggleTelemetryHud === 'function') toggleTelemetryHud();
+            } else if (e.code === 'KeyG') {
+                if (isCampaignOrExamMode() && typeof toggleStageDepthGuide === 'function') {
+                    e.preventDefault();
+                    toggleStageDepthGuide();
+                }
             } else if (e.code === 'Enter') {
                 e.preventDefault();
                 startOfficialMatchCountdown();
@@ -13468,9 +13495,9 @@ button { cursor: pointer; }
                 unit: '秒'
             },
             DRILL_FIGURE8: {
-                title: '單項基本功：八字立體繞環 (1~8號環)',
-                targetCount: 8,
-                unit: '環'
+                title: '單項基本功：八字立體繞環 (1~8環+降落)',
+                targetCount: 9,
+                unit: '階段'
             },
             DRILL_TIMED_1MIN: {
                 title: '個人1分鐘計時穿環練習：60秒極限進球挑戰',
@@ -15493,8 +15520,9 @@ button { cursor: pointer; }
             }
 
             /**
-             * 建立標準連續 Lemniscate 八字繞環航線 (1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8)
-             * 完全消除舊版重疊與順序跳躍問題，每個環面自動對齊切線飛行方向並附帶 1~8 號數字標示與 8 字導引軌跡線
+             * 建立標準連續 Lemniscate 八字繞環航線 (1 -> 2 -> ... -> 8 環 -> 9 中央 H 坪降落)
+             * 從中央 H 坪起飛後自然「往前左」順暢切入前圓 (1→2→3→4)，穿中心切進後圓 (5→6→7→8)，
+             * 最後沿 8 號環切線順勢滑回中央 H 起降坪完成精準降落 (階段 9)！
              */
             _buildTrueFigure8Course() {
                 const isOutdoor = isOutdoorExamEnvironmentMode('DRILL_FIGURE8');
@@ -15508,16 +15536,17 @@ button { cursor: pointer; }
                 const Ax = L * 0.27;
                 const Az = W * 0.31;
                 const ringR = isSmall ? 0.36 : 0.48;
-                const detectR = isSmall ? 0.44 : 0.56;
+                const detectR = isSmall ? 0.46 : 0.58;
 
-                // 1. 繪製空中與地面連續 8 字形導引軌跡線 (x = Ax * sin(θ), z = Az * sin(2θ))
+                // 1. 繪製空中與地面連續 8 字形導引軌跡線 (x = Ax * sin(θ), z = -Az * sin(2θ))
+                //    θ=0 起飛後往 +X(前)、-Z(左) 切入前圓，順時針繞前標竿 -> 穿中央 -> 逆時針繞後標竿 -> 回中央 H 坪
                 const airCurvePts = [];
                 const floorCurvePts = [];
                 const segments = 128;
                 for (let s = 0; s <= segments; s++) {
                     const theta = (s / segments) * Math.PI * 2;
                     const cx = Ax * Math.sin(theta);
-                    const cz = Az * Math.sin(2 * theta);
+                    const cz = -Az * Math.sin(2 * theta);
                     airCurvePts.push(new THREE.Vector3(cx, goalY, cz));
                     floorCurvePts.push(new THREE.Vector3(cx, 0.025, cz));
                 }
@@ -15539,7 +15568,7 @@ button { cursor: pointer; }
                 this.drillVisualGroup.add(floorTrackLine);
                 this.figure8ExtraMeshes.push(floorTrackLine);
 
-                // 2. 在八字左右兩個迴圈中心立起兩根視覺標竿 (Pylons)，讓選手清楚看到繞標竿飛 8 字
+                // 2. 在八字前後兩個迴圈中心立起兩根視覺標竿 (Pylons) 與中央返航起降坪 (HOME H)
                 const pylonMat = new THREE.MeshBasicMaterial({
                     color: 0xf59e0b, transparent: true, opacity: 0.28, wireframe: true
                 });
@@ -15549,19 +15578,25 @@ button { cursor: pointer; }
                     this.drillVisualGroup.add(pylon);
                     this.figure8ExtraMeshes.push(pylon);
                 });
+                if (!isOutdoor && typeof this._createHelipadMesh === 'function') {
+                    const homePad = this._createHelipadMesh(0x22c55e, 'HOME');
+                    homePad.position.set(0, 0.02, 0);
+                    this.drillVisualGroup.add(homePad);
+                    this.figure8ExtraMeshes.push(homePad);
+                }
 
-                // 3. 沿 8 字曲線等距取樣 8 個不重疊航點：
-                // θ_k = -π/8 + k * (π/4) (k = 0..7)
-                // 順序：1(左近切入) -> 2(穿過中心至右遠) -> 3(遠端右彎) -> 4(遠端左彎) -> 5(左遠回程) -> 6(穿過中心至右近) -> 7(近端右彎) -> 8(近端左彎終點)
+                // 3. 沿 8 字曲線等距取樣 8 個順向不重疊航點：
+                // θ_k = +π/8 + k * (π/4) (k = 0..7)
+                // 順序：1(前左切入) -> 2(前遠左) -> 3(前遠右) -> 4(前右回中心) -> 5(後左切入) -> 6(後遠左) -> 7(後遠右) -> 8(後右回中心)
                 for (let k = 0; k < 8; k++) {
-                    const theta = -Math.PI / 8 + k * (Math.PI / 4);
+                    const theta = Math.PI / 8 + k * (Math.PI / 4);
                     const wx = Ax * Math.sin(theta);
-                    const wz = Az * Math.sin(2 * theta);
+                    const wz = -Az * Math.sin(2 * theta);
                     const wy = goalY;
 
                     // 曲線切線方向向量 (dx/dθ, 0, dz/dθ)
                     const tx = Ax * Math.cos(theta);
-                    const tz = 2 * Az * Math.cos(2 * theta);
+                    const tz = -2 * Az * Math.cos(2 * theta);
 
                     const ringGroup = new THREE.Group();
                     ringGroup.position.set(wx, wy, wz);
@@ -15584,14 +15619,40 @@ button { cursor: pointer; }
 
                     this.drillVisualGroup.add(ringGroup);
                     this.activeCheckpoints.push({
+                        type: 'GATE',
                         x: wx, y: wy, z: wz,
                         radius: detectR,
+                        ringR,
                         mesh: ringGroup,
                         ringMesh,
                         numSprite,
                         index: k
                     });
                 }
+
+                // 4. 第 9 階段：完成 1~8 號環後，返回中央 H 停機坪降落 (LAND)
+                const landGroup = new THREE.Group();
+                landGroup.position.set(0, 0.02, 0);
+                const landBeaconMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, wireframe: true
+                });
+                const landBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.25, 32, 1, true), landBeaconMat);
+                landBeacon.position.y = 0.625;
+                landGroup.add(landBeacon);
+                const landNumSprite = createNumberBadgeSprite(9, false, false);
+                landNumSprite.position.set(0, 1.48, 0);
+                landGroup.add(landNumSprite);
+                this.drillVisualGroup.add(landGroup);
+                this.activeCheckpoints.push({
+                    type: 'LAND',
+                    x: 0, y: 0.02, z: 0,
+                    radius: 0.72,
+                    maxDescendSpeed: 1.5,
+                    mesh: landGroup,
+                    ringMesh: landBeacon,
+                    numSprite: landNumSprite,
+                    index: 8
+                });
             }
 
             _refreshFigure8CheckpointVisuals() {
@@ -15599,27 +15660,28 @@ button { cursor: pointer; }
                     const isCurrent = (idx === this.currentCheckpointIdx);
                     const isNext = (idx === this.currentCheckpointIdx + 1);
                     const isPassed = (idx < this.currentCheckpointIdx);
+                    const isLand = (cp.type === 'LAND');
 
                     if (isCurrent) {
                         cp.ringMesh.material.color.setHex(0x00ff88);
-                        cp.ringMesh.material.opacity = 1.0;
+                        cp.ringMesh.material.opacity = isLand ? 0.58 : 1.0;
                     } else if (isNext) {
                         cp.ringMesh.material.color.setHex(0xfbbf24);
-                        cp.ringMesh.material.opacity = 0.85;
+                        cp.ringMesh.material.opacity = isLand ? 0.34 : 0.85;
                     } else if (isPassed) {
                         cp.ringMesh.material.color.setHex(0x0ea5e9);
-                        cp.ringMesh.material.opacity = 0.22;
+                        cp.ringMesh.material.opacity = isLand ? 0.12 : 0.22;
                     } else {
-                        cp.ringMesh.material.color.setHex(0x475569);
-                        cp.ringMesh.material.opacity = 0.50;
+                        cp.ringMesh.material.color.setHex(isLand ? 0x38bdf8 : 0x475569);
+                        cp.ringMesh.material.opacity = isLand ? 0.16 : 0.55;
                     }
 
                     if (cp.numSprite) {
                         cp.mesh.remove(cp.numSprite);
                     }
                     const newSprite = createNumberBadgeSprite(idx + 1, isCurrent, isNext);
-                    const ringR = (currentSubclassKey === 'F9A-B') ? 0.36 : 0.48;
-                    newSprite.position.set(0, ringR + 0.28, 0);
+                    const spriteY = isLand ? 1.48 : ((cp.ringR || 0.48) + 0.28);
+                    newSprite.position.set(0, spriteY, 0);
                     if (isPassed) newSprite.material.opacity = 0.30;
                     cp.mesh.add(newSprite);
                     cp.numSprite = newSprite;
@@ -15630,10 +15692,13 @@ button { cursor: pointer; }
                 if (this.hoverCylinderMesh) this.hoverCylinderMesh.visible = false;
                 if (this.hoverCenterRingMesh) this.hoverCenterRingMesh.visible = false;
                 if (this.guideArrowMesh) this.guideArrowMesh.visible = false;
+                if (this.examHeadingArrow) this.examHeadingArrow.visible = false;
                 for (const cp of this.activeCheckpoints) {
                     if (cp.mesh) this.drillVisualGroup.remove(cp.mesh);
                 }
                 this.activeCheckpoints = [];
+                this.stageSteps = [];
+                this.stageStepVisuals = [];
                 for (const m of this.figure8ExtraMeshes) {
                     this.drillVisualGroup.remove(m);
                 }
@@ -15665,22 +15730,42 @@ button { cursor: pointer; }
                         this.hoverCenterRingMesh.material.color.setHex(0x00d2ff);
                     }
                 } else if (this.currentMode === 'DRILL_FIGURE8') {
-                    if (this.activeCheckpoints.length === 0) return;
+                    if (this.activeCheckpoints.length === 0 || this.currentCheckpointIdx >= this.activeCheckpoints.length) return;
                     const cp = this.activeCheckpoints[this.currentCheckpointIdx];
                     this.guideArrowMesh.visible = true;
                     this.guideArrowMesh.position.set(pDrone.pos.x, pDrone.pos.y + 0.35, pDrone.pos.z);
-                    this.guideArrowMesh.lookAt(cp.x, cp.y, cp.z);
+                    this.guideArrowMesh.lookAt(cp.x, Math.max(0.35, cp.y), cp.z);
 
-                    const dist = Math.hypot(pDrone.pos.x - cp.x, pDrone.pos.y - cp.y, pDrone.pos.z - cp.z);
-                    if (dist < cp.radius) {
+                    let passed = false;
+                    if (cp.type === 'LAND') {
+                        const horizDist = Math.hypot(pDrone.pos.x - cp.x, pDrone.pos.z - cp.z);
+                        const altOk = pDrone.pos.y <= pDrone.radius + 0.22;
+                        const vSpeedOk = Math.abs(pDrone.vel.y) <= (cp.maxDescendSpeed || 1.5);
+                        const speed = pDrone.vel.length();
+                        if (horizDist <= cp.radius && altOk && vSpeedOk && speed < 1.15) {
+                            passed = true;
+                        }
+                    } else {
+                        const dist = Math.hypot(pDrone.pos.x - cp.x, pDrone.pos.y - cp.y, pDrone.pos.z - cp.z);
+                        if (dist < cp.radius) {
+                            passed = true;
+                        }
+                    }
+
+                    if (passed) {
                         sfx.playBeep(1050 + this.currentCheckpointIdx * 60, 0.12);
                         this.currentCheckpointIdx++;
                         this.drillProgress = this.currentCheckpointIdx;
                         if (this.currentCheckpointIdx >= this.activeCheckpoints.length) {
-                            this._completeDrill('🎉 恭喜過關！標準八字立體繞環 1 ~ 8 號航點全數通過！');
+                            this._completeDrill('🎉 恭喜過關！標準八字立體繞環 1 ~ 8 號環與中央返航降落全數合格！');
                         } else {
                             this._refreshFigure8CheckpointVisuals();
-                            showRefereeBanner(`✅ 通過第 ${this.currentCheckpointIdx} 號環！下一目標：第 ${this.currentCheckpointIdx + 1} 號綠環`);
+                            const nextCp = this.activeCheckpoints[this.currentCheckpointIdx];
+                            if (nextCp && nextCp.type === 'LAND') {
+                                showRefereeBanner('✅ 1~8 號八字繞環全部完成！請返回中央綠色 H 停機坪按 S 鍵（或下拉油門）降落！', false);
+                            } else {
+                                showRefereeBanner(`✅ 通過第 ${this.currentCheckpointIdx} 號環！下一目標：第 ${this.currentCheckpointIdx + 1} 號綠環`);
+                            }
                         }
                     }
                 } else if (this.currentMode === 'DRILL_DEFENSE') {
@@ -15775,9 +15860,9 @@ button { cursor: pointer; }
                         if (soundEngine && soundEngine.playCheckpointChime) soundEngine.playCheckpointChime();
                         showRefereeBanner(`✅ CLEAR 完成 (${this.drillProgress}/${target})！恢復進攻資格，請再次衝刺射門！`);
                     }
-                } else if ((this.currentMode === 'DRILL_TIMED_1MIN' || this.currentMode === 'MP_TIMED_SHOOTING' || this.currentMode === 'MP_1V1_DUEL') && team === 'RED') {
+                } else if ((this.currentMode === 'DRILL_TIMED_1MIN' || this.currentMode === 'MP_TIMED_SHOOTING' || this.currentMode === 'MP_1V1_DUEL') && (team === 'RED' || (this.currentMode === 'MP_1V1_DUEL' && team === 'BLUE'))) {
                     if (soundEngine && soundEngine.playCheckpointChime) soundEngine.playCheckpointChime();
-                    showRefereeBanner(`✅ 已回中線解鎖 (RELOADED)！球門已重新開放，請立即加速攻門！`);
+                    showRefereeBanner(`✅ ${team === 'BLUE' ? '藍方' : '紅方'}已回中線解鎖 (RELOADED)！球門已重新開放，請立即加速攻門！`);
                 }
             }
 
@@ -17609,43 +17694,94 @@ button { cursor: pointer; }
             }
 
             if (cameraMode === 'PILOT_LOS') {
+                const isStageEnhancedCam = isCampaignOrExamMode();
                 if (currentEnvironmentType === 'OUTDOOR_EXAM_FIELD') {
-                    _tmpV1.set(-7.2, 1.85, simParams.pilotStandOffsetZ);
-                    camera.position.lerp(_tmpV1, Math.min(1, dt * 10));
+                    if (isStageEnhancedCam) {
+                        // 方案 B（僅闖關與考照模式）：依本關起點與所有航點邊界自動計算最清晰微俯角固定機位，
+                        // 保證第 1~4 關與 3 大考照課目的起飛球機、所有目標點與地板投影 100% 完整落於畫面內且零暈眩！
+                        let minX = -2.2, maxX = 2.2;
+                        if (typeof drillManager !== 'undefined' && drillManager) {
+                            const cm = drillManager.currentMode;
+                            if (STAGE_DEFINITIONS[cm] && Array.isArray(drillManager.stageSteps) && drillManager.stageSteps.length > 0) {
+                                minX = Infinity;
+                                maxX = -Infinity;
+                                for (let si = 0; si < drillManager.stageSteps.length; si++) {
+                                    const sx = drillManager.stageSteps[si].pos.x;
+                                    if (sx < minX) minX = sx;
+                                    if (sx > maxX) maxX = sx;
+                                }
+                            } else if (cm === 'DRILL_FIGURE8' && Array.isArray(drillManager.activeCheckpoints) && drillManager.activeCheckpoints.length > 0) {
+                                minX = Infinity;
+                                maxX = -Infinity;
+                                for (let si = 0; si < drillManager.activeCheckpoints.length; si++) {
+                                    const sx = drillManager.activeCheckpoints[si].x;
+                                    if (sx < minX) minX = sx;
+                                    if (sx > maxX) maxX = sx;
+                                }
+                            }
+                            if (playerDrone && playerDrone.homeSpawnPos) {
+                                minX = Math.min(minX, playerDrone.homeSpawnPos.x);
+                                maxX = Math.max(maxX, playerDrone.homeSpawnPos.x);
+                            }
+                        }
+                        const spanX = Math.max(2.0, maxX - minX);
+                        const camX = Math.min(-6.1, minX - 3.65);
+                        const camY = spanX > 6.5 ? 2.85 : 2.60;
+                        const lookX = THREE.MathUtils.clamp((minX + maxX) * 0.5 - 0.15, -2.6, 0.5);
+                        const lookY = spanX > 6.5 ? 1.12 : 1.05;
+                        const baseFov = spanX > 6.5 ? 60 : 57;
 
-                    _tmpV2.set(0.0, 1.50, 0.0);
-                    _tmpV3.copy(playerDrone.pos).lerp(_tmpV2, 0.25);
-                    _tmpV3.y = Math.max(0.45, Math.min(25.0, _tmpV3.y));
-                    camera.lookAt(_tmpV3);
+                        _tmpV1.set(camX, camY, simParams.pilotStandOffsetZ);
+                        camera.position.lerp(_tmpV1, Math.min(1, dt * 10));
 
-                    setCameraFovSmooth(isZoomedIn ? 38 : 58, Math.min(1, dt * 8));
+                        _tmpV2.set(lookX, lookY, 0.0);
+                        _tmpV3.copy(playerDrone.pos).lerp(_tmpV2, 0.85);
+                        _tmpV3.y = Math.max(0.70, Math.min(18.0, _tmpV3.y));
+                        camera.lookAt(_tmpV3);
+
+                        setCameraFovSmooth(isZoomedIn ? 38 : baseFov, Math.min(1, dt * 8));
+                    } else {
+                        _tmpV1.set(-7.2, 1.85, simParams.pilotStandOffsetZ);
+                        camera.position.lerp(_tmpV1, Math.min(1, dt * 10));
+
+                        _tmpV2.set(0.0, 1.50, 0.0);
+                        _tmpV3.copy(playerDrone.pos).lerp(_tmpV2, 0.25);
+                        _tmpV3.y = Math.max(0.45, Math.min(25.0, _tmpV3.y));
+                        camera.lookAt(_tmpV3);
+
+                        setCameraFovSmooth(isZoomedIn ? 38 : 58, Math.min(1, dt * 8));
+                    }
                 } else {
                     const oppGoalX = -teamSideSign * (L / 2 - currentSpec.goalDistFromBack);
                     const goalMidY = currentSpec.goalBottomHeight + currentSpec.goalInnerDiameter / 2;
 
                     // 選手站位視角（PILOT_LOS）：100% 穩固固定於底線飛手站位，不隨球機移動晃動、不俯仰搖擺、不變焦，徹底杜絕眩暈！
                     if (currentSubclassKey === 'F9A-B') {
-                        _tmpV1.set(teamSideSign * (L / 2 + 1.55), 1.65, -teamSideSign * simParams.pilotStandOffsetZ);
+                        const standDist = isStageEnhancedCam ? (L / 2 + 1.35) : (L / 2 + 1.55);
+                        const standHeight = isStageEnhancedCam ? 2.15 : 1.65;
+                        _tmpV1.set(teamSideSign * standDist, standHeight, -teamSideSign * simParams.pilotStandOffsetZ);
                         camera.position.lerp(_tmpV1, Math.min(1, dt * 10));
 
                         if (isZoomedIn) {
                             _tmpV3.set(oppGoalX, goalMidY, 0);
                         } else {
-                            _tmpV3.set(-teamSideSign * (L * 0.08), H * 0.45, 0);
+                            _tmpV3.set(-teamSideSign * (L * (isStageEnhancedCam ? 0.04 : 0.08)), H * (isStageEnhancedCam ? 0.36 : 0.45), 0);
                         }
                         camera.lookAt(_tmpV3);
-                        setCameraFovSmooth(isZoomedIn ? 42 : 70, Math.min(1, dt * 8));
+                        setCameraFovSmooth(isZoomedIn ? 40 : (isStageEnhancedCam ? 58 : 70), Math.min(1, dt * 8));
                     } else {
-                        _tmpV1.set(teamSideSign * (L / 2 + 1.55), 1.80, -teamSideSign * simParams.pilotStandOffsetZ);
+                        const standDist = isStageEnhancedCam ? (L / 2 + 1.65) : (L / 2 + 1.90);
+                        const standHeight = isStageEnhancedCam ? 2.40 : 1.85;
+                        _tmpV1.set(teamSideSign * standDist, standHeight, -teamSideSign * simParams.pilotStandOffsetZ);
                         camera.position.lerp(_tmpV1, Math.min(1, dt * 10));
 
                         if (isZoomedIn) {
                             _tmpV3.set(oppGoalX, goalMidY, 0);
                         } else {
-                            _tmpV3.set(-teamSideSign * (L * 0.06), H * 0.38, 0);
+                            _tmpV3.set(-teamSideSign * (L * (isStageEnhancedCam ? 0.04 : 0.06)), H * (isStageEnhancedCam ? 0.34 : 0.33), 0);
                         }
                         camera.lookAt(_tmpV3);
-                        setCameraFovSmooth(isZoomedIn ? 34 : 64, Math.min(1, dt * 8));
+                        setCameraFovSmooth(isZoomedIn ? 34 : (isStageEnhancedCam ? 56 : 64), Math.min(1, dt * 8));
                     }
                 }
             } else if (cameraMode === 'CHASE') {
@@ -17694,12 +17830,265 @@ button { cursor: pointer; }
         }
 
         // =========================================================================
-        // 13.5 選手視角 / 防守攔截專用：3D 球門平面投影準星 + 右上角 2D 雙視圖景深對位雷達
-        //      (同時支援紅隊防守紅門 -goalX 與藍隊防守藍門 +goalX)
+        // 13.5 闖關／考照專用：方案 A「地板垂直投影對齊＋智慧距離提示」(零 GC 60FPS，可按 G 或按鈕開關)
+        //      僅在闖關 (CAMPAIGN_*) 與考照 (EXAM_*) 模式生效，正式 3v3 / 1v1 賽場完全隱藏！
         // =========================================================================
+        window.StageDepthGuide3D = (() => {
+            const grp = new THREE.Group();
+            grp.name = 'stageDepthGuide3D';
+            grp.visible = false;
+
+            // 1) 目標地板圓靶 (外環 + 半透明填色 + 垂直對位光線)
+            const tRingMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
+            const tRing = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.96, 40), tRingMat);
+            tRing.rotation.x = -Math.PI / 2;
+            grp.add(tRing);
+
+            const tFillMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.16, side: THREE.DoubleSide });
+            const tFill = new THREE.Mesh(new THREE.CircleGeometry(0.76, 36), tFillMat);
+            tFill.rotation.x = -Math.PI / 2;
+            grp.add(tFill);
+
+            const tLinePos = new Float32Array(6);
+            const tLineGeo = new THREE.BufferGeometry();
+            tLineGeo.setAttribute('position', new THREE.BufferAttribute(tLinePos, 3));
+            const tLineMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72 });
+            const tLine = new THREE.Line(tLineGeo, tLineMat);
+            grp.add(tLine);
+
+            // 2) 球機正下方地板投影圓點 + 外框 + 垂直落點線
+            const dOuterMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+            const dOuter = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.21, 32), dOuterMat);
+            dOuter.rotation.x = -Math.PI / 2;
+            grp.add(dOuter);
+
+            const dDotMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
+            const dDot = new THREE.Mesh(new THREE.CircleGeometry(0.10, 28), dDotMat);
+            dDot.rotation.x = -Math.PI / 2;
+            grp.add(dDot);
+
+            const dLinePos = new Float32Array(6);
+            const dLineGeo = new THREE.BufferGeometry();
+            dLineGeo.setAttribute('position', new THREE.BufferAttribute(dLinePos, 3));
+            const dLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.90 });
+            const dLine = new THREE.Line(dLineGeo, dLineMat);
+            grp.add(dLine);
+
+            // 3) 地板水平對位連線（從球機投影連到目標地板圓心，對準變綠、偏離變琥珀黃）
+            const linkPos = new Float32Array(6);
+            const linkGeo = new THREE.BufferGeometry();
+            linkGeo.setAttribute('position', new THREE.BufferAttribute(linkPos, 3));
+            const linkMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+            const linkLine = new THREE.Line(linkGeo, linkMat);
+            grp.add(linkLine);
+
+            // 4) 目標上方極簡距離提示膠囊（僅文字或狀態變更時重繪 Canvas）
+            const pillCanvas = document.createElement('canvas');
+            pillCanvas.width = 440;
+            pillCanvas.height = 76;
+            const pillCtx = pillCanvas.getContext('2d');
+            const pillTex = new THREE.CanvasTexture(pillCanvas);
+            const pillSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: pillTex, transparent: true, depthTest: false }));
+            pillSprite.scale.set(1.50, 0.26, 1);
+            pillSprite.renderOrder = 60;
+            grp.add(pillSprite);
+
+            scene.add(grp);
+
+            let lastPillSig = '';
+            let lastStyledIdx = -1;
+            let lastStyledMode = '';
+
+            function redrawPill(text, borderHex, textHex) {
+                const sig = `${text}|${borderHex}`;
+                if (sig === lastPillSig) return;
+                lastPillSig = sig;
+                const c = pillCtx;
+                c.clearRect(0, 0, 440, 76);
+                c.fillStyle = 'rgba(15, 23, 42, 0.90)';
+                c.strokeStyle = borderHex;
+                c.lineWidth = 4;
+                c.beginPath();
+                if (c.roundRect) c.roundRect(6, 6, 428, 64, 32);
+                else c.rect(6, 6, 428, 64);
+                c.fill();
+                c.stroke();
+                c.fillStyle = textHex;
+                c.font = '900 26px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(text, 220, 39);
+                pillTex.needsUpdate = true;
+            }
+
+            function restoreActiveMeshColor() {
+                if (lastStyledIdx >= 0 && drillManager && drillManager.currentMode === lastStyledMode && drillManager.stageStepVisuals) {
+                    const vis = drillManager.stageStepVisuals[lastStyledIdx];
+                    if (vis && vis.userData && vis.userData.mainMesh && vis.userData.mainMesh.material) {
+                        if (lastStyledIdx === drillManager.currentCheckpointIdx) {
+                            vis.userData.mainMesh.material.color.setHex(0x00ff88);
+                            vis.userData.mainMesh.material.opacity = 0.55;
+                        }
+                    }
+                }
+                lastStyledIdx = -1;
+                lastStyledMode = '';
+            }
+
+            const _tmpTargetPos = new THREE.Vector3();
+
+            function resolveCurrentStageTarget() {
+                if (typeof drillManager === 'undefined' || !drillManager || drillManager.isDrillCompleted) return null;
+                const mode = drillManager.currentMode;
+                if (mode === 'DRILL_HOVER') {
+                    const cfg = DRILL_CONFIGS.DRILL_HOVER || { radiusTolerance: 0.72, altTolerance: 0.45 };
+                    const targetY = isOutdoorExamEnvironmentMode('DRILL_HOVER') ? 1.80 : (currentSpec.goalBottomHeight + currentSpec.goalInnerDiameter / 2);
+                    _tmpTargetPos.set(0, targetY, 0);
+                    return { pos: _tmpTargetPos, radius: Math.max(0.45, cfg.radiusTolerance || 0.72), altTol: cfg.altTolerance || 0.45, type: 'HOVER', stageStepIdx: -1 };
+                }
+                if (mode === 'DRILL_FIGURE8' && Array.isArray(drillManager.activeCheckpoints) && drillManager.currentCheckpointIdx < drillManager.activeCheckpoints.length) {
+                    const cp = drillManager.activeCheckpoints[drillManager.currentCheckpointIdx];
+                    if (cp) {
+                        _tmpTargetPos.set(cp.x, cp.y, cp.z);
+                        return { pos: _tmpTargetPos, radius: Math.max(0.38, cp.radius || 0.58), altTol: null, type: cp.type || 'GATE', stageStepIdx: -1 };
+                    }
+                }
+                if (STAGE_DEFINITIONS[mode] && Array.isArray(drillManager.stageSteps) && drillManager.stageSteps.length > 0 && drillManager.currentCheckpointIdx < drillManager.stageSteps.length) {
+                    const step = drillManager.stageSteps[drillManager.currentCheckpointIdx];
+                    if (step && step.pos) {
+                        return { pos: step.pos, radius: Math.max(0.35, step.radius || 0.58), altTol: null, type: step.type || 'HOVER', stageStepIdx: drillManager.currentCheckpointIdx };
+                    }
+                }
+                return null;
+            }
+
+            function update() {
+                const inStage = isCampaignOrExamMode();
+                const target = (inStage && isStageDepthGuideEnabled && !isLobbyOpen && playerDrone)
+                    ? resolveCurrentStageTarget()
+                    : null;
+
+                if (!target) {
+                    if (grp.visible) grp.visible = false;
+                    restoreActiveMeshColor();
+                    return;
+                }
+
+                grp.visible = true;
+                const dp = playerDrone.pos;
+                const tp = target.pos;
+                const rad = target.radius;
+                const isLandStep = (target.type === 'LAND');
+
+                // 目標地板圓靶與垂直引導線（降落步驟已在地面則不重複繪製高柱）
+                tRing.visible = !isLandStep;
+                tFill.visible = !isLandStep;
+                if (!isLandStep) {
+                    tRing.position.set(tp.x, 0.018, tp.z);
+                    tRing.scale.set(rad, rad, 1);
+                    tFill.position.set(tp.x, 0.015, tp.z);
+                    tFill.scale.set(rad, rad, 1);
+                }
+
+                const showTargetBeam = !isLandStep && tp.y > 0.30;
+                tLine.visible = showTargetBeam;
+                if (showTargetBeam) {
+                    tLinePos[0] = tp.x; tLinePos[1] = 0.02; tLinePos[2] = tp.z;
+                    tLinePos[3] = tp.x; tLinePos[4] = Math.max(0.08, tp.y - 0.18); tLinePos[5] = tp.z;
+                    tLineGeo.attributes.position.needsUpdate = true;
+                }
+
+                // 球機地板投影圓與垂直落點線
+                dOuter.position.set(dp.x, 0.022, dp.z);
+                dDot.position.set(dp.x, 0.020, dp.z);
+                const droneDropTop = Math.max(0.03, dp.y - playerDrone.radius);
+                dLine.visible = droneDropTop > 0.06;
+                if (dLine.visible) {
+                    dLinePos[0] = dp.x; dLinePos[1] = 0.022; dLinePos[2] = dp.z;
+                    dLinePos[3] = dp.x; dLinePos[4] = droneDropTop; dLinePos[5] = dp.z;
+                    dLineGeo.attributes.position.needsUpdate = true;
+                }
+
+                // 計算選手視角相對前後 (dx) / 左右 (dz) / 高低 (dy) 差距
+                const dx = tp.x - dp.x; // +X = 往前(遠離選手), -X = 往後(靠近選手)
+                const dz = tp.z - dp.z; // +Z = 往右, -Z = 往左
+                const dy = tp.y - dp.y; // +Y = 需升高, -Y = 需降低
+                const horizDist = Math.hypot(dx, dz);
+                const dist3D = Math.hypot(dx, dy, dz);
+                const horizOk = horizDist <= rad;
+                const fullyInside = isLandStep
+                    ? (horizOk && dp.y <= playerDrone.radius + 0.25)
+                    : (target.altTol !== null ? (horizOk && Math.abs(dy) <= target.altTol) : (dist3D <= rad));
+
+                // 地板對位連線
+                linkLine.visible = horizDist > 0.08;
+                if (linkLine.visible) {
+                    linkPos[0] = dp.x; linkPos[1] = 0.025; linkPos[2] = dp.z;
+                    linkPos[3] = tp.x; linkPos[4] = 0.025; linkPos[5] = tp.z;
+                    linkGeo.attributes.position.needsUpdate = true;
+                }
+                linkMat.color.setHex(horizOk ? 0x00ff88 : 0xfbbf24);
+                tRingMat.color.setHex(fullyInside ? 0x00ff88 : (horizOk ? 0xfbbf24 : 0x10b981));
+                tFillMat.color.setHex(fullyInside ? 0x00ff88 : (horizOk ? 0xfbbf24 : 0x10b981));
+
+                // 智慧色光回饋到目前作用中的目標 3D 物件
+                const activeVis = (target.stageStepIdx >= 0 && drillManager.stageStepVisuals) ? drillManager.stageStepVisuals[target.stageStepIdx] : null;
+                if (activeVis && activeVis.userData && activeVis.userData.mainMesh && activeVis.userData.mainMesh.material) {
+                    const mat = activeVis.userData.mainMesh.material;
+                    if (fullyInside) {
+                        mat.color.setHex(0x00ff88);
+                        mat.opacity = 0.76;
+                    } else if (horizOk || horizDist <= rad * 1.45) {
+                        mat.color.setHex(0xfbbf24);
+                        mat.opacity = 0.62;
+                    } else {
+                        mat.color.setHex(0x00ff88);
+                        mat.opacity = 0.55;
+                    }
+                    lastStyledIdx = drillManager.currentCheckpointIdx;
+                    lastStyledMode = drillManager.currentMode;
+                }
+
+                // 目標上方精簡對位距離膠囊（自動避開 0.1m 以內雜訊跳動）
+                const pillY = isLandStep ? 0.95 : (tp.y + Math.max(0.52, rad * 0.85));
+                pillSprite.position.set(tp.x, pillY, tp.z);
+
+                if (fullyInside) {
+                    redrawPill('✅ 精準就位！保持穩定', '#34d399', '#6ee7b7');
+                } else if (horizOk) {
+                    if (isLandStep) {
+                        redrawPill(`✅ 正上方對準 · ↓ 降落 (${dp.y.toFixed(1)}m)`, '#fbbf24', '#fde68a');
+                    } else {
+                        const altDir = dy >= 0 ? '↑ 升高' : '↓ 降低';
+                        redrawPill(`✅ 水平對準 · ${altDir} ${Math.abs(dy).toFixed(2)}m`, '#fbbf24', '#fde68a');
+                    }
+                } else {
+                    const parts = [];
+                    if (Math.abs(dx) >= 0.14) {
+                        parts.push(`${dx > 0 ? '▲ 往前' : '▼ 往後'} ${Math.abs(dx).toFixed(2)}m`);
+                    }
+                    if (Math.abs(dz) >= 0.14) {
+                        parts.push(`${dz > 0 ? '▶ 往右' : '◀ 往左'} ${Math.abs(dz).toFixed(2)}m`);
+                    }
+                    if (!isLandStep && Math.abs(dy) >= 0.14 && parts.length < 2) {
+                        parts.push(`${dy > 0 ? '↑ 高' : '↓ 低'} ${Math.abs(dy).toFixed(2)}m`);
+                    }
+                    if (parts.length === 0) {
+                        parts.push(`水平微調 ${horizDist.toFixed(2)}m`);
+                    }
+                    const border = horizDist <= rad * 1.45 ? '#fbbf24' : '#38bdf8';
+                    const txtColor = horizDist <= rad * 1.45 ? '#fde68a' : '#bae6fd';
+                    redrawPill(parts.join('  ·  '), border, txtColor);
+                }
+            }
+
+            return { update };
+        })();
+
         function updateDefenseDepthAidsAndRadar() {
             const hudEl = document.getElementById('defense-depth-hud');
             if (hudEl) hudEl.classList.add('hidden');
+            if (window.StageDepthGuide3D) window.StageDepthGuide3D.update();
         }
 
         function updateTrajectoryHelper() {
@@ -17830,6 +18219,55 @@ button { cursor: pointer; }
         window.toggleTelemetryHud = toggleTelemetryHud;
 
         // ======================================================================
+        // 🎯 闖關／考照專用：方案 A 地板垂直投影對位與距離提示開關 (預設開啟，按 G 或左上角鈕切換)
+        // ======================================================================
+        function syncStageDepthGuideToggleUI(modeKey) {
+            const inStage = isCampaignOrExamMode(modeKey);
+            const cornerBtn = document.getElementById('btn-corner-depth-guide');
+            const cornerLbl = document.getElementById('corner-depth-guide-label');
+            if (cornerBtn) {
+                cornerBtn.classList.toggle('hidden', !inStage);
+                cornerBtn.classList.toggle('text-emerald-200', isStageDepthGuideEnabled);
+                cornerBtn.classList.toggle('border-emerald-400/70', isStageDepthGuideEnabled);
+                cornerBtn.classList.toggle('text-slate-300', !isStageDepthGuideEnabled);
+                cornerBtn.classList.toggle('border-slate-600/70', !isStageDepthGuideEnabled);
+            }
+            if (cornerLbl) {
+                cornerLbl.textContent = isStageDepthGuideEnabled ? 'G 對位：開' : 'G 對位：關';
+            }
+            const pauseBtn = document.getElementById('pause-btn-depth-guide');
+            if (pauseBtn) {
+                pauseBtn.classList.toggle('hidden', !inStage);
+                pauseBtn.textContent = isStageDepthGuideEnabled
+                    ? '🎯 闖關／考照地板對位輔助：開啟 (G)'
+                    : '🎯 闖關／考照地板對位輔助：關閉 (G)';
+                pauseBtn.style.background = isStageDepthGuideEnabled
+                    ? 'rgba(6,78,59,0.65)'
+                    : 'rgba(30,41,59,0.85)';
+            }
+        }
+        window.syncStageDepthGuideToggleUI = syncStageDepthGuideToggleUI;
+
+        function toggleStageDepthGuide(forceState, showToast = true) {
+            if (typeof forceState === 'boolean') {
+                isStageDepthGuideEnabled = forceState;
+            } else {
+                isStageDepthGuideEnabled = !isStageDepthGuideEnabled;
+            }
+            syncStageDepthGuideToggleUI();
+            if (window.StageDepthGuide3D && typeof window.StageDepthGuide3D.update === 'function') {
+                window.StageDepthGuide3D.update();
+            }
+            if (showToast && !isLobbyOpen && isCampaignOrExamMode()) {
+                soundEngine.playBeep(isStageDepthGuideEnabled ? 820 : 520, 0.06);
+                showRefereeBanner(isStageDepthGuideEnabled
+                    ? '🎯 已開啟「地板垂直投影對位＋距離提示」（按 G 鍵或左上角按鈕可隨時關閉）'
+                    : '👁️ 已關閉地板對位輔助（純粹無輔助練習，按 G 鍵可隨時重新開啟）');
+            }
+        }
+        window.toggleStageDepthGuide = toggleStageDepthGuide;
+
+        // ======================================================================
         // ⏸ ESC 比賽暫停選單控制器 (PauseMenuUI)
         // ======================================================================
         window.PauseMenuUI = {
@@ -17915,6 +18353,9 @@ button { cursor: pointer; }
                 const teleBtn = document.getElementById('pause-btn-tele');
                 if (teleBtn) {
                     teleBtn.textContent = isTelemetryHudVisible ? '🕹️ 搖桿儀表：開啟 (T)' : '🕹️ 搖桿儀表：關閉 (T)';
+                }
+                if (typeof syncStageDepthGuideToggleUI === 'function') {
+                    syncStageDepthGuideToggleUI(curMode);
                 }
                 const camBtn = document.getElementById('pause-btn-cam');
                 if (camBtn) {
@@ -19321,6 +19762,9 @@ button { cursor: pointer; }
 
             const isSoccerScoreMode = ['MATCH', 'PENALTY_SHOT', 'DRILL_SHOOTING', 'DRILL_TIMED_1MIN', 'DRILL_DEFENSE', 'MP_TIMED_SHOOTING', 'MP_1V1_DUEL'].includes(m);
             const showTimer = isTimedGameMode(m);
+            if (typeof syncStageDepthGuideToggleUI === 'function') {
+                syncStageDepthGuideToggleUI(m);
+            }
 
             // 更新單人與競賽模式下的即時星等目標膠囊顯示
             const recKey = resolveStageRecordKey(m);
@@ -26896,6 +27340,9 @@ button { cursor: pointer; }
             const inVRNow = !!(window.VRSystem && window.VRSystem.isInVR());
             if (!inVRNow) {
                 updateCamera(dt);
+            }
+            if (window.StageDepthGuide3D) {
+                window.StageDepthGuide3D.update();
             }
             if (window.VRSystem) {
                 window.VRSystem.update(dt);
