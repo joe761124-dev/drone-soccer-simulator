@@ -41,15 +41,26 @@ const MIME_TYPES = {
 
 function getLocalIpAddresses() {
   const interfaces = os.networkInterfaces();
-  const addresses = [];
+  const scored = [];
+  const virtualRe = /(vethernet|wsl|hyper-v|virtualbox|vbox|vmware|vmnet|docker|tailscale|zerotier|hamachi|radmin|nordlynx|wireguard|openvpn|tap-|tun|loopback|bluetooth|teredo|isatap)/i;
+  const physicalRe = /(乙太網路|ethernet|wi-?fi|wlan|無線網路|區域連線|en0|eth0)/i;
   for (const name of Object.keys(interfaces)) {
     for (const iface of interfaces[name] || []) {
       if (iface.family === 'IPv4' && !iface.internal) {
-        addresses.push(iface.address);
+        const ip = iface.address;
+        if (ip.startsWith('169.254.')) continue; // 略過 APIPA 無效位址
+        let score = 0;
+        if (physicalRe.test(name)) score += 100;
+        if (virtualRe.test(name)) score -= 200;
+        if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) score += 30;
+        // 常見虛擬機網段降權 (VirtualBox 192.168.56.x / Docker 172.17-31.x)
+        if (/^192\.168\.56\./.test(ip)) score -= 120;
+        scored.push({ ip, score });
       }
     }
   }
-  return addresses;
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map(x => x.ip);
 }
 
 /**************************************************************************
@@ -203,6 +214,10 @@ function serializeRoomList() {
     }
     if (room.clients.size === 0) {
       rooms.delete(room.id);
+      continue;
+    }
+    // 已開賽中的房間不顯示在公開大廳列表，避免其他玩家看到或點選進入平行空間
+    if (room.matchActive) {
       continue;
     }
     const hostClient = room.hostClientId ? room.clients.get(room.hostClientId) : null;
@@ -407,12 +422,10 @@ function handleWsBinaryMessage(client, payload) {
     return;
   }
   if (msgType === 0x02 && payload.length >= 2) {
-    // 房主二進位 AI 球機批次同步 (2 + N*13 bytes)
+    // 房主二進位 AI 球機批次同步 (2 + N*13 bytes)：僅接受現任房主封包，禁止非房主篡奪房主權！
     const count = payload[1];
     if (count > 6 || payload.length !== (2 + count * 13)) return;
-    if (room.hostClientId !== client.id) {
-      room.hostClientId = client.id;
-    }
+    if (room.hostClientId !== client.id) return;
     if (count > 0) {
       broadcastRoomBinary(room, payload, client.id);
     }
@@ -594,7 +607,7 @@ function handleWsMessage(client, msg) {
     client.seat = firstSeat;
     room.hostClientId = client.id;
 
-    sendWs(client, { type: 'welcome', clientId: client.id, seat: client.seat, roomId: room.id, roomName: room.roomName, arenaId: normalizeArenaId(room.arenaId) });
+    sendWs(client, { type: 'welcome', clientId: client.id, hostClientId: room.hostClientId, seat: client.seat, roomId: room.id, roomName: room.roomName, arenaId: normalizeArenaId(room.arenaId) });
     broadcastRoom(room, serializeRoomState(room));
     broadcastRoomListToAll();
     return;
@@ -639,6 +652,19 @@ function handleWsMessage(client, msg) {
       }
     }
     const isReturningMatchMember = !!reclaimedSeat;
+
+    // 嚴格防呆：房間一旦開始比賽，全面拒絕非原參賽者的中途加入，徹底杜絕「不同空間／分裂房間」BUG！
+    if (room.matchActive && !isReturningMatchMember) {
+      sendWs(client, {
+        type: 'join_error',
+        reason: 'MATCH_IN_PROGRESS',
+        roomId: room.id,
+        roomName: room.roomName,
+        message: '此房間已經開始比賽，無法加入！請選擇其他等待中的房間或自行創立新房間。'
+      });
+      sendWs(client, { type: 'room_list', rooms: serializeRoomList() });
+      return;
+    }
 
     // 密碼驗證（開賽中原席位自動斷線歸隊者免重複攔截）
     if (room.hasPassword && !isReturningMatchMember && String(msg.password || '').trim() !== room.password) {
@@ -727,6 +753,7 @@ function handleWsMessage(client, msg) {
     sendWs(client, {
       type: 'welcome',
       clientId: client.id,
+      hostClientId: room.hostClientId,
       seat: client.seat,
       roomId: room.id,
       roomName: room.roomName,
@@ -910,6 +937,11 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'room_config') {
+    if (room.hostClientId !== client.id) {
+      sendWs(client, { type: 'room_error', reason: 'NOT_HOST', message: '只有房主可以變更房間設定！' });
+      return;
+    }
+    if (room.matchActive) return;
     if (msg.roomName) room.roomName = String(msg.roomName).trim().slice(0, 28) || room.roomName;
     if (msg.subclass === 'F9A-A' || msg.subclass === 'F9A-B') room.subclass = msg.subclass;
     if (msg.arenaId && VALID_ARENA_IDS.has(String(msg.arenaId).trim())) {
@@ -1000,6 +1032,10 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'end_match') {
+    if (room.mpMode !== 'MP_TIMED_SHOOTING' && room.hostClientId !== client.id) {
+      sendWs(client, { type: 'room_error', reason: 'NOT_HOST', message: '只有房主可以結束全場比賽；若您要中途離開，請選擇離開房間。' });
+      return;
+    }
     room.matchActive = false;
     clearTimedLiveTimer(room);
     if (room.matchHumanSeats) room.matchHumanSeats.clear();
@@ -1043,7 +1079,24 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'start_match') {
-    room.hostClientId = client.id;
+    ensureRoomHost(room);
+    // 嚴格驗證：只有現任房主可以按下開始遊戲，禁止非房主開賽或搶奪房主權！
+    if (room.hostClientId !== client.id) {
+      sendWs(client, {
+        type: 'room_error',
+        reason: 'NOT_HOST',
+        message: '只有房主可以按下「開始連線比賽」，請等待房主開賽！'
+      });
+      return;
+    }
+    if (room.matchActive) {
+      sendWs(client, {
+        type: 'room_error',
+        reason: 'ALREADY_ACTIVE',
+        message: '本房間比賽已經在進行中！'
+      });
+      return;
+    }
     room.matchActive = true;
     if (msg.mpMode && msg.mpMode !== room.mpMode) {
       room.mpMode = String(msg.mpMode);
@@ -1140,10 +1193,8 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'world_state') {
-    // Host broadcasts authoritative match & 6-drone state to all peers in the room
-    if (room.hostClientId !== client.id) {
-      room.hostClientId = client.id;
-    }
+    // 僅接受現任房主廣播的權威賽況，絕不允許非房主封包篡奪 hostClientId 導致時間凍結！
+    if (room.hostClientId !== client.id) return;
     broadcastRoom(room, {
       type: 'world_state',
       hostClientId: client.id,
@@ -1153,11 +1204,24 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'match_event') {
+    const evKind = msg.event && msg.event.kind;
+    if (evKind === 'RESTART_COUNTDOWN' && room.hostClientId !== client.id) {
+      sendWs(client, { type: 'room_error', reason: 'NOT_HOST', message: '只有房主可以重新倒數開賽！' });
+      return;
+    }
     broadcastRoom(room, {
       type: 'match_event',
       from: client.id,
       event: msg.event
     }, client.id);
+    // 正規賽時間終了由房主送出結算時，伺服器同步將房間恢復為「等待中」狀態以便再來一局
+    if (evKind === 'MATCH_SUMMARY' && room.hostClientId === client.id) {
+      room.matchActive = false;
+      clearTimedLiveTimer(room);
+      if (room.matchHumanSeats) room.matchHumanSeats.clear();
+      broadcastRoom(room, serializeRoomState(room));
+      broadcastRoomListToAll();
+    }
     return;
   }
 }
@@ -1713,7 +1777,7 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.13';
+const APP_VERSION = 'v0.14';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
@@ -3154,7 +3218,20 @@ function startLanDiscoveryResponder() {
       const txt = msg.toString('utf8').trim();
       if (txt === 'F9A_DISCOVER') {
         const ips = getLocalIpAddresses();
-        const primaryIp = ips[0] || '127.0.0.1';
+        // 優先回傳與發問學生端同網段 (/24 或 /16) 的真實區網 IP，避免回傳到虛擬網卡 IP！
+        const remoteParts = String(rinfo.address || '').split('.');
+        let primaryIp = ips[0] || '127.0.0.1';
+        if (remoteParts.length === 4 && rinfo.address !== '127.0.0.1') {
+          const same24 = ips.find(ip => {
+            const p = ip.split('.');
+            return p[0] === remoteParts[0] && p[1] === remoteParts[1] && p[2] === remoteParts[2];
+          });
+          const same16 = same24 || ips.find(ip => {
+            const p = ip.split('.');
+            return p[0] === remoteParts[0] && p[1] === remoteParts[1];
+          });
+          if (same16) primaryIp = same16;
+        }
         const reply = JSON.stringify({
           app: 'FAI_F9A_DRONE_SOCCER',
           ip: primaryIp,
