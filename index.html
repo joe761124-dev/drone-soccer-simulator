@@ -9119,11 +9119,11 @@ button { cursor: pointer; }
             return tex;
         }
 
-        // 建立球門頂部石墨黑防眩光高對比七段式 LED 數位計分板動態材質
+        // 建立標準球環內嵌式消光黑七段紅字 LED 數位計分板動態材質（對照真實賽規球門內嵌紅字 LED）
         function createGoalScoreboardTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 256;
-            canvas.height = 112;
+            canvas.height = 128;
             const tex = new THREE.CanvasTexture(canvas);
             tex.minFilter = THREE.LinearFilter;
             tex.magFilter = THREE.LinearFilter;
@@ -9142,23 +9142,23 @@ button { cursor: pointer; }
                     '9': [1,1,1,1,0,1,1]
                 };
                 const mask = segMap[String(digitVal)] || segMap['0'];
-                const t = Math.max(6, Math.round(w * 0.21));
+                const t = Math.max(7, Math.round(w * 0.21));
                 const halfH = h / 2;
 
                 const segRects = [
-                    [x + t * 0.6, y, w - t * 1.2, t],                         // a (top)
-                    [x + w - t, y + t * 0.6, t, halfH - t * 0.8],             // b (top-right)
-                    [x + w - t, y + halfH + t * 0.2, t, halfH - t * 0.8],     // c (bot-right)
-                    [x + t * 0.6, y + h - t, w - t * 1.2, t],                 // d (bottom)
-                    [x, y + halfH + t * 0.2, t, halfH - t * 0.8],             // e (bot-left)
-                    [x, y + t * 0.6, t, halfH - t * 0.8],                     // f (top-left)
-                    [x + t * 0.6, y + halfH - t * 0.5, w - t * 1.2, t]        // g (middle)
+                    [x + t * 0.55, y, w - t * 1.1, t],                         // a (top)
+                    [x + w - t, y + t * 0.55, t, halfH - t * 0.75],            // b (top-right)
+                    [x + w - t, y + halfH + t * 0.2, t, halfH - t * 0.75],     // c (bot-right)
+                    [x + t * 0.55, y + h - t, w - t * 1.1, t],                 // d (bottom)
+                    [x, y + halfH + t * 0.2, t, halfH - t * 0.75],             // e (bot-left)
+                    [x, y + t * 0.55, t, halfH - t * 0.75],                    // f (top-left)
+                    [x + t * 0.55, y + halfH - t * 0.5, w - t * 1.1, t]        // g (middle)
                 ];
 
                 for (let i = 0; i < 7; i++) {
-                    ctx.fillStyle = mask[i] ? '#e6bc5c' : 'rgba(214, 169, 77, 0.10)';
-                    ctx.shadowColor = mask[i] ? 'rgba(214, 169, 77, 0.72)' : 'transparent';
-                    ctx.shadowBlur = mask[i] ? 8 : 0;
+                    ctx.fillStyle = mask[i] ? '#ff2b2b' : 'rgba(255, 43, 43, 0.10)';
+                    ctx.shadowColor = mask[i] ? 'rgba(255, 36, 36, 0.92)' : 'transparent';
+                    ctx.shadowBlur = mask[i] ? 10 : 0;
                     const [rx, ry, rw, rh] = segRects[i];
                     ctx.fillRect(rx, ry, rw, rh);
                 }
@@ -9167,27 +9167,19 @@ button { cursor: pointer; }
 
             function updateScore(scoreNum) {
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#141a21';
+                ctx.fillStyle = '#090b0f';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // 細緻防眩光玻璃斜反光帶
-                const gloss = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                gloss.addColorStop(0, 'rgba(232, 237, 240, 0.08)');
-                gloss.addColorStop(0.42, 'rgba(232, 237, 240, 0.02)');
-                gloss.addColorStop(0.43, 'rgba(0, 0, 0, 0)');
-                gloss.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                ctx.fillStyle = gloss;
-                ctx.fillRect(4, 4, canvas.width - 8, canvas.height - 8);
-
-                ctx.strokeStyle = '#596571';
-                ctx.lineWidth = 5;
-                ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+                // 細緻深炭灰內嵌邊框
+                ctx.strokeStyle = '#262b33';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
 
                 const clamped = Math.max(0, Math.min(99, Math.floor(scoreNum || 0)));
                 const str = String(clamped).padStart(2, '0');
 
-                drawDigit7Seg(ctx, str[0], 54, 18, 58, 76);
-                drawDigit7Seg(ctx, str[1], 144, 18, 58, 76);
+                drawDigit7Seg(ctx, str[0], 44, 20, 66, 88);
+                drawDigit7Seg(ctx, str[1], 146, 20, 66, 88);
                 tex.needsUpdate = true;
             }
 
@@ -10780,110 +10772,137 @@ button { cursor: pointer; }
             const ringRadius = (spec.goalOuterDiameter + spec.goalInnerDiameter) / 4;
             const tubeRadius = (spec.goalOuterDiameter - spec.goalInnerDiameter) / 4;
 
+            function buildStandardGoalLatheGeometry(rIn, rOut, depth, bevelR, radialSegs = 88) {
+                const halfD = depth * 0.5;
+                const b = Math.min(bevelR, (rOut - rIn) * 0.28, halfD * 0.36);
+                const pts = [];
+                const arcSteps = 6;
+                const addArc = (cx, cy, a0, a1) => {
+                    for (let i = 0; i <= arcSteps; i++) {
+                        const a = a0 + (a1 - a0) * (i / arcSteps);
+                        pts.push(new THREE.Vector2(cx + Math.cos(a) * b, cy + Math.sin(a) * b));
+                    }
+                };
+                // 閉合平滑倒角矩形剖面（反轉點序使 LatheGeometry 法線 100% 朝外，零背面穿透瑕疵）
+                addArc(rIn + b, halfD - b, Math.PI, Math.PI * 0.5);
+                addArc(rOut - b, halfD - b, Math.PI * 0.5, 0);
+                addArc(rOut - b, -halfD + b, 0, -Math.PI * 0.5);
+                addArc(rIn + b, -halfD + b, -Math.PI * 0.5, -Math.PI);
+                pts.push(pts[0].clone());
+                pts.reverse();
+                const geo = new THREE.LatheGeometry(pts, radialSegs);
+                geo.rotateZ(-Math.PI / 2);
+                geo.computeVertexNormals();
+                return geo;
+            }
+
             function createOfficialGoalRing(xPos, teamColorHex, emissiveHex) {
                 const group = new THREE.Group();
                 group.position.set(xPos, goalCenterY, 0);
 
-                // (A) 主結構環：飽和精緻消光金屬漆隊伍環（針對明亮場館與 ACES 校準，避免泛白成粉紅/粉藍）
-                const torusGeo = new THREE.TorusGeometry(ringRadius, tubeRadius * 0.96, 32, 80);
-                torusGeo.rotateY(Math.PI / 2);
-                torusGeo.scale(0.56, 1.0, 1.0);
-                const torusMat = new THREE.MeshStandardMaterial({
-                    color: teamColorHex,
-                    emissive: emissiveHex,
-                    emissiveIntensity: 0.22,
-                    roughness: 0.28,
-                    metalness: 0.28,
+                const isRedTeam = (xPos < 0);
+                const rIn = spec.goalInnerDiameter * 0.5;
+                const rOut = spec.goalOuterDiameter * 0.5;
+                const faceW = rOut - rIn;
+                const midFaceR = (rIn + rOut) * 0.5;
+                const ringDepth = isSmallClass ? 0.165 : 0.22;
+                const bevelR = isSmallClass ? 0.024 : 0.032;
+
+                // (A) FAI F9A 標準寬平面空心圓筒發光主殼（平滑倒角霧面內發光塑殼，徹底取代舊版泳圈圓管）
+                const baseEmissiveIntensity = isRedTeam ? (isDark ? 0.56 : 0.38) : (isDark ? 0.64 : 0.48);
+                const shellGeo = buildStandardGoalLatheGeometry(rIn, rOut, ringDepth, bevelR, 88);
+                const torusMat = new THREE.MeshPhysicalMaterial({
+                    color: isRedTeam ? 0xf22835 : 0x1c3bff,
+                    emissive: isRedTeam ? 0xdc1824 : 0x162ee8,
+                    emissiveIntensity: baseEmissiveIntensity,
+                    roughness: 0.36,
+                    metalness: 0.02,
+                    clearcoat: 0.24,
+                    clearcoatRoughness: 0.42,
                     envMapIntensity: 0.32,
-                    transparent: true,
-                    opacity: 1.0
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
                 });
-                const ringMesh = new THREE.Mesh(torusGeo, torusMat);
+                const ringMesh = new THREE.Mesh(shellGeo, torusMat);
                 ringMesh.castShadow = true;
                 group.add(ringMesh);
 
-                // (B) 內緣高精度冷霧白穿環導引柔光圈 (明確界定有效得分孔徑)
-                const innerWhiteR = spec.goalInnerDiameter / 2 + tubeRadius * 0.14;
-                const innerLedGeo = new THREE.TorusGeometry(innerWhiteR, tubeRadius * 0.16, 18, 72);
-                innerLedGeo.rotateY(Math.PI / 2);
-                innerLedGeo.scale(0.66, 1.0, 1.0);
+                // (B) 內壁柔和霧白導光圓筒套袖（精準界定標準圓筒穿環得分深度）
+                const baseInnerEmissiveIntensity = isRedTeam ? (isDark ? 0.58 : 0.42) : (isDark ? 0.66 : 0.50);
+                const innerTunnelGeo = new THREE.CylinderGeometry(rIn + 0.0018, rIn + 0.0018, ringDepth - bevelR * 1.45, 72, 1, true);
+                innerTunnelGeo.rotateZ(Math.PI / 2);
                 const innerLedMat = new THREE.MeshStandardMaterial({
-                    color: 0xf4f8fa,
-                    emissive: 0xe8edf0,
-                    emissiveIntensity: 0.45,
-                    roughness: 0.22,
-                    metalness: 0.10,
-                    envMapIntensity: 0.25,
-                    transparent: true,
-                    opacity: 0.96
+                    color: isRedTeam ? 0xff9ea4 : 0x8ea2ff,
+                    emissive: isRedTeam ? 0xff5a65 : 0x4c66ff,
+                    emissiveIntensity: baseInnerEmissiveIntensity,
+                    roughness: 0.46,
+                    metalness: 0.0,
+                    side: THREE.BackSide,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
                 });
-                const innerLed = new THREE.Mesh(innerLedGeo, innerLedMat);
+                const innerLed = new THREE.Mesh(innerTunnelGeo, innerLedMat);
                 group.add(innerLed);
 
-                // (C) 外緣拉絲銀灰金屬護框 + 四方位精密扣具 (與銀灰競技場籠架視覺統一)
-                const outerBezelR = spec.goalOuterDiameter / 2 - tubeRadius * 0.08;
-                const outerRimGeo = new THREE.TorusGeometry(outerBezelR, tubeRadius * 0.18, 18, 72);
-                outerRimGeo.rotateY(Math.PI / 2);
-                outerRimGeo.scale(0.68, 1.0, 1.0);
+                // (C) 3、6、9 點鐘正面與背面微凹感測孔點（還原實體標準球環精緻細節）
+                const dotR = faceW * 0.048;
+                const dotGeo = new THREE.CylinderGeometry(dotR, dotR, 0.003, 14);
+                dotGeo.rotateZ(Math.PI / 2);
                 const outerRimMat = new THREE.MeshStandardMaterial({
-                    color: isDark ? 0x3b4754 : 0x8e9eab,
-                    roughness: 0.26,
-                    metalness: 0.78,
-                    envMapIntensity: 0.88,
-                    transparent: true,
-                    opacity: 0.96
+                    color: isRedTeam ? 0xa31620 : 0x0f1d8c,
+                    roughness: 0.60,
+                    metalness: 0.08,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
                 });
-                const outerRim = new THREE.Mesh(outerRimGeo, outerRimMat);
-                group.add(outerRim);
-
-                // 四方位金屬感測扣具 (0°, 90°, 180°, 270°)
-                const clampGeo = new THREE.BoxGeometry(tubeRadius * 1.18, tubeRadius * 0.44, tubeRadius * 0.46);
-                [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].forEach(ang => {
-                    const clamp = new THREE.Mesh(clampGeo, outerRimMat);
-                    clamp.position.set(0, Math.cos(ang) * outerBezelR, Math.sin(ang) * outerBezelR);
-                    clamp.rotation.x = ang;
-                    group.add(clamp);
+                [Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
+                    [-1, 1].forEach(sideX => {
+                        const dot = new THREE.Mesh(dotGeo, outerRimMat);
+                        dot.position.set(sideX * (ringDepth * 0.5 + 0.0006), Math.cos(ang) * midFaceR, Math.sin(ang) * midFaceR);
+                        group.add(dot);
+                    });
                 });
 
-                // (C2) 第二階段 (arena_esports)：球門周圍外擴科技框架（完全位於球門外徑之外，不改變孔徑與碰撞判定）
+                // (C2) 電競競技場 (arena_esports)：外擴極細青藍科技外框（完全位於球門外徑之外，不影響標準球環本體與孔徑）
                 const techFrameMats = [];
                 if (isEsportsArena) {
+                    const outerBezelR = rOut;
                     const techMetalMat = new THREE.MeshStandardMaterial({
                         color: 0xaec2d6,
                         roughness: 0.20,
                         metalness: 0.84,
                         envMapIntensity: 0.96,
-                        transparent: true,
-                        opacity: 0.95
+                        transparent: false,
+                        opacity: 1.0,
+                        depthWrite: true
                     });
                     const techCyanMat = new THREE.MeshBasicMaterial({
                         color: 0x38bdf8,
-                        transparent: true,
-                        opacity: 0.95
+                        transparent: false,
+                        opacity: 1.0,
+                        depthWrite: true
                     });
                     techFrameMats.push(techMetalMat, techCyanMat);
 
-                    // 外圍精工八角形金屬科技外環（半徑位於球門外徑之外）
-                    const techHaloR = spec.goalOuterDiameter / 2 + tubeRadius * 0.68;
-                    const techHaloGeo = new THREE.TorusGeometry(techHaloR, tubeRadius * 0.16, 12, 8);
+                    const techHaloR = rOut + tubeRadius * 0.68;
+                    const techHaloGeo = new THREE.TorusGeometry(techHaloR, tubeRadius * 0.14, 12, 8);
                     techHaloGeo.rotateY(Math.PI / 2);
-                    techHaloGeo.rotateX(Math.PI / 8); // 平頂／平底／平側八角輪廓
+                    techHaloGeo.rotateX(Math.PI / 8);
                     techHaloGeo.scale(0.62, 1.0, 1.0);
-                    const techHaloMesh = new THREE.Mesh(techHaloGeo, techMetalMat);
-                    group.add(techHaloMesh);
+                    group.add(new THREE.Mesh(techHaloGeo, techMetalMat));
 
-                    // 內嵌一圈細緻固定亮度青藍科技光環（緊貼八角外框，遠近球門皆一眼辨識）
-                    const techCyanRingGeo = new THREE.TorusGeometry(techHaloR + tubeRadius * 0.08, tubeRadius * 0.06, 10, 8);
+                    const techCyanRingGeo = new THREE.TorusGeometry(techHaloR + tubeRadius * 0.08, tubeRadius * 0.055, 10, 8);
                     techCyanRingGeo.rotateY(Math.PI / 2);
                     techCyanRingGeo.rotateX(Math.PI / 8);
                     techCyanRingGeo.scale(0.66, 1.0, 1.0);
-                    const techCyanRingMesh = new THREE.Mesh(techCyanRingGeo, techCyanMat);
-                    group.add(techCyanRingMesh);
+                    group.add(new THREE.Mesh(techCyanRingGeo, techCyanMat));
 
-                    // 四組 45° 斜角科技支臂與固定亮度青藍 LED 節點（連結外框與八角科技環）
-                    const strutLen = (techHaloR - outerBezelR) * 0.96;
-                    const strutGeo = new THREE.BoxGeometry(tubeRadius * 0.38, strutLen, tubeRadius * 0.24);
-                    const nodeLedGeo = new THREE.BoxGeometry(tubeRadius * 0.46, tubeRadius * 0.28, tubeRadius * 0.62);
+                    const strutLen = (techHaloR - outerBezelR) * 0.94;
+                    const strutGeo = new THREE.BoxGeometry(tubeRadius * 0.34, strutLen, tubeRadius * 0.22);
+                    const nodeLedGeo = new THREE.BoxGeometry(tubeRadius * 0.42, tubeRadius * 0.26, tubeRadius * 0.56);
                     [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4].forEach(ang => {
                         const midR = (outerBezelR + techHaloR) * 0.5;
                         const strut = new THREE.Mesh(strutGeo, techMetalMat);
@@ -10896,53 +10915,63 @@ button { cursor: pointer; }
                         ledNode.rotation.x = ang;
                         group.add(ledNode);
                     });
-
-                    // 左右兩側極速感測側翼（固定亮度電光藍細飾條，強化電競科技識別度）
-                    const wingGeo = new THREE.BoxGeometry(tubeRadius * 0.40, tubeRadius * 1.95, tubeRadius * 0.18);
-                    const wingLedGeo = new THREE.BoxGeometry(tubeRadius * 0.46, tubeRadius * 1.55, tubeRadius * 0.10);
-                    [-1, 1].forEach(zSide => {
-                        const wingZ = zSide * (techHaloR + tubeRadius * 0.26);
-                        const wing = new THREE.Mesh(wingGeo, techMetalMat);
-                        wing.position.set(0, 0, wingZ);
-                        group.add(wing);
-
-                        const wingLed = new THREE.Mesh(wingLedGeo, techCyanMat);
-                        wingLed.position.set(0, 0, wingZ + zSide * tubeRadius * 0.12);
-                        group.add(wingLed);
-                    });
                 }
 
-                // (D) 門框正上方拉絲金屬框數位計分箱 (高對比防眩光螢幕)
+                // (D) 球環正上方 12 點鐘平貼內嵌式黑色紅字 7 段 LED 計分板（正反兩面同步顯示）
                 const scoreboardObj = createGoalScoreboardTexture();
-                const boardW = tubeRadius * 1.52;
-                const boardH = tubeRadius * 0.72;
-                const boardDepth = tubeRadius * 1.24;
-                const boxMat = new THREE.MeshStandardMaterial({ color: isDark ? 0x202831 : 0x52606e, roughness: 0.30, metalness: 0.66 });
-                const faceMat = new THREE.MeshBasicMaterial({ map: scoreboardObj.tex });
-                const boardMesh = new THREE.Mesh(
-                    new THREE.BoxGeometry(boardDepth, boardH, boardW),
-                    [faceMat, faceMat, boxMat, boxMat, boxMat, boxMat]
-                );
-                boardMesh.position.set(0, ringRadius + tubeRadius * 0.08, 0);
-                group.add(boardMesh);
+                const boardW = faceW * 0.90;
+                const boardH = faceW * 0.46;
+                const bezelDepth = 0.006;
+                const boxMat = new THREE.MeshStandardMaterial({
+                    color: 0x0b0e13,
+                    roughness: 0.35,
+                    metalness: 0.20,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
+                });
+                const faceMat = new THREE.MeshBasicMaterial({
+                    map: scoreboardObj.tex,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
+                });
+                [-1, 1].forEach(sideX => {
+                    const boardMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(bezelDepth, boardH, boardW),
+                        [
+                            sideX > 0 ? faceMat : boxMat,
+                            sideX < 0 ? faceMat : boxMat,
+                            boxMat, boxMat, boxMat, boxMat
+                        ]
+                    );
+                    boardMesh.position.set(sideX * (ringDepth * 0.5 + bezelDepth * 0.25), midFaceR, 0);
+                    group.add(boardMesh);
+                });
 
-                // 計分箱頂部拉絲銀灰飾條
-                const capTrim = new THREE.Mesh(
-                    new THREE.BoxGeometry(boardDepth * 1.04, tubeRadius * 0.12, boardW * 1.04),
-                    aluFrameMat
-                );
-                capTrim.position.set(0, ringRadius + tubeRadius * 0.08 + boardH * 0.52, 0);
-                group.add(capTrim);
-
-                // (E) V 型高張力不鏽鋼懸吊鋼索 + 頂部錨扣與門框固定環
-                const attachAngle = 0.42;
-                const attachY = (ringRadius + tubeRadius * 0.85) * Math.cos(attachAngle);
-                const attachZ = (ringRadius + tubeRadius * 0.85) * Math.sin(attachAngle);
+                // (E) V 型潔白編織懸吊繩 + 上緣小巧不鏽鋼吊環
+                const attachAngle = 0.48;
+                const attachY = (rOut - 0.004) * Math.cos(attachAngle);
+                const attachZ = (rOut - 0.004) * Math.sin(attachAngle);
                 const topY = H - goalCenterY;
-                const spreadZ = attachZ + (topY - attachY) * 0.56;
-                const ropeMat = new THREE.MeshStandardMaterial({ color: 0x8c9aa8, roughness: 0.24, metalness: 0.84 });
-                const shackleMat = new THREE.MeshStandardMaterial({ color: 0x596571, roughness: 0.30, metalness: 0.72 });
-                const ropeRadius = isSmallClass ? 0.011 : 0.017;
+                const spreadZ = attachZ + (topY - attachY) * 0.48;
+                const ropeMat = new THREE.MeshStandardMaterial({
+                    color: 0xe2e8f0,
+                    roughness: 0.65,
+                    metalness: 0.05,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
+                });
+                const shackleMat = new THREE.MeshStandardMaterial({
+                    color: 0xcbd5e1,
+                    roughness: 0.28,
+                    metalness: 0.85,
+                    transparent: false,
+                    opacity: 1.0,
+                    depthWrite: true
+                });
+                const ropeRadius = isSmallClass ? 0.009 : 0.013;
 
                 [-1, 1].forEach(dir => {
                     const pStart = new THREE.Vector3(0, attachY, dir * attachZ);
@@ -10955,14 +10984,35 @@ button { cursor: pointer; }
                     ropeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ropeVec.clone().normalize());
                     group.add(ropeMesh);
 
-                    const lowerAnchor = new THREE.Mesh(new THREE.CylinderGeometry(ropeRadius * 2.2, ropeRadius * 2.2, ropeRadius * 3.8, 10), shackleMat);
-                    lowerAnchor.position.copy(pStart);
-                    group.add(lowerAnchor);
+                    const lowerEyelet = new THREE.Mesh(new THREE.TorusGeometry(ropeRadius * 2.1, ropeRadius * 0.65, 8, 16), shackleMat);
+                    lowerEyelet.position.copy(pStart);
+                    lowerEyelet.rotation.y = Math.PI / 2;
+                    group.add(lowerEyelet);
 
-                    const upperAnchor = new THREE.Mesh(new THREE.CylinderGeometry(ropeRadius * 2.6, ropeRadius * 2.6, ropeRadius * 3.0, 10), shackleMat);
+                    const upperAnchor = new THREE.Mesh(new THREE.CylinderGeometry(ropeRadius * 2.2, ropeRadius * 2.2, ropeRadius * 2.6, 10), shackleMat);
                     upperAnchor.position.copy(pEnd);
                     group.add(upperAnchor);
                 });
+
+                // 統一整組球門透明控制（涵蓋環體、內壁、感測點、計分板、吊繩與電競外框），
+                // 實體時 depthWrite=true 絕無背面穿透；防遮擋淡化時全體同步半透明，確保玩家 100% 看清球機！
+                const allFadeMats = [torusMat, innerLedMat, outerRimMat, boxMat, faceMat, ropeMat, shackleMat, ...techFrameMats];
+                let currentOpacity = 1.0;
+                function setOpacity(alpha) {
+                    const clamped = Math.max(0.08, Math.min(1.0, alpha));
+                    if (Math.abs(clamped - currentOpacity) < 0.004) return;
+                    currentOpacity = clamped;
+                    const isFade = clamped < 0.985;
+                    for (let i = 0; i < allFadeMats.length; i++) {
+                        const m = allFadeMats[i];
+                        m.opacity = clamped;
+                        if (m.transparent !== isFade) {
+                            m.transparent = isFade;
+                            m.depthWrite = !isFade;
+                            m.needsUpdate = true;
+                        }
+                    }
+                }
 
                 arenaGroup.add(group);
                 return {
@@ -10972,8 +11022,13 @@ button { cursor: pointer; }
                     innerLedMat,
                     outerRimMat,
                     techFrameMats,
+                    baseEmissiveIntensity,
+                    baseInnerEmissiveIntensity,
+                    rOut,
                     centerY: goalCenterY,
                     x: xPos,
+                    getOpacity: () => currentOpacity,
+                    setOpacity,
                     updateScoreDisplay: scoreboardObj.updateScore
                 };
             }
@@ -17823,10 +17878,12 @@ button { cursor: pointer; }
                     const t = Math.min(1, f.elapsed / f.duration);
                     const pulse = Math.pow(1 - t, 2.0);
                     if (f.goalObj.torusMat) {
-                        f.goalObj.torusMat.emissiveIntensity = 0.14 + pulse * 1.45;
+                        const baseE = (typeof f.goalObj.baseEmissiveIntensity === 'number') ? f.goalObj.baseEmissiveIntensity : 0.42;
+                        f.goalObj.torusMat.emissiveIntensity = baseE + pulse * 1.45;
                     }
                     if (f.goalObj.innerLedMat && 'emissiveIntensity' in f.goalObj.innerLedMat) {
-                        f.goalObj.innerLedMat.emissiveIntensity = 0.45 + pulse * 1.35;
+                        const baseIE = (typeof f.goalObj.baseInnerEmissiveIntensity === 'number') ? f.goalObj.baseInnerEmissiveIntensity : 0.46;
+                        f.goalObj.innerLedMat.emissiveIntensity = baseIE + pulse * 1.35;
                     }
                     if (t >= 1) {
                         this.goalFlashes.splice(i, 1);
@@ -17932,6 +17989,8 @@ button { cursor: pointer; }
 
             // 電玩主選單 / 標題畫面 / 3D 球機改裝機庫專屬動態運鏡
             if (isLobbyOpen && window.ArcadeUI) {
+                if (redGoalRingMesh && redGoalRingMesh.setOpacity) redGoalRingMesh.setOpacity(1.0);
+                if (blueGoalRingMesh && blueGoalRingMesh.setOpacity) blueGoalRingMesh.setOpacity(1.0);
                 cameraDynamicState.speedBlend = 0;
                 menuOrbitAngle += dt * 0.55;
                 if (window.ArcadeUI.currentSubScreen === 'garage') {
@@ -17976,30 +18035,49 @@ button { cursor: pointer; }
 
             const dynSpeed = cameraDynamicState.speedBlend;
 
+            // 全模式球門智慧防遮擋透視系統（涵蓋 PILOT_LOS / CHASE / BROADCAST）：
+            // 1. PILOT_LOS 下己方近端球門維持輕柔半透（0.30），遠端進攻球門維持 100% 清晰實體；
+            // 2. 只要「鏡頭 → 玩家球機」視線被任一球門遮擋，該球門整組（含計分板與吊繩）立即平滑轉為超清透視（0.16~0.20），
+            //    確保防守貼門、穿環繞回、追尾穿門等所有模式下 100% 清楚看見自己的球機！
             if (redGoalRingMesh && blueGoalRingMesh) {
-                if (cameraMode === 'PILOT_LOS') {
-                    const homeGoal = isBluePilot ? blueGoalRingMesh : redGoalRingMesh;
-                    const awayGoal = isBluePilot ? redGoalRingMesh : blueGoalRingMesh;
+                const homeGoal = isBluePilot ? blueGoalRingMesh : redGoalRingMesh;
+                const checkOcclusion = (cameraMode !== 'FPV');
+                const segX = playerDrone.pos.x - camera.position.x;
+                const segY = playerDrone.pos.y - camera.position.y;
+                const segZ = playerDrone.pos.z - camera.position.z;
+                const segLenSq = Math.max(1e-5, segX * segX + segY * segY + segZ * segZ);
+                const droneR = currentSpec.ballDiameter * 0.5;
+                const fadeRate = Math.min(1, safeDt * 14);
 
-                    homeGoal.torusMat.opacity = 0.42;
-                    if (homeGoal.innerLedMat) homeGoal.innerLedMat.opacity = 0.88;
-                    if (homeGoal.outerRimMat) homeGoal.outerRimMat.opacity = 0.52;
-                    if (homeGoal.techFrameMats) homeGoal.techFrameMats.forEach(m => { m.opacity = 0.34; });
-
-                    awayGoal.torusMat.opacity = 1.0;
-                    if (awayGoal.innerLedMat) awayGoal.innerLedMat.opacity = 0.95;
-                    if (awayGoal.outerRimMat) awayGoal.outerRimMat.opacity = 0.88;
-                    if (awayGoal.techFrameMats) awayGoal.techFrameMats.forEach(m => { m.opacity = 0.95; });
-                } else {
-                    redGoalRingMesh.torusMat.opacity = 1.0;
-                    if (redGoalRingMesh.innerLedMat) redGoalRingMesh.innerLedMat.opacity = 0.95;
-                    if (redGoalRingMesh.outerRimMat) redGoalRingMesh.outerRimMat.opacity = 0.88;
-                    if (redGoalRingMesh.techFrameMats) redGoalRingMesh.techFrameMats.forEach(m => { m.opacity = 0.95; });
-                    blueGoalRingMesh.torusMat.opacity = 1.0;
-                    if (blueGoalRingMesh.innerLedMat) blueGoalRingMesh.innerLedMat.opacity = 0.95;
-                    if (blueGoalRingMesh.outerRimMat) blueGoalRingMesh.outerRimMat.opacity = 0.88;
-                    if (blueGoalRingMesh.techFrameMats) blueGoalRingMesh.techFrameMats.forEach(m => { m.opacity = 0.95; });
-                }
+                [redGoalRingMesh, blueGoalRingMesh].forEach(g => {
+                    if (!g || !g.setOpacity) return;
+                    let occluded = false;
+                    if (checkOcclusion) {
+                        const gx = g.x - camera.position.x;
+                        const gy = g.centerY - camera.position.y;
+                        const gz = -camera.position.z;
+                        const t = (gx * segX + gy * segY + gz * segZ) / segLenSq;
+                        if (t > 0.04 && t < 0.98) {
+                            const dx = (camera.position.x + segX * t) - g.x;
+                            const dy = (camera.position.y + segY * t) - g.centerY;
+                            const dz = (camera.position.z + segZ * t);
+                            const distToCenter = Math.hypot(dx, dy, dz);
+                            const ringOuterR = g.rOut || (currentSpec.goalOuterDiameter * 0.5);
+                            if (distToCenter < ringOuterR + droneR * 1.6) {
+                                occluded = true;
+                            }
+                        }
+                    }
+                    let targetOp = 1.0;
+                    if (cameraMode === 'PILOT_LOS' && g === homeGoal) {
+                        targetOp = occluded ? 0.16 : 0.30;
+                    } else if (occluded) {
+                        targetOp = 0.20;
+                    }
+                    const curOp = g.getOpacity ? g.getOpacity() : 1.0;
+                    const nextOp = (Math.abs(targetOp - curOp) < 0.015) ? targetOp : (curOp + (targetOp - curOp) * fadeRate);
+                    g.setOpacity(nextOp);
+                });
             }
 
             if (cameraMode === 'PILOT_LOS') {
@@ -19452,9 +19530,7 @@ button { cursor: pointer; }
                     const prevPos = camera.position.clone();
                     const prevQuat = camera.quaternion.clone();
                     const prevFov = camera.fov;
-                    const prevRedOp = (redGoalRingMesh && redGoalRingMesh.torusMat) ? redGoalRingMesh.torusMat.opacity : 1.0;
-                    const prevRedRimOp = (redGoalRingMesh && redGoalRingMesh.outerRimMat) ? redGoalRingMesh.outerRimMat.opacity : 0.88;
-                    const prevRedTechOps = (redGoalRingMesh && redGoalRingMesh.techFrameMats) ? redGoalRingMesh.techFrameMats.map(m => m.opacity) : null;
+                    const prevRedOp = (redGoalRingMesh && redGoalRingMesh.getOpacity) ? redGoalRingMesh.getOpacity() : 1.0;
 
                     if (currentEnvironmentType !== 'SOCCER_ARENA' || currentArenaId !== validId) {
                         currentArenaId = validId;
@@ -19470,9 +19546,7 @@ button { cursor: pointer; }
                     camera.position.set(-L / 2 - pilotDist, pilotEyeH, 0);
                     camera.lookAt(L * 0.14, H * 0.44, 0);
 
-                    if (redGoalRingMesh && redGoalRingMesh.torusMat) redGoalRingMesh.torusMat.opacity = 0.42;
-                    if (redGoalRingMesh && redGoalRingMesh.outerRimMat) redGoalRingMesh.outerRimMat.opacity = 0.52;
-                    if (redGoalRingMesh && redGoalRingMesh.techFrameMats) redGoalRingMesh.techFrameMats.forEach(m => { m.opacity = 0.34; });
+                    if (redGoalRingMesh && redGoalRingMesh.setOpacity) redGoalRingMesh.setOpacity(0.30);
 
                     renderer.render(scene, camera);
                     const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.88);
@@ -19485,11 +19559,7 @@ button { cursor: pointer; }
                     camera.quaternion.copy(prevQuat);
                     camera.fov = prevFov;
                     camera.updateProjectionMatrix();
-                    if (redGoalRingMesh && redGoalRingMesh.torusMat) redGoalRingMesh.torusMat.opacity = prevRedOp;
-                    if (redGoalRingMesh && redGoalRingMesh.outerRimMat) redGoalRingMesh.outerRimMat.opacity = prevRedRimOp;
-                    if (redGoalRingMesh && redGoalRingMesh.techFrameMats && prevRedTechOps) {
-                        redGoalRingMesh.techFrameMats.forEach((m, i) => { m.opacity = prevRedTechOps[i]; });
-                    }
+                    if (redGoalRingMesh && redGoalRingMesh.setOpacity) redGoalRingMesh.setOpacity(prevRedOp);
                     renderer.render(scene, camera);
                     return this._snapshotCache[validId] || '';
                 } catch (e) {
