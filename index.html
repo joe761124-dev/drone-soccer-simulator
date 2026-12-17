@@ -1956,10 +1956,10 @@ button { cursor: pointer; }
             align-items: center;
             width: 100%;
         }
-        @media (max-width: 760px) {
+        @media (max-width: 560px) {
             .arena-settings-layout {
                 grid-template-columns: 1fr;
-                gap: 12px;
+                gap: 10px;
             }
         }
         .arena-preview-window {
@@ -2302,7 +2302,7 @@ button { cursor: pointer; }
                 transform-origin: bottom center;
                 bottom: 4px !important;
             }
-            /* 暫停選單與各式彈窗在手機橫向也能完整捲動不被切掉 */
+            /* 暫停選單與各式彈窗在手機橫向也能完整呈現不被切掉 */
             #ingame-pause-modal > div,
             #mp-match-summary-modal > div,
             #mp-timed-ranking-modal > div,
@@ -2310,45 +2310,278 @@ button { cursor: pointer; }
             #pilot-account-modal > div,
             #leaderboard-modal > div {
                 max-height: 92vh;
+                max-height: 92dvh;
                 overflow-y: auto;
                 -webkit-overflow-scrolling: touch;
-                padding: 16px !important;
+                padding: 14px !important;
             }
-            /* 大廳在手機橫向 / 直向完整可捲動、頂部工具列自然排布絕不擋老師後台或主標題 */
+            /* ==================================================================
+               📱 手機 / 平板「免捲動全覽」智慧選單排版 (Zero-Scroll Mobile & Tablet Menus)
+               ================================================================== */
             #home-lobby-overlay {
+                height: 100vh;
+                height: 100dvh;
                 justify-content: flex-start !important;
-                padding: 10px 10px 24px !important;
-                -webkit-overflow-scrolling: touch;
+                overflow: hidden !important;
+                padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
             }
             #lobby-top-header-bar {
-                gap: 6px !important;
-                margin-bottom: 8px !important;
+                gap: 4px !important;
+                margin-bottom: 4px !important;
+                justify-content: space-between !important;
             }
+            #lobby-teacher-entry-bar,
             #lobby-pilot-account-bar {
-                padding: 4px 10px !important;
-                gap: 6px !important;
+                padding: 3px 8px !important;
+                gap: 5px !important;
                 flex-wrap: wrap;
             }
             #lobby-pilot-account-bar button,
             #lobby-teacher-entry-bar button {
+                font-size: 10.5px !important;
+                padding: 3px 8px !important;
+                line-height: 1.2 !important;
+            }
+            #lobby-pilot-account-bar #top-pilot-name,
+            #lobby-pilot-account-bar #top-pilot-stars {
                 font-size: 11px !important;
-                padding: 4px 9px !important;
             }
             .arcade-big-title {
-                font-size: clamp(1.5rem, 6vw, 2.3rem) !important;
-                margin-bottom: 10px !important;
+                font-size: clamp(1.25rem, 4.4vw, 1.85rem) !important;
+                margin-bottom: 4px !important;
+                letter-spacing: 0.10em !important;
+            }
+            .arcade-big-title::after {
+                margin: 3px auto 0 !important;
+                height: 2px !important;
+                width: 44px !important;
             }
             .arcade-pill-btn {
-                padding: 10px 18px !important;
-                font-size: 1.05rem !important;
-                letter-spacing: 0.08em !important;
+                padding: 8px 12px !important;
+                font-size: 0.92rem !important;
+                letter-spacing: 0.05em !important;
+                border-radius: 12px !important;
             }
             .arcade-pill-btn-back {
-                padding: 8px 16px !important;
-                font-size: 0.95rem !important;
+                padding: 7px 14px !important;
+                font-size: 0.86rem !important;
+                border-radius: 11px !important;
+            }
+            /* 緊湊底部授權列，為選單保留最大垂直空間 */
+            #lobby-credits-footer {
+                padding-top: 3px !important;
+                padding-bottom: 0 !important;
+                font-size: 9.5px !important;
+                line-height: 1.25 !important;
+                gap: 2px 10px !important;
+            }
+            /* 主選單、單人遊戲、關卡子選單（基礎緊湊版；橫向或寬度 >= 480px 自動切 2 欄，窄直式手機維持單欄單行不折字） */
+            #arcade-main-hub {
+                max-width: min(440px, 95vw) !important;
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+                gap: 6px !important;
+            }
+            #arcade-main-hub > div {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 7px !important;
+                margin-top: 0 !important;
+            }
+            #arcade-main-hub > div > * {
+                margin-top: 0 !important;
+            }
+            #arcade-sub-single {
+                max-width: min(440px, 95vw) !important;
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+            }
+            #arcade-sub-single > * {
+                margin-top: 5px !important;
+            }
+            #arcade-sub-single > :first-child {
+                margin-top: 0 !important;
+            }
+            #arcade-sub-single > div:last-child {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 6px !important;
+                align-items: stretch !important;
+            }
+            #arcade-sub-single > div:last-child > * {
+                margin-top: 0 !important;
+                max-width: 100% !important;
+            }
+            #arcade-sub-sp-campaign,
+            #arcade-sub-sp-exam,
+            #arcade-sub-sp-striker,
+            #arcade-sub-sp-defender {
+                max-width: min(460px, 95vw) !important;
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+            }
+            #arcade-sub-sp-campaign > *,
+            #arcade-sub-sp-exam > *,
+            #arcade-sub-sp-striker > *,
+            #arcade-sub-sp-defender > * {
+                margin-top: 5px !important;
+            }
+            #arcade-sub-sp-campaign > :first-child,
+            #arcade-sub-sp-exam > :first-child,
+            #arcade-sub-sp-striker > :first-child,
+            #arcade-sub-sp-defender > :first-child {
+                margin-top: 0 !important;
+            }
+            #arcade-sub-sp-campaign > .grid,
+            #arcade-sub-sp-exam > .grid,
+            #arcade-sub-sp-defender > .grid,
+            #arcade-sub-sp-striker > .space-y-2\.5 {
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 6px !important;
+            }
+            #arcade-sub-sp-campaign .arcade-pill-btn,
+            #arcade-sub-sp-exam .arcade-pill-btn,
+            #arcade-sub-sp-defender .arcade-pill-btn,
+            #arcade-sub-sp-striker .arcade-pill-btn {
+                padding: 7px 12px !important;
+            }
+            #arcade-sub-sp-striker > .space-y-2\.5 > * {
+                margin-top: 0 !important;
+            }
+            #arcade-sub-sp-striker > .space-y-2\.5 .text-lg {
+                font-size: 0.88rem !important;
+            }
+            #arcade-sub-sp-striker > .space-y-2\.5 .text-xs {
+                font-size: 10px !important;
+                line-height: 1.25 !important;
+            }
+            /* 遊戲設定 / 球機設定 / 搖桿配對 / 多人連線 / 場地設定 緊湊一頁化 */
+            #arcade-sub-settings,
+            #arcade-sub-garage,
+            #arcade-sub-controller,
+            #arcade-sub-multi,
+            #arcade-sub-arena {
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+            }
+            #arcade-sub-settings > .glass-panel,
+            #arcade-sub-garage .glass-panel,
+            #arcade-sub-arena > .glass-panel {
+                padding: 10px 12px !important;
+            }
+            #arcade-sub-multi #mp-view-lobby > .glass-panel:last-child {
+                min-height: 165px !important;
+            }
+            #arcade-sub-multi #mp-room-list-container {
+                max-height: 140px !important;
+            }
+            #arcade-sub-multi .mp-action-big-btn {
+                padding: 10px 12px !important;
+            }
+            #arcade-sub-multi .mp-action-big-btn .text-2xl {
+                font-size: 1.15rem !important;
+            }
+            #arcade-sub-multi #mp-view-create,
+            #arcade-sub-multi #mp-view-room {
+                padding: 8px 12px !important;
+            }
+            #arcade-sub-multi #mp-view-room > * {
+                margin-top: 6px !important;
+            }
+            #arcade-sub-multi #mp-view-room > :first-child {
+                margin-top: 0 !important;
+            }
+            #arcade-sub-multi #mp-view-room .lan-seat-btn {
+                padding: 6px 12px !important;
+                font-size: 12px !important;
             }
             #center-countdown-overlay > div {
                 padding: 18px 30px !important;
+            }
+        }
+        /* 手機橫向與平板（寬度 >= 500px 且高度 <= 620px，或寬度 500px~920px）：自動切換 2 欄並排，徹底免捲動且絕不折字 */
+        @media (min-width: 500px) and (max-width: 920px), (min-width: 500px) and (max-height: 620px) {
+            #arcade-main-hub {
+                max-width: min(680px, 96vw) !important;
+            }
+            #arcade-main-hub > div {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 7px !important;
+            }
+            #arcade-sub-single {
+                max-width: min(720px, 96vw) !important;
+            }
+            #arcade-sub-single > div:last-child {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+            #arcade-sub-sp-campaign,
+            #arcade-sub-sp-exam,
+            #arcade-sub-sp-striker,
+            #arcade-sub-sp-defender {
+                max-width: min(780px, 96vw) !important;
+            }
+            #arcade-sub-sp-campaign > .grid,
+            #arcade-sub-sp-exam > .grid,
+            #arcade-sub-sp-defender > .grid,
+            #arcade-sub-sp-striker > .space-y-2\.5 {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+            #arcade-sub-sp-exam button[onclick*="DRILL_FIGURE8"] {
+                grid-column: span 2 / span 2 !important;
+            }
+        }
+        /* 手機橫向與平板（寬度 >= 560px 且高度 <= 760px）：設定頁與搖桿/多人大廳保持左右並排，徹底免捲動 */
+        @media (min-width: 560px) and (max-height: 760px) {
+            #arcade-sub-controller > .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+            }
+            #arcade-sub-multi .mp-lobby-split {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) !important;
+                gap: 10px !important;
+            }
+            #arcade-sub-settings {
+                max-width: min(820px, 96vw) !important;
+            }
+            #arcade-sub-settings > .glass-panel > .grid.sm\:grid-cols-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #arcade-sub-garage {
+                flex-direction: row !important;
+                gap: 14px !important;
+            }
+        }
+        /* 平板尺寸（寬度 921px ~ 1180px）：大廳選單同樣免捲動一頁完整顯示 */
+        @media (min-width: 921px) and (max-width: 1180px) {
+            #home-lobby-overlay {
+                height: 100vh;
+                height: 100dvh;
+                overflow: hidden !important;
+            }
+        }
+        /* 超窄直式手機（寬度 <= 600px）：精簡頂部雜訊標籤，確保不擠壓主選單空間 */
+        @media (max-width: 600px) {
+            #lobby-top-header-bar #app-version-badge,
+            #lobby-top-header-bar #top-pilot-rank {
+                display: none !important;
+            }
+            #lobby-top-header-bar {
+                justify-content: center !important;
+            }
+        }
+        /* 超矮手機橫向（高度 <= 440px）：隱藏冗長鍵盤教學小字，把空間全留給選單按鈕 */
+        @media (max-height: 440px) {
+            #arcade-sub-single .text-\[11px\].font-bold.text-sky-300,
+            #arcade-sub-sp-campaign .text-\[11px\].font-bold.text-sky-300,
+            #arcade-sub-sp-exam .text-\[11px\].font-bold.text-sky-300,
+            #arcade-sub-multi .mp-action-big-btn p,
+            #arcade-sub-multi #mp-lan-url-display {
+                display: none !important;
             }
         }
         /* 窄螢幕 / 直式手機（寬度 <= 580px）：計分板自動退至第二排，與左上 ⏸ 及右上 🎥⛶ 0 重疊且字體清爽不擠壓 */
@@ -18681,6 +18914,9 @@ button { cursor: pointer; }
                 const modal = document.getElementById('mp-match-summary-modal');
                 if (modal) modal.classList.add('hidden');
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
             },
 
             rematch() {
@@ -18900,6 +19136,9 @@ button { cursor: pointer; }
                 const modal = document.getElementById('mp-timed-ranking-modal');
                 if (modal) modal.classList.add('hidden');
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
             },
 
             rematch() {
@@ -19395,6 +19634,9 @@ button { cursor: pointer; }
                 if (vCreate) vCreate.classList.toggle('hidden', viewKey !== 'create');
                 if (vRoom) vRoom.classList.toggle('hidden', viewKey !== 'room');
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
             },
 
             showLobbyView() {
@@ -19763,6 +20005,9 @@ button { cursor: pointer; }
                 const modal = document.getElementById('seat-swap-request-modal');
                 if (modal) modal.classList.add('hidden');
                 if (window.GamepadMenuNavigator) window.GamepadMenuNavigator.clearFocus();
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
             },
 
             openSwapReplyModal(byName, message, isSuccess = false) {
@@ -19809,6 +20054,9 @@ button { cursor: pointer; }
                 }
                 if (window.lanManager && window.lanManager.isLanMatch && window.ArcadeUI && window.ArcadeUI.currentSubScreen !== 'multi') {
                     window.lanManager.leaveMultiplayerRoom(false);
+                }
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
                 }
             } else {
                 lobbyEl.classList.add('hidden');
@@ -23028,6 +23276,94 @@ button { cursor: pointer; }
                 if (typeof playerDrone !== 'undefined' && playerDrone && playerDrone.applyCustomAppearance) {
                     playerDrone.applyCustomAppearance(playerCustomAppearance);
                 }
+                this.scheduleFitViewport();
+            },
+
+            _fitRafId: null,
+            scheduleFitViewport() {
+                if (this._fitRafId) cancelAnimationFrame(this._fitRafId);
+                this._fitRafId = requestAnimationFrame(() => {
+                    this._fitRafId = null;
+                    this.fitActiveScreenToViewport();
+                });
+            },
+
+            // 📱 手機 / 平板「免捲動全覽」智慧縮放與置中對齊引擎：
+            // 確保所有 12 個大廳與子選單在任何手機直/橫向與平板解析度下，100% 完整呈現於單一畫面中無需捲動！
+            fitActiveScreenToViewport() {
+                const lobbyEl = document.getElementById('home-lobby-overlay');
+                if (!lobbyEl || lobbyEl.classList.contains('hidden')) return;
+                // 若使用者正在手機輸入框輸入文字（虛擬鍵盤彈起中），暫不縮放避免畫面跳動
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if ((activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') &&
+                    (window.innerWidth <= 1024 || ('ontouchstart' in window))) {
+                    return;
+                }
+                const map = {
+                    title: 'arcade-title-screen',
+                    hub: 'arcade-main-hub',
+                    single: 'arcade-sub-single',
+                    sp_campaign: 'arcade-sub-sp-campaign',
+                    sp_exam: 'arcade-sub-sp-exam',
+                    sp_striker: 'arcade-sub-sp-striker',
+                    sp_defender: 'arcade-sub-sp-defender',
+                    multi: 'arcade-sub-multi',
+                    controller: 'arcade-sub-controller',
+                    garage: 'arcade-sub-garage',
+                    settings: 'arcade-sub-settings',
+                    arena: 'arcade-sub-arena'
+                };
+                const activeId = map[this.currentSubScreen] || 'arcade-title-screen';
+                const screenEl = document.getElementById(activeId);
+                if (!screenEl || screenEl.classList.contains('hidden')) return;
+
+                // 重置縮放以量測真實自然尺寸
+                screenEl.style.transform = '';
+                screenEl.style.transformOrigin = '';
+                screenEl.style.marginTop = '';
+                screenEl.style.marginBottom = '';
+
+                const vv = window.visualViewport;
+                const vw = vv ? vv.width : window.innerWidth;
+                const vh = vv ? vv.height : window.innerHeight;
+                const isCompactDevice = (vw <= 1180 || vh <= 760 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+
+                const headerEl = document.getElementById('lobby-top-header-bar');
+                const headerRect = (headerEl && !headerEl.classList.contains('hidden')) ? headerEl.getBoundingClientRect() : { height: 0 };
+                const footerEl = document.getElementById('lobby-credits-footer');
+                const footerRect = (footerEl && !footerEl.classList.contains('hidden')) ? footerEl.getBoundingClientRect() : { height: 0 };
+                const cs = getComputedStyle(lobbyEl);
+                const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+                const padH = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+                const headerMarginB = headerEl ? (parseFloat(getComputedStyle(headerEl).marginBottom) || 0) : 0;
+
+                const availH = Math.max(150, vh - headerRect.height - headerMarginB - footerRect.height - padV - 8);
+                const availW = Math.max(260, vw - padH - 4);
+                const natRect = screenEl.getBoundingClientRect();
+                const natH = Math.max(screenEl.scrollHeight, Math.ceil(natRect.height));
+                const natW = Math.max(screenEl.scrollWidth, Math.ceil(natRect.width));
+
+                if (!isCompactDevice && natH <= availH && natW <= availW) {
+                    return;
+                }
+
+                const scaleH = natH > 0 ? (availH / natH) : 1;
+                const scaleW = natW > 0 ? (availW / natW) : 1;
+                const rawScale = Math.min(1, scaleH, scaleW);
+                const scale = (rawScale < 0.992) ? Math.max(0.36, rawScale) : 1;
+
+                if (scale < 1) {
+                    screenEl.style.transformOrigin = 'top center';
+                    screenEl.style.transform = `scale(${scale.toFixed(4)})`;
+                    const visualH = natH * scale;
+                    const topGap = Math.max(2, Math.floor((availH - visualH) / 2));
+                    screenEl.style.marginTop = `${topGap}px`;
+                    screenEl.style.marginBottom = `${-Math.ceil(natH - visualH)}px`;
+                } else {
+                    const topGap = Math.max(2, Math.floor((availH - natH) / 2));
+                    screenEl.style.marginTop = `${topGap}px`;
+                    screenEl.style.marginBottom = '0px';
+                }
             },
 
             quickStartDrill(drillKey, diffKey) {
@@ -23170,6 +23506,39 @@ button { cursor: pointer; }
                 saveDroneCustomToStorage(false);
             }
         };
+
+        // 監聽視窗縮放、手機直橫向旋轉與虛擬鍵盤收合，隨時確保大廳與所有子選單 100% 免捲動完整顯示
+        window.addEventListener('resize', () => {
+            if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                window.ArcadeUI.scheduleFitViewport();
+            }
+        });
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
+            }, 120);
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
+            });
+        }
+        document.addEventListener('focusout', () => {
+            setTimeout(() => {
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
+            }, 150);
+        });
+        setTimeout(() => {
+            if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                window.ArcadeUI.scheduleFitViewport();
+            }
+        }, 180);
 
         function selectCategoryTab(cat) {
             selectedLobbyCategory = cat;
