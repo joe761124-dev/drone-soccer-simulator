@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>FAI F9A 無人機足球專業模擬器 v0.14 (WebXR VR + 2026 Official Rules)</title>
+    <title>FAI F9A 無人機足球專業模擬器 v0.15 (WebXR VR + 2026 Official Rules)</title>
     <!-- 100% 離線與雲端雙相容：優先載入本機 vendor/ 套件，若單檔部署於 GitHub Pages 未上傳 vendor 資料夾時自動切換 CDN 保底 -->
     <link rel="stylesheet" href="vendor/tailwind-static.css">
     <!-- Three.js 與 Post-Processing 後期輝光套件 -->
@@ -507,6 +507,145 @@ button { cursor: pointer; }
             border-color: rgba(232, 237, 240, 0.72) !important;
             color: #ffffff !important;
             transform: translateY(-1px);
+        }
+        /* 🛡️ 系統管理中心、方案 1 微光公告膠囊 & 改版日誌極簡高質感元件 (v0.15) */
+        #btn-lobby-changelog {
+            background: rgba(30, 41, 59, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.36);
+            color: #cbd5e1;
+            transition: all 0.16s ease;
+        }
+        #btn-lobby-changelog:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.65);
+            color: #f8fafc;
+        }
+        #btn-lobby-bell {
+            position: relative;
+            background: rgba(214, 169, 77, 0.16);
+            border: 1px solid rgba(214, 169, 77, 0.52);
+            color: #fde68a;
+            transition: all 0.16s ease;
+        }
+        #btn-lobby-bell:hover {
+            background: rgba(214, 169, 77, 0.30);
+            border-color: rgba(241, 204, 122, 0.85);
+        }
+        #btn-lobby-bell .bell-dot {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: #f59e0b;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.95);
+        }
+        #lobby-announcement-pill {
+            width: 100%;
+            max-width: min(560px, 92vw);
+            background: rgba(15, 23, 42, 0.80);
+            border: 1px solid rgba(214, 169, 77, 0.44);
+            border-radius: 9999px;
+            padding: 5px 10px 5px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(8, 13, 20, 0.38);
+            flex-shrink: 0;
+            margin-bottom: 4px;
+        }
+        #lobby-announcement-pill.hidden {
+            display: none !important;
+        }
+        @media (max-height: 520px) {
+            #lobby-announcement-pill {
+                display: none !important;
+            }
+        }
+        .sys-admin-card {
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 18px;
+            padding: 14px 16px;
+        }
+        .sys-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(2, 6, 23, 0.52);
+            border: 1px solid rgba(71, 85, 105, 0.45);
+            border-radius: 14px;
+            padding: 9px 12px;
+            cursor: pointer;
+            transition: border-color 0.16s ease, background 0.16s ease;
+        }
+        .sys-toggle-row:hover {
+            border-color: rgba(148, 163, 184, 0.55);
+            background: rgba(15, 23, 42, 0.72);
+        }
+        .sys-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #334155;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: background 0.18s ease, border-color 0.18s ease;
+            flex-shrink: 0;
+        }
+        .sys-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #f8fafc;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+            transition: transform 0.18s ease;
+        }
+        input.sys-switch-input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+        }
+        input.sys-switch-input:checked + .sys-switch {
+            background: #10b981;
+            border-color: #34d399;
+        }
+        input.sys-switch-input:checked + .sys-switch::after {
+            transform: translateX(18px);
+        }
+        .sys-mode-chip {
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 800;
+            border: 1.5px solid rgba(71, 85, 105, 0.75);
+            background: rgba(15, 23, 42, 0.75);
+            color: #94a3b8;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .sys-mode-chip.active {
+            border-color: rgba(52, 211, 153, 0.75);
+            background: rgba(16, 185, 129, 0.20);
+            color: #d1fae5;
+        }
+        .sys-mode-locked {
+            opacity: 0.48 !important;
+            filter: grayscale(0.45);
         }
         /* 專業轉播級極簡低遮擋計分板與角落式進球/事件提示（絕不擋住防守員與球門視線） */
         #hud-top-center-wrap {
@@ -2339,22 +2478,43 @@ button { cursor: pointer; }
     <div id="teacher-portal-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 hidden select-none">
         <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 border-2 border-emerald-400/85 shadow-[0_0_65px_rgba(16,185,129,0.3)] space-y-3.5 max-h-[94vh] overflow-y-auto">
             <!-- 頂部標題列 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-700/80 pb-3">
                 <div class="flex items-center gap-2.5">
                     <span class="text-2xl">👩‍🏫</span>
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-none flex items-center gap-2">
                             <span>老師專屬後台</span>
-                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.14</span>
+                            <span class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">v0.15</span>
                         </h3>
                         <p id="tp-header-subtitle" class="text-[11px] text-emerald-300 font-bold mt-1">登入即自動同步老師飛行員帳號與 ⭐進度 ｜ 關閉網頁自動登出保障共用電腦安全</p>
                     </div>
                 </div>
-                <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.close()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
+                <div class="flex items-center gap-2">
+                    <!-- 僅系統管理員（網路版唯一指定帳號）或本機伺服器主機電腦可見的俐落頁籤切換器 -->
+                    <div id="tp-mode-tabs" class="hidden flex items-center gap-1 bg-slate-950/90 p-1 rounded-full border border-slate-700/90">
+                        <button type="button" id="tp-mode-tab-teacher" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchPortalMode('teacher')" class="px-3 py-1 rounded-full text-xs font-black text-slate-950 transition" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                            📊 班級與成績
+                        </button>
+                        <button type="button" id="tp-mode-tab-admin" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchPortalMode('admin')" class="px-3 py-1 rounded-full text-xs font-black text-slate-300 hover:text-white transition">
+                            🛡️ 系統管理
+                        </button>
+                    </div>
+                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.close()" class="text-slate-300 hover:text-white text-xl font-black px-2">✕</button>
+                </div>
             </div>
 
             <!-- VIEW 1：老師登入 / 申請新帳號 -->
             <div id="tp-view-auth" class="max-w-md mx-auto py-2 space-y-4">
+                <!-- 本機區網主機快速提示（僅開伺服器的本機電腦顯示，免帳密直接進系統開關） -->
+                <div id="tp-local-admin-banner" class="hidden bg-sky-950/60 border border-sky-400/50 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span class="text-sky-200 font-bold leading-snug">🏫 已偵測為本機伺服器主機，可直接控制全班功能開關與教室公告。</span>
+                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchPortalMode('admin')" class="shrink-0 px-3 py-1 rounded-full font-black text-slate-950 shadow" style="background:linear-gradient(90deg,#38bdf8,#10b981);">
+                        ⚙️ 開啟控制
+                    </button>
+                </div>
+                <div id="tp-reg-closed-notice" class="hidden bg-amber-950/60 border border-amber-400/50 rounded-2xl px-3.5 py-2 text-xs font-bold text-amber-200 text-center">
+                    🔒 目前系統管理員暫停開放新老師註冊，已有帳號請直接登入。
+                </div>
                 <div class="grid grid-cols-2 gap-2 bg-slate-950/80 p-1.5 rounded-full border border-slate-700">
                     <button type="button" id="tp-auth-tab-login" onclick="window.TeacherPortalUI && window.TeacherPortalUI.switchAuthTab('login')" class="py-2 rounded-full font-black text-sm text-slate-950 transition" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
                         🔑 老師登入
@@ -2566,6 +2726,208 @@ button { cursor: pointer; }
                 </div>
 
                 <div id="tp-dash-toast" class="hidden text-xs font-black text-center text-emerald-300"></div>
+            </div>
+
+            <!-- VIEW 3：🛡️ 系統管理與教室控制中心（極簡三卡式清爽設計，僅唯一網路管理員或本機伺服器主機可見） -->
+            <div id="tp-view-admin" class="hidden space-y-3.5 text-xs">
+                <!-- 頂部角色與同步狀態條 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 rounded-2xl px-4 py-2.5 border border-slate-700/80">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="admin-role-badge" class="px-2.5 py-0.5 rounded-full font-black text-[11px] bg-amber-500/20 text-amber-200 border border-amber-400/50">🛡️ 系統管理員</span>
+                        <span id="admin-storage-badge" class="px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-slate-800 text-slate-300 border border-slate-600/80">⏳ 載入狀態...</span>
+                        <button type="button" id="btn-admin-copy-cloud-script" onclick="window.SystemControlUI && window.SystemControlUI.copyMasterSettingsAppsScript()" class="hidden px-2.5 py-0.5 rounded-full font-black text-[11px] bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/60 transition">
+                            📋 複製雲端永久儲存擴充腳本
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="admin-online-badge" class="mono font-black text-[11px] text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">🟢 線上 0 人 ｜ 房間 0 間</span>
+                        <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.loadAdminPanel(true)" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-600 transition" title="重新整理線上狀態與設定">🔄</button>
+                    </div>
+                </div>
+
+                <!-- 卡片 1（僅網路版顯示）：教師註冊與邀請碼控管 -->
+                <div id="admin-card-invite" class="sys-admin-card space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="font-black text-sm text-white flex items-center gap-1.5">
+                            <span>🔑</span> <span>教師註冊與邀請碼控管</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-bold">修改儲存後立即生效，無須重啟 Render</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="sys-toggle-row">
+                            <div>
+                                <div class="font-black text-slate-100">開放新老師帳號註冊</div>
+                                <div class="text-[10px] text-slate-400 font-bold mt-0.5">關閉後僅既有老師可登入，不開放新申請</div>
+                            </div>
+                            <input type="checkbox" id="admin-chk-allow-register" class="sys-switch-input" checked />
+                            <span class="sys-switch"></span>
+                        </label>
+                        <label class="sys-toggle-row">
+                            <div>
+                                <div class="font-black text-slate-100">啟用註冊邀請碼驗證</div>
+                                <div class="text-[10px] text-slate-400 font-bold mt-0.5">開啟後須輸入下方邀請碼才能申請老師帳號</div>
+                            </div>
+                            <input type="checkbox" id="admin-chk-invite-req" class="sys-switch-input" />
+                            <span class="sys-switch"></span>
+                        </label>
+                    </div>
+                    <div id="admin-invite-code-row" class="flex flex-wrap items-center gap-2 pt-0.5">
+                        <label for="admin-input-invite-code" class="font-black text-amber-300 whitespace-nowrap">邀請碼代號：</label>
+                        <input id="admin-input-invite-code" type="text" maxlength="32" placeholder="例如：NTPC2026（留空代表不設密碼）" class="flex-1 min-w-[180px] bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-full px-3.5 py-1.5 text-sm font-black mono text-amber-200 focus:outline-none" />
+                        <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.generateRandomInviteCode()" class="px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-black border border-slate-600 transition whitespace-nowrap">
+                            🎲 隨機產生
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 卡片 2：系統功能與課堂模式開關（網路版＋本機版共用） -->
+                <div class="sys-admin-card space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-sm text-white flex items-center gap-1.5">
+                            <span>🎛️</span> <span>系統功能與課堂模式開關</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-bold">即時推送至所有連線中的裝置</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="sys-toggle-row">
+                            <div>
+                                <div class="font-black text-slate-100">🌐 多人連線對戰</div>
+                                <div class="text-[10px] text-slate-400 font-bold mt-0.5">開房與即時連線比賽</div>
+                            </div>
+                            <input type="checkbox" id="admin-chk-multiplayer" class="sys-switch-input" checked />
+                            <span class="sys-switch"></span>
+                        </label>
+                        <label class="sys-toggle-row">
+                            <div>
+                                <div class="font-black text-slate-100">🥽 VR 體驗入口</div>
+                                <div class="text-[10px] text-slate-400 font-bold mt-0.5">顯示大廳 VR 按鈕</div>
+                            </div>
+                            <input type="checkbox" id="admin-chk-vr" class="sys-switch-input" checked />
+                            <span class="sys-switch"></span>
+                        </label>
+                        <label class="sys-toggle-row">
+                            <div>
+                                <div class="font-black text-slate-100">🏆 公開排行榜</div>
+                                <div class="text-[10px] text-slate-400 font-bold mt-0.5">顯示星等標準與榜單</div>
+                            </div>
+                            <input type="checkbox" id="admin-chk-leaderboard" class="sys-switch-input" checked />
+                            <span class="sys-switch"></span>
+                        </label>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-slate-200">🎯 單人模式課堂開放清單（點擊切換開放／鎖定）</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.applyModePreset('ALL')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold border border-slate-600 transition">全部開放</button>
+                                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.applyModePreset('CLASS_ONLY')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold border border-slate-600 transition">僅闖關＋考照</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-admin-mode="match3v3" onclick="window.SystemControlUI && window.SystemControlUI.toggleModeChip('match3v3')" class="sys-mode-chip active">⚽ 單機 3v3 足球賽</button>
+                            <button type="button" data-admin-mode="campaign" onclick="window.SystemControlUI && window.SystemControlUI.toggleModeChip('campaign')" class="sys-mode-chip active">🚩 闖關模式</button>
+                            <button type="button" data-admin-mode="exam" onclick="window.SystemControlUI && window.SystemControlUI.toggleModeChip('exam')" class="sys-mode-chip active">🎓 無人機考照練習</button>
+                            <button type="button" data-admin-mode="striker" onclick="window.SystemControlUI && window.SystemControlUI.toggleModeChip('striker')" class="sys-mode-chip active">🎯 個人穿環模式</button>
+                            <button type="button" data-admin-mode="defender" onclick="window.SystemControlUI && window.SystemControlUI.toggleModeChip('defender')" class="sys-mode-chip active">🛡️ 防守攔截模式</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 卡片 3：公告發布（方案 1）與即時線上房間監控（左右雙欄清爽配置） -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- 左側：管理員／老師公告與可選改版說明 -->
+                    <div class="sys-admin-card space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="font-black text-sm text-white flex items-center gap-1.5">
+                                <span>📢</span> <span id="admin-ann-heading">全站即時公告</span>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <span class="text-[11px] font-bold text-slate-300">顯示公告</span>
+                                <input type="checkbox" id="admin-chk-ann-enabled" class="sys-switch-input" />
+                                <span class="sys-switch"></span>
+                            </label>
+                        </div>
+                        <input id="admin-input-ann-title" type="text" maxlength="60" placeholder="公告簡短標題（顯示於大廳單行微光膠囊，如：本週研習邀請碼請洽講師）" class="w-full bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                        <textarea id="admin-input-ann-content" rows="2" maxlength="600" placeholder="詳細公告內容（使用者點「詳情」或頂部鈴鐺時顯示，可留空）" class="w-full bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-200 focus:outline-none resize-none"></textarea>
+
+                        <!-- 僅網路版顯示：自訂改版日期與摘要（平時收合不佔版面） -->
+                        <details id="admin-changelog-details" class="bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-1.5">
+                            <summary class="cursor-pointer font-bold text-[11px] text-sky-300 select-none">🆕 覆寫最新改版日期與說明（選填）</summary>
+                            <div class="pt-2 space-y-2">
+                                <label class="flex items-center justify-between cursor-pointer">
+                                    <span class="text-[11px] font-bold text-slate-300">啟用自訂最新改版說明</span>
+                                    <input type="checkbox" id="admin-chk-cl-enabled" class="sys-switch-input" />
+                                    <span class="sys-switch"></span>
+                                </label>
+                                <input id="admin-input-cl-date" type="text" maxlength="16" placeholder="改版日期標籤（例如：12/17 改版）" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white focus:outline-none" />
+                                <textarea id="admin-input-cl-summary" rows="2" maxlength="500" placeholder="每行一項改版說明..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none resize-none"></textarea>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- 右側：即時線上多人房間監控與一鍵解散 -->
+                    <div class="sys-admin-card flex flex-col space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="font-black text-sm text-white flex items-center gap-1.5">
+                                <span>🏟️</span> <span>即時多人房間監控</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-400">可一鍵結束卡住的房間</span>
+                        </div>
+                        <div id="admin-rooms-list" class="flex-1 bg-slate-950/65 border border-slate-800 rounded-xl p-2 space-y-1.5 max-h-[152px] overflow-y-auto">
+                            <div class="text-center py-6 text-slate-500 font-bold text-[11px]">目前尚無進行中或等待中的多人房間</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部儲存控制列 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div id="tp-admin-toast" class="text-xs font-black text-emerald-300 min-h-[18px]"></div>
+                    <button type="button" id="btn-admin-save-settings" onclick="window.SystemControlUI && window.SystemControlUI.saveAdminSettings()" class="px-6 py-2.5 rounded-full font-black text-sm text-slate-950 shadow-lg transition hover:brightness-110" style="background:linear-gradient(90deg,#10b981,#14b8a6);">
+                        💾 儲存並即時套用全站
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🆕 改版更新說明極簡 Modal（點頂部「v0.15 · 12/17 改版」開啟，乾淨無負擔） -->
+    <div id="changelog-modal" class="fixed inset-0 z-50 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4 hidden select-none" onclick="if(event.target===this && window.SystemControlUI) window.SystemControlUI.closeChangelogModal()">
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-5 border border-sky-400/45 shadow-2xl space-y-3.5 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🆕</span>
+                    <h3 class="text-base sm:text-lg font-black text-white tracking-wide">版本改版說明</h3>
+                    <span id="changelog-modal-ver" class="text-[11px] font-black mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/45">v0.15</span>
+                </div>
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.closeChangelogModal()" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
+            </div>
+            <div id="changelog-modal-body" class="space-y-2.5 text-xs"></div>
+            <div class="flex justify-end pt-1">
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.closeChangelogModal()" class="px-5 py-1.5 rounded-full font-black text-xs text-slate-950 shadow" style="background:linear-gradient(90deg,#38bdf8,#10b981);">
+                    關閉
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📢 管理員／教室公告完整內容 Modal（點大廳公告膠囊「詳情」或頂部鈴鐺開啟） -->
+    <div id="announcement-modal" class="fixed inset-0 z-50 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4 hidden select-none" onclick="if(event.target===this && window.SystemControlUI) window.SystemControlUI.closeAnnouncementModal()">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 border border-amber-400/55 shadow-2xl space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📢</span>
+                    <span id="ann-modal-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50">系統公告</span>
+                    <span id="ann-modal-time" class="text-[11px] mono text-slate-400 font-bold"></span>
+                </div>
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.closeAnnouncementModal()" class="text-slate-300 hover:text-white text-lg font-black px-2">✕</button>
+            </div>
+            <div class="space-y-2">
+                <h4 id="ann-modal-title" class="text-base font-black text-white leading-snug"></h4>
+                <div id="ann-modal-content" class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5"></div>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.closeAnnouncementModal()" class="px-5 py-2 rounded-full font-black text-xs text-slate-950 shadow" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
+                    我知道了
+                </button>
             </div>
         </div>
     </div>
@@ -2999,7 +3361,7 @@ button { cursor: pointer; }
 
         <!-- 頂部統一單排自適應工具列：左側「👩‍🏫 老師後台 + 版本」／ 右側「學生帳戶列」，永遠不會互相重疊或被內容遮擋！ -->
         <div id="lobby-top-header-bar" class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 shrink-0 z-40 mb-2">
-            <!-- 左側：老師專屬後台登入入口 ＋ VR 快捷鈕 ＋ 版本標示 -->
+            <!-- 左側：老師專屬後台登入入口 ＋ VR 快捷鈕 ＋ 改版日誌膠囊 ＋ 公告鈴鐺（有公告才顯示） -->
             <div id="lobby-teacher-entry-bar" class="glass-panel rounded-full px-3 py-1.5 flex items-center gap-2 shrink-0" style="border-color:rgba(86,167,138,0.48);">
                 <button type="button" id="btn-lobby-teacher-portal" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>👩‍🏫</span> <span>老師後台</span>
@@ -3007,7 +3369,15 @@ button { cursor: pointer; }
                 <button type="button" id="btn-enter-vr-top" onclick="window.VRSystem && window.VRSystem.openOrEnter()" class="bg-sky-600/90 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow flex items-center gap-1 whitespace-nowrap">
                     <span>🥽</span> <span id="vr-top-btn-label">VR</span>
                 </button>
-                <span id="app-version-badge" class="text-[11px] font-black mono text-slate-300 pr-1">v0.14</span>
+                <button type="button" id="btn-lobby-changelog" onclick="window.SystemControlUI && window.SystemControlUI.openChangelogModal()" class="text-[11px] font-black mono px-2.5 py-1 rounded-full flex items-center gap-1 whitespace-nowrap" title="點擊查看版本改版說明">
+                    <span id="app-version-badge">v0.15</span>
+                    <span class="opacity-50">·</span>
+                    <span id="app-changelog-date">12/17 改版</span>
+                </button>
+                <button type="button" id="btn-lobby-bell" onclick="window.SystemControlUI && window.SystemControlUI.openAnnouncementModal()" class="hidden text-xs font-black px-2 py-1 rounded-full flex items-center justify-center whitespace-nowrap" title="查看最新公告">
+                    <span>🔔</span>
+                    <span class="bell-dot"></span>
+                </button>
             </div>
 
             <!-- 右側：飛行員帳戶登入狀態、累計總星星數與歷次排行榜按鈕列 -->
@@ -3024,11 +3394,27 @@ button { cursor: pointer; }
                 <button type="button" onclick="window.ScoreReporter && window.ScoreReporter.openCheckinModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
                     🎫 班級報到
                 </button>
-                <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
+                <button type="button" id="btn-top-leaderboard" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
                     🏆 星等標準 & 排行榜
                 </button>
                 <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.openModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full transition shadow whitespace-nowrap">
                     🔑 帳戶 / 星等紀錄
+                </button>
+            </div>
+        </div>
+
+        <!-- 方案 1：管理員／老師微光單行細膠囊公告（平時無公告完全隱藏 0 佔位；可點 ✕ 收合、點「詳情」看全文） -->
+        <div id="lobby-announcement-pill" class="hidden" role="status" aria-live="polite">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.9);"></span>
+                <span id="lobby-ann-pill-text" class="text-xs font-bold text-amber-100 truncate"></span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.openAnnouncementModal()" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/45 transition">
+                    詳情
+                </button>
+                <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.dismissAnnouncementPill()" class="text-slate-400 hover:text-white text-xs font-black px-1.5 py-0.5" title="暫時收合（點頂部 🔔 可再檢視）">
+                    ✕
                 </button>
             </div>
         </div>
@@ -3062,7 +3448,7 @@ button { cursor: pointer; }
                     <span>單 人 遊 戲</span>
                     <span id="hub-sp-star-badge" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 51</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('multi')" class="arcade-pill-btn">
+                <button type="button" id="btn-hub-multi" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('multi')" class="arcade-pill-btn">
                     多 人 遊 戲
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('controller')" class="arcade-pill-btn">
@@ -3153,22 +3539,22 @@ button { cursor: pointer; }
                 </div>
             </div>
             <div class="w-full space-y-2 flex flex-col items-center">
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartSingle3v3()" class="arcade-pill-btn">
+                <button type="button" id="btn-sp-match3v3" onclick="window.ArcadeUI && window.ArcadeUI.quickStartSingle3v3()" class="arcade-pill-btn">
                     ⚽ 單機 3 vs 3 足球比賽
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_campaign')" class="arcade-pill-btn flex items-center justify-between px-6">
+                <button type="button" id="btn-sp-campaign" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_campaign')" class="arcade-pill-btn flex items-center justify-between px-6">
                     <span>闖 關 模 式</span>
                     <span id="cat-star-campaign" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 15</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_exam')" class="arcade-pill-btn flex items-center justify-between px-6">
+                <button type="button" id="btn-sp-exam" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_exam')" class="arcade-pill-btn flex items-center justify-between px-6">
                     <span>無人機考照練習</span>
                     <span id="cat-star-exam" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 15</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_striker')" class="arcade-pill-btn flex items-center justify-between px-6">
+                <button type="button" id="btn-sp-striker" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_striker')" class="arcade-pill-btn flex items-center justify-between px-6">
                     <span>個人穿環模式</span>
                     <span id="cat-star-striker" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 9</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_defender')" class="arcade-pill-btn flex items-center justify-between px-6">
+                <button type="button" id="btn-sp-defender" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_defender')" class="arcade-pill-btn flex items-center justify-between px-6">
                     <span>防守攔截模式</span>
                     <span id="cat-star-defender" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 12</span>
                 </button>
@@ -12253,6 +12639,10 @@ button { cursor: pointer; }
             return null;
         }
 
+        let lastActiveFlightInputSource = ''; // 'GAMEPAD' | 'VR_HANDS' | 'TOUCH' | 'KEYBOARD'
+        let lastActiveFlightInputAt = 0;
+        window.getLastActiveFlightInputSource = () => ({ source: lastActiveFlightInputSource, at: lastActiveFlightInputAt });
+
         function readPilotControls() {
             let thr = 0, yaw = 0, pitch = 0, roll = 0;
             let usingGamepad = false;
@@ -12340,6 +12730,10 @@ button { cursor: pointer; }
                     roll = vrCtrl.rightActive ? applyDeadzoneAndExpo(vrCtrl.rightX, simParams.deadzone, vrExpo) : 0;
                 }
                 if (thr > 0.56) throttlePushedUp = true;
+                if (vrHandsActive) {
+                    lastActiveFlightInputSource = 'VR_HANDS';
+                    lastActiveFlightInputAt = performance.now();
+                }
             } else if (gp) {
                 usingGamepad = true;
                 thr = gpThr;
@@ -12347,6 +12741,10 @@ button { cursor: pointer; }
                 pitch = gpPitch;
                 roll = gpRoll;
                 throttlePushedUp = gpThrPushed;
+                if (gpStickMoved || (picked && picked.active)) {
+                    lastActiveFlightInputSource = 'GAMEPAD';
+                    lastActiveFlightInputAt = performance.now();
+                }
             }
 
             if (!usingGamepad) {
@@ -12354,6 +12752,8 @@ button { cursor: pointer; }
                     ? window.TouchController.getFlightAxes()
                     : null;
                 if (touchCtrl && touchCtrl.anyActive) {
+                    lastActiveFlightInputSource = 'TOUCH';
+                    lastActiveFlightInputAt = performance.now();
                     const touchExpo = simParams.expo * 0.65;
                     const hoverBase = simParams.altitudeHold ? 0.50 : (playerDrone && playerDrone.pos.y > currentSpec.ballDiameter * 0.6 ? 0.44 : 0.0);
                     if (simParams.stickMode === 2) {
@@ -12384,6 +12784,11 @@ button { cursor: pointer; }
                     if (keyState['ArrowDown']) pitch = -0.75;
                     if (keyState['ArrowLeft']) roll = -0.75;
                     if (keyState['ArrowRight']) roll = 0.75;
+                    if (keyState['KeyW'] || keyState['KeyS'] || keyState['KeyA'] || keyState['KeyD'] ||
+                        keyState['ArrowUp'] || keyState['ArrowDown'] || keyState['ArrowLeft'] || keyState['ArrowRight']) {
+                        lastActiveFlightInputSource = 'KEYBOARD';
+                        lastActiveFlightInputAt = performance.now();
+                    }
                 }
             }
 
@@ -20879,6 +21284,13 @@ button { cursor: pointer; }
                     return;
                 }
 
+                if (msg.type === 'system_settings' && msg.settings) {
+                    if (window.SystemControlUI && typeof window.SystemControlUI.applyPublicSettings === 'function') {
+                        window.SystemControlUI.applyPublicSettings(msg.settings);
+                    }
+                    return;
+                }
+
                 if (msg.type === 'left_room') {
                     this.activeRoomId = null;
                     this.activeRoomName = '';
@@ -22333,6 +22745,12 @@ button { cursor: pointer; }
             },
 
             openSubScreen(subKey) {
+                if (window.SystemControlUI && !window.SystemControlUI.canOpenSubScreen(subKey)) {
+                    soundEngine.init();
+                    soundEngine.playBeep(260, 0.14);
+                    window.SystemControlUI.showLockedToast(subKey);
+                    return;
+                }
                 soundEngine.init();
                 soundEngine.playBeep(740, 0.08);
                 this.isTitleScreenActive = false;
@@ -22463,6 +22881,9 @@ button { cursor: pointer; }
 
                 const headerEl = document.getElementById('lobby-top-header-bar');
                 const headerRect = (headerEl && !headerEl.classList.contains('hidden')) ? headerEl.getBoundingClientRect() : { height: 0 };
+                const annEl = document.getElementById('lobby-announcement-pill');
+                const annVisible = !!(annEl && !annEl.classList.contains('hidden') && getComputedStyle(annEl).display !== 'none');
+                const annH = annVisible ? (annEl.getBoundingClientRect().height + 6) : 0;
                 const footerEl = document.getElementById('lobby-credits-footer');
                 const footerRect = (footerEl && !footerEl.classList.contains('hidden')) ? footerEl.getBoundingClientRect() : { height: 0 };
                 const cs = getComputedStyle(lobbyEl);
@@ -22470,7 +22891,7 @@ button { cursor: pointer; }
                 const padH = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
                 const headerMarginB = headerEl ? (parseFloat(getComputedStyle(headerEl).marginBottom) || 0) : 0;
 
-                const availH = Math.max(150, vh - headerRect.height - headerMarginB - footerRect.height - padV - 8);
+                const availH = Math.max(150, vh - headerRect.height - headerMarginB - annH - footerRect.height - padV - 8);
                 const availW = Math.max(260, vw - padH - 4);
                 const natRect = screenEl.getBoundingClientRect();
                 const natH = Math.max(screenEl.scrollHeight, Math.ceil(natRect.height));
@@ -22511,6 +22932,12 @@ button { cursor: pointer; }
             },
 
             quickStartSingle3v3() {
+                if (window.SystemControlUI && !window.SystemControlUI.canOpenSubScreen('match3v3')) {
+                    soundEngine.init();
+                    soundEngine.playBeep(260, 0.14);
+                    window.SystemControlUI.showLockedToast('match3v3');
+                    return;
+                }
                 soundEngine.init();
                 soundEngine.playBeep(880, 0.1);
                 selectedLobbyCategory = 'MATCH';
@@ -24296,11 +24723,35 @@ button { cursor: pointer; }
             }
 
             function detectDeviceLabel() {
-                const isTouch = !!(window.TouchController && window.TouchController.isEnabled());
+                const inVR = !!(window.VRSystem && window.VRSystem.isInVR && window.VRSystem.isInVR());
+                const pickedGp = (typeof selectBestPhysicalGamepad === 'function') ? selectBestPhysicalGamepad(inVR) : null;
+                const recentInput = (typeof window.getLastActiveFlightInputSource === 'function')
+                    ? window.getLastActiveFlightInputSource()
+                    : { source: '', at: 0 };
+                const hasRecentInput = !!(recentInput && recentInput.source && (performance.now() - recentInput.at < 120000));
+                const src = hasRecentInput ? recentInput.source : '';
+
+                if (inVR) {
+                    return (src === 'GAMEPAD' || (!src && pickedGp)) ? 'VR搖桿' : 'VR手把';
+                }
+
+                const isTouchEnabled = !!(window.TouchController && window.TouchController.isEnabled());
+                const hasTouchScreen = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
+                const coarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
                 const minSide = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
-                if (isTouch) return minSide >= 600 ? '平板觸控' : '手機觸控';
-                const pickedGp = (typeof selectBestPhysicalGamepad === 'function') ? selectBestPhysicalGamepad(false) : null;
-                return pickedGp ? '電腦搖桿' : '電腦鍵盤';
+                const isMobileOrTablet = isTouchEnabled || (hasTouchScreen && (coarsePtr || minSide <= 950));
+                const platform = isMobileOrTablet ? (minSide >= 600 ? '平板' : '手機') : '電腦';
+
+                // 優先依實際飛行操控方式判定；手機／平板外接實體搖桿時正確標記為「手機搖桿／平板搖桿」
+                if (src === 'GAMEPAD') return `${platform}搖桿`;
+                if (src === 'TOUCH') return `${platform}觸控`;
+                if (src === 'KEYBOARD') return `${platform}鍵盤`;
+                if (src === 'VR_HANDS') return 'VR手把';
+
+                // 若無近期主動輸入，優先檢查實體搖桿連線（避免手機外接手把時被誤判成手機觸控）
+                if (pickedGp) return `${platform}搖桿`;
+                if (isTouchEnabled) return `${platform}觸控`;
+                return `${platform}鍵盤`;
             }
 
             function loadStorage() {
@@ -25460,6 +25911,7 @@ button { cursor: pointer; }
                 logoutActiveCloudUser,
                 reportPersonalBest,
                 reportMultiplayerMatch,
+                detectDeviceLabel,
                 openTeacherModal,
                 closeTeacherModal,
                 openQrProjectionModal,
@@ -25646,8 +26098,52 @@ button { cursor: pointer; }
             function showView(view) {
                 const vAuth = document.getElementById('tp-view-auth');
                 const vDash = document.getElementById('tp-view-dashboard');
+                const vAdmin = document.getElementById('tp-view-admin');
                 if (vAuth) vAuth.classList.toggle('hidden', view !== 'auth');
                 if (vDash) vDash.classList.toggle('hidden', view !== 'dashboard');
+                if (vAdmin) vAdmin.classList.toggle('hidden', view !== 'admin');
+                syncModeTabButtons(view === 'admin' ? 'admin' : 'teacher');
+            }
+
+            function syncModeTabButtons(activeMode) {
+                const tabWrap = document.getElementById('tp-mode-tabs');
+                const bTeacher = document.getElementById('tp-mode-tab-teacher');
+                const bAdmin = document.getElementById('tp-mode-tab-admin');
+                const localBanner = document.getElementById('tp-local-admin-banner');
+                const canAdmin = !!(st.isAdmin || st.isLocalHostAdmin);
+                if (tabWrap) tabWrap.classList.toggle('hidden', !canAdmin);
+                if (localBanner) localBanner.classList.toggle('hidden', !st.isLocalHostAdmin);
+                if (bAdmin) {
+                    bAdmin.textContent = (st.adminMode === 'LOCAL_HOST') ? '🏫 教室主機控制' : '🛡️ 系統管理';
+                    const isAdm = (activeMode === 'admin');
+                    bAdmin.style.background = isAdm ? 'linear-gradient(90deg,#fbbf24,#f59e0b)' : 'transparent';
+                    bAdmin.className = isAdm
+                        ? 'px-3 py-1 rounded-full text-xs font-black text-slate-950 transition'
+                        : 'px-3 py-1 rounded-full text-xs font-black text-amber-200 hover:text-white transition';
+                }
+                if (bTeacher) {
+                    const isTch = (activeMode !== 'admin');
+                    bTeacher.style.background = isTch ? 'linear-gradient(90deg,#10b981,#14b8a6)' : 'transparent';
+                    bTeacher.className = isTch
+                        ? 'px-3 py-1 rounded-full text-xs font-black text-slate-950 transition'
+                        : 'px-3 py-1 rounded-full text-xs font-black text-slate-300 hover:text-white transition';
+                }
+            }
+
+            function switchPortalMode(mode) {
+                if (mode === 'admin') {
+                    if (!st.isAdmin && !st.isLocalHostAdmin) return;
+                    showView('admin');
+                    if (window.SystemControlUI && typeof window.SystemControlUI.loadAdminPanel === 'function') {
+                        window.SystemControlUI.loadAdminPanel(true);
+                    }
+                    return;
+                }
+                if (st.token && st.teacher) {
+                    enterDashboard();
+                } else {
+                    showView('auth');
+                }
             }
 
             async function apiFetch(url, opts = {}) {
@@ -25663,21 +26159,40 @@ button { cursor: pointer; }
                 if (modal) modal.classList.remove('hidden');
                 const msg = document.getElementById('tp-auth-msg');
                 if (msg) msg.classList.add('hidden');
+                st.isAdmin = false;
+                st.isLocalHostAdmin = false;
+                st.adminMode = '';
 
-                // 檢查雲端儲存模式狀態與老師註冊邀請碼需求
+                // 檢查雲端儲存模式狀態、邀請碼設定、是否開放註冊與本機主機管理權限
                 try {
-                    const vr = await fetch('/api/version', { cache: 'no-store' });
+                    const headers = {};
+                    if (st.token) headers['Authorization'] = `Bearer ${st.token}`;
+                    const vr = await fetch('/api/version', { cache: 'no-store', headers });
                     if (vr.ok) {
                         const vInfo = await vr.json();
                         const sb = document.getElementById('tp-dash-storage-badge');
                         if (sb) {
                             sb.textContent = vInfo.cloudDbMode === 'GOOGLE_DRIVE' ? '☁️ Google 雲端永久同步中' : '💾 本機資料庫運作中（可綁定 Google 雲端）';
                         }
+                        if (vInfo.isAdmin) {
+                            st.isAdmin = true;
+                            st.adminMode = vInfo.adminMode || '';
+                            if (vInfo.adminMode === 'LOCAL_HOST') st.isLocalHostAdmin = true;
+                        }
+                        if (vInfo.systemSettings && window.SystemControlUI) {
+                            window.SystemControlUI.applyPublicSettings(vInfo.systemSettings);
+                        }
                         const invWrap = document.getElementById('tp-reg-invite-wrap');
                         const invInp = document.getElementById('tp-reg-invite');
                         const reqInv = !!(vInfo && vInfo.teacherInviteRequired);
                         if (invWrap) invWrap.classList.toggle('hidden', !reqInv);
                         if (invInp) invInp.required = reqInv;
+
+                        const allowReg = (vInfo.allowTeacherRegister !== false);
+                        const regNotice = document.getElementById('tp-reg-closed-notice');
+                        const bReg = document.getElementById('tp-auth-tab-register');
+                        if (regNotice) regNotice.classList.toggle('hidden', allowReg);
+                        if (bReg) bReg.classList.toggle('hidden', !allowReg);
                     }
                 } catch (_) {}
 
@@ -25686,6 +26201,11 @@ button { cursor: pointer; }
                     if (status === 200 && data.ok) {
                         st.teacher = data.teacher;
                         st.classes = data.classes || [];
+                        if (data.isAdmin) {
+                            st.isAdmin = true;
+                            st.adminMode = data.adminMode || st.adminMode;
+                            if (data.adminMode === 'LOCAL_HOST') st.isLocalHostAdmin = true;
+                        }
                         applyTeacherPilotRestore(st.teacher, true);
                         enterDashboard();
                         return;
@@ -25717,6 +26237,13 @@ button { cursor: pointer; }
                 st.token = data.token;
                 st.teacher = data.teacher;
                 st.classes = data.classes || [];
+                if (data.isAdmin) {
+                    st.isAdmin = true;
+                    st.adminMode = data.adminMode || '';
+                    if (data.adminMode === 'LOCAL_HOST') st.isLocalHostAdmin = true;
+                } else {
+                    st.isAdmin = !!st.isLocalHostAdmin;
+                }
                 try { sessionStorage.setItem(TOKEN_KEY, st.token); } catch (_) {}
                 applyTeacherPilotRestore(st.teacher, false);
                 enterDashboard();
@@ -25766,6 +26293,10 @@ button { cursor: pointer; }
                 st.classes = [];
                 st.selectedCode = '';
                 st.detail = null;
+                if (!st.isLocalHostAdmin) {
+                    st.isAdmin = false;
+                    st.adminMode = '';
+                }
                 try {
                     sessionStorage.removeItem(TOKEN_KEY);
                     localStorage.removeItem(TOKEN_KEY);
@@ -26150,11 +26681,13 @@ button { cursor: pointer; }
                 init,
                 isLoggedIn,
                 getTeacher,
+                getAuthToken: () => st.token || '',
                 getSelectedClassCode,
                 syncTeacherPilotSave,
                 open,
                 close,
                 switchAuthTab,
+                switchPortalMode,
                 submitLogin,
                 submitRegister,
                 logout,
@@ -26172,6 +26705,526 @@ button { cursor: pointer; }
                 exportCurrentTabCsv
             };
         })();
+
+        // ======================================================================
+        // 🛡️ 系統管理中心、方案 1 微光公告 & 改版更新日誌模組 (SystemControlUI v0.15)
+        // ======================================================================
+        window.SystemControlUI = (() => {
+            const DISMISS_KEY = 'fai_f9a_dismissed_ann_v1';
+            const BUILTIN_CHANGELOG = [
+                {
+                    version: 'v0.15',
+                    date: '12/17 改版',
+                    items: [
+                        '🥅 升級 FAI F9A 標準平面圓筒發光球環與平貼內嵌紅字 LED 計分板，加入全模式智慧防遮擋透視',
+                        '📱 全面改版手機與平板選單排版，直向與橫向皆一頁免捲動完整瀏覽',
+                        '🎯 比賽與防守畫面介面極簡化，進球與裁判提示移至邊角不擋防守視線',
+                        '🛡️ 新增系統管理與教室主機控制中心、方案 1 大廳微光公告與改版說明視窗'
+                    ]
+                },
+                {
+                    version: 'v0.14',
+                    date: '12/15 改版',
+                    items: [
+                        '🎯 闖關與考照模式新增「方案 A+B 距離對位輔助」（可按 G 或左上按鈕隨時開關）',
+                        '🔄 重新規劃「八字立體繞環」順暢動線並還原返航 H 停機坪降落',
+                        '🌐 修正多人連線房主權限控管、開賽隱藏房間與學生區網自動搜尋連線'
+                    ]
+                },
+                {
+                    version: 'v0.13',
+                    date: '12/08 改版',
+                    items: [
+                        '🥽 支援 WebXR 立體 VR 競技場（HTC VIVE Pro 與 Meta Quest 3）與實體手把操作',
+                        '🎧 新增專屬競賽背景音樂與免費 CDN 音檔分流，大幅降低伺服器流量消耗'
+                    ]
+                }
+            ];
+
+            let publicSettings = {
+                allowTeacherRegister: true,
+                teacherInviteRequired: false,
+                allowMultiplayer: true,
+                allowVR: true,
+                allowLeaderboard: true,
+                allowedSingleModes: { match3v3: true, campaign: true, exam: true, striker: true, defender: true },
+                announcement: { enabled: false, title: '', content: '', updatedAt: '', author: '' },
+                changelogOverride: { enabled: false, dateLabel: '', summary: '' },
+                updatedAt: ''
+            };
+
+            let draftSingleModes = { match3v3: true, campaign: true, exam: true, striker: true, defender: true };
+            let lastAdminMode = '';
+
+            function esc(str) {
+                return String(str === undefined || str === null ? '' : str)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function getAnnSignature(ann) {
+                if (!ann || !ann.enabled) return '';
+                return `${ann.updatedAt || ''}|${ann.title || ''}|${ann.content || ''}`;
+            }
+
+            function isAnnDismissed(ann) {
+                const sig = getAnnSignature(ann);
+                if (!sig) return false;
+                try { return localStorage.getItem(DISMISS_KEY) === sig; } catch (_) { return false; }
+            }
+
+            function setAdminToast(msg, isOk = true) {
+                const el = document.getElementById('tp-admin-toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.className = `text-xs font-black min-h-[18px] ${isOk ? 'text-emerald-300' : 'text-rose-300'}`;
+                if (msg) {
+                    setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 5000);
+                }
+            }
+
+            function applyPublicSettings(incoming) {
+                if (!incoming || typeof incoming !== 'object') return;
+                publicSettings = {
+                    allowTeacherRegister: incoming.allowTeacherRegister !== false,
+                    teacherInviteRequired: !!incoming.teacherInviteRequired,
+                    allowMultiplayer: incoming.allowMultiplayer !== false,
+                    allowVR: incoming.allowVR !== false,
+                    allowLeaderboard: incoming.allowLeaderboard !== false,
+                    allowedSingleModes: {
+                        match3v3: !(incoming.allowedSingleModes && incoming.allowedSingleModes.match3v3 === false),
+                        campaign: !(incoming.allowedSingleModes && incoming.allowedSingleModes.campaign === false),
+                        exam: !(incoming.allowedSingleModes && incoming.allowedSingleModes.exam === false),
+                        striker: !(incoming.allowedSingleModes && incoming.allowedSingleModes.striker === false),
+                        defender: !(incoming.allowedSingleModes && incoming.allowedSingleModes.defender === false)
+                    },
+                    announcement: {
+                        enabled: !!(incoming.announcement && incoming.announcement.enabled),
+                        title: String((incoming.announcement && incoming.announcement.title) || '').trim(),
+                        content: String((incoming.announcement && incoming.announcement.content) || '').trim(),
+                        updatedAt: String((incoming.announcement && incoming.announcement.updatedAt) || ''),
+                        author: String((incoming.announcement && incoming.announcement.author) || '')
+                    },
+                    changelogOverride: {
+                        enabled: !!(incoming.changelogOverride && incoming.changelogOverride.enabled),
+                        dateLabel: String((incoming.changelogOverride && incoming.changelogOverride.dateLabel) || '').trim(),
+                        summary: String((incoming.changelogOverride && incoming.changelogOverride.summary) || '').trim()
+                    },
+                    updatedAt: String(incoming.updatedAt || '')
+                };
+
+                // 1. VR 入口開關
+                const vrTop = document.getElementById('btn-enter-vr-top');
+                const vrHub = document.getElementById('btn-enter-vr-hub');
+                if (vrTop) vrTop.classList.toggle('hidden', !publicSettings.allowVR);
+                if (vrHub) vrHub.classList.toggle('hidden', !publicSettings.allowVR);
+
+                // 2. 排行榜入口開關
+                const lbTop = document.getElementById('btn-top-leaderboard');
+                if (lbTop) lbTop.classList.toggle('hidden', !publicSettings.allowLeaderboard);
+                document.querySelectorAll('button[onclick*="LeaderboardManager.openModal"]').forEach(btn => {
+                    btn.classList.toggle('hidden', !publicSettings.allowLeaderboard);
+                });
+
+                // 3. 多人遊戲與單人 5 大模式課堂鎖定外觀
+                const setLockVisual = (id, allowed, baseLabel) => {
+                    const btn = document.getElementById(id);
+                    if (!btn) return;
+                    btn.classList.toggle('sys-mode-locked', !allowed);
+                    let lockTag = btn.querySelector('.sys-lock-tag');
+                    if (!allowed) {
+                        if (!lockTag) {
+                            lockTag = document.createElement('span');
+                            lockTag.className = 'sys-lock-tag text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-900/90 text-amber-300 border border-amber-400/50 ml-1 whitespace-nowrap';
+                            lockTag.textContent = '🔒 暫停開放';
+                            btn.appendChild(lockTag);
+                        }
+                    } else if (lockTag) {
+                        lockTag.remove();
+                    }
+                };
+                setLockVisual('btn-hub-multi', publicSettings.allowMultiplayer);
+                setLockVisual('btn-sp-match3v3', publicSettings.allowedSingleModes.match3v3);
+                setLockVisual('btn-sp-campaign', publicSettings.allowedSingleModes.campaign);
+                setLockVisual('btn-sp-exam', publicSettings.allowedSingleModes.exam);
+                setLockVisual('btn-sp-striker', publicSettings.allowedSingleModes.striker);
+                setLockVisual('btn-sp-defender', publicSettings.allowedSingleModes.defender);
+
+                // 4. 改版日期標籤更新
+                const clDateEl = document.getElementById('app-changelog-date');
+                if (clDateEl) {
+                    const customDate = (publicSettings.changelogOverride.enabled && publicSettings.changelogOverride.dateLabel)
+                        ? publicSettings.changelogOverride.dateLabel
+                        : BUILTIN_CHANGELOG[0].date;
+                    clDateEl.textContent = customDate;
+                }
+
+                // 5. 方案 1：微光單行公告膠囊 ＋ 頂部鈴鐺
+                const ann = publicSettings.announcement;
+                const hasAnn = !!(ann.enabled && (ann.title || ann.content));
+                const bellBtn = document.getElementById('btn-lobby-bell');
+                const pillEl = document.getElementById('lobby-announcement-pill');
+                const pillTxt = document.getElementById('lobby-ann-pill-text');
+                if (bellBtn) bellBtn.classList.toggle('hidden', !hasAnn);
+                if (pillEl) {
+                    const showPill = hasAnn && !isAnnDismissed(ann);
+                    pillEl.classList.toggle('hidden', !showPill);
+                    if (pillTxt && hasAnn) {
+                        pillTxt.textContent = ann.title || ann.content.split(/\r?\n/)[0];
+                    }
+                }
+
+                // 重新微調手機／平板免捲動排版
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
+            }
+
+            function canOpenSubScreen(subKey) {
+                if (subKey === 'multi') return publicSettings.allowMultiplayer !== false;
+                if (subKey === 'match3v3') return publicSettings.allowedSingleModes.match3v3 !== false;
+                if (subKey === 'sp_campaign') return publicSettings.allowedSingleModes.campaign !== false;
+                if (subKey === 'sp_exam') return publicSettings.allowedSingleModes.exam !== false;
+                if (subKey === 'sp_striker') return publicSettings.allowedSingleModes.striker !== false;
+                if (subKey === 'sp_defender') return publicSettings.allowedSingleModes.defender !== false;
+                return true;
+            }
+
+            function showLockedToast(subKey) {
+                const nameMap = {
+                    multi: '多人連線對戰',
+                    match3v3: '單機 3v3 足球比賽',
+                    sp_campaign: '闖關模式',
+                    sp_exam: '無人機考照練習',
+                    sp_striker: '個人穿環模式',
+                    sp_defender: '防守攔截模式'
+                };
+                const label = nameMap[subKey] || '此模式';
+                if (typeof showRefereeBanner === 'function') {
+                    showRefereeBanner(`🔒 「${label}」目前已由老師／管理員暫停開放，請先體驗其他已開放模式！`);
+                }
+            }
+
+            function dismissAnnouncementPill() {
+                const sig = getAnnSignature(publicSettings.announcement);
+                if (sig) {
+                    try { localStorage.setItem(DISMISS_KEY, sig); } catch (_) {}
+                }
+                const pillEl = document.getElementById('lobby-announcement-pill');
+                if (pillEl) pillEl.classList.add('hidden');
+                if (window.ArcadeUI && typeof window.ArcadeUI.scheduleFitViewport === 'function') {
+                    window.ArcadeUI.scheduleFitViewport();
+                }
+            }
+
+            function openAnnouncementModal() {
+                const ann = publicSettings.announcement;
+                if (!ann || !ann.enabled) return;
+                const badgeEl = document.getElementById('ann-modal-badge');
+                const timeEl = document.getElementById('ann-modal-time');
+                const titleEl = document.getElementById('ann-modal-title');
+                const bodyEl = document.getElementById('ann-modal-content');
+                if (badgeEl) badgeEl.textContent = ann.author ? `${ann.author}公告` : '系統公告';
+                if (timeEl) timeEl.textContent = ann.updatedAt ? ann.updatedAt.slice(0, 16) : '';
+                if (titleEl) titleEl.textContent = ann.title || '系統最新通知';
+                if (bodyEl) bodyEl.textContent = ann.content || ann.title || '';
+                const modal = document.getElementById('announcement-modal');
+                if (modal) modal.classList.remove('hidden');
+            }
+
+            function closeAnnouncementModal() {
+                const modal = document.getElementById('announcement-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            function openChangelogModal() {
+                const body = document.getElementById('changelog-modal-body');
+                if (body) {
+                    const list = BUILTIN_CHANGELOG.map(x => ({ ...x, items: [...x.items] }));
+                    if (publicSettings.changelogOverride && publicSettings.changelogOverride.enabled) {
+                        const customItems = (publicSettings.changelogOverride.summary || '')
+                            .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                        if (publicSettings.changelogOverride.dateLabel || customItems.length > 0) {
+                            list.unshift({
+                                version: '最新',
+                                date: publicSettings.changelogOverride.dateLabel || '最新改版',
+                                items: customItems.length > 0 ? customItems : ['系統功能與介面優化更新']
+                            });
+                        }
+                    }
+                    body.innerHTML = list.map((entry, idx) => `
+                        <div class="rounded-2xl p-3.5 border ${idx === 0 ? 'bg-sky-950/35 border-sky-400/45' : 'bg-slate-950/65 border-slate-800'} space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-black text-sm ${idx === 0 ? 'text-sky-200' : 'text-slate-200'}">${esc(entry.date)}</span>
+                                <span class="mono text-[10px] font-black px-2 py-0.5 rounded-full ${idx === 0 ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${esc(entry.version)}</span>
+                            </div>
+                            <ul class="space-y-1 text-slate-200 leading-relaxed pl-1">
+                                ${entry.items.map(it => `<li>${esc(it)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    `).join('');
+                }
+                const modal = document.getElementById('changelog-modal');
+                if (modal) modal.classList.remove('hidden');
+            }
+
+            function closeChangelogModal() {
+                const modal = document.getElementById('changelog-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            async function adminApiFetch(url, opts = {}) {
+                const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+                const tk = window.TeacherPortalUI && window.TeacherPortalUI.getAuthToken ? window.TeacherPortalUI.getAuthToken() : '';
+                if (tk) headers['Authorization'] = `Bearer ${tk}`;
+                const resp = await fetch(url, { ...opts, headers });
+                const data = await resp.json().catch(() => ({ ok: false, error: '伺服器回應異常' }));
+                return { status: resp.status, data };
+            }
+
+            function renderModeChips() {
+                document.querySelectorAll('[data-admin-mode]').forEach(btn => {
+                    const key = btn.getAttribute('data-admin-mode');
+                    const on = draftSingleModes[key] !== false;
+                    btn.classList.toggle('active', on);
+                });
+            }
+
+            function toggleModeChip(modeKey) {
+                draftSingleModes[modeKey] = !(draftSingleModes[modeKey] !== false);
+                renderModeChips();
+            }
+
+            function applyModePreset(preset) {
+                if (preset === 'CLASS_ONLY') {
+                    draftSingleModes = { match3v3: false, campaign: true, exam: true, striker: false, defender: false };
+                } else {
+                    draftSingleModes = { match3v3: true, campaign: true, exam: true, striker: true, defender: true };
+                }
+                renderModeChips();
+            }
+
+            function generateRandomInviteCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = 'DRONE';
+                for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                const inp = document.getElementById('admin-input-invite-code');
+                const chk = document.getElementById('admin-chk-invite-req');
+                if (inp) inp.value = code;
+                if (chk) chk.checked = true;
+            }
+
+            function renderAdminRooms(rooms, onlineClients) {
+                const badge = document.getElementById('admin-online-badge');
+                const listEl = document.getElementById('admin-rooms-list');
+                const roomArr = Array.isArray(rooms) ? rooms : [];
+                if (badge) badge.textContent = `🟢 線上 ${onlineClients || 0} 人 ｜ 房間 ${roomArr.length} 間`;
+                if (!listEl) return;
+                if (roomArr.length === 0) {
+                    listEl.innerHTML = '<div class="text-center py-6 text-slate-500 font-bold text-[11px]">目前尚無進行中或等待中的多人房間</div>';
+                    return;
+                }
+                listEl.innerHTML = roomArr.map(r => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+                        <div class="min-w-0">
+                            <div class="font-black text-white text-xs truncate">${esc(r.roomName)}</div>
+                            <div class="text-[10px] text-slate-400 font-bold mono">${r.matchActive ? '🔥 比賽中' : '⏳ 等待中'} · ${r.occupiedCount}/${r.maxSeats}人 · 房主:${esc(r.hostName || '-')}</div>
+                        </div>
+                        <button type="button" onclick="window.SystemControlUI && window.SystemControlUI.forceCloseRoom('${esc(r.roomId)}')" class="shrink-0 px-2.5 py-1 rounded-full bg-rose-950/80 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/60 font-black text-[11px] transition">
+                            結束房間
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            async function loadAdminPanel(showLoadingToast = false) {
+                if (showLoadingToast) setAdminToast('⏳ 讀取最新系統設定中...', true);
+                const { status, data } = await adminApiFetch('/api/admin/settings');
+                if (status !== 200 || !data.ok) {
+                    setAdminToast(`⚠️ ${data.error || '無法載入系統設定'}`, false);
+                    return;
+                }
+                lastAdminMode = data.adminMode || '';
+                const isCloud = !!data.isCloudProduction;
+                const s = data.settings || {};
+
+                // 角色與儲存狀態顯示
+                const roleEl = document.getElementById('admin-role-badge');
+                const storEl = document.getElementById('admin-storage-badge');
+                const copyBtn = document.getElementById('btn-admin-copy-cloud-script');
+                const invCard = document.getElementById('admin-card-invite');
+                const annHead = document.getElementById('admin-ann-heading');
+                const clDetails = document.getElementById('admin-changelog-details');
+
+                if (roleEl) {
+                    roleEl.textContent = (lastAdminMode === 'LOCAL_HOST') ? '🏫 教室主機控制（本機區網）' : '👑 最高系統管理員（網路版）';
+                }
+                if (storEl) {
+                    if (!isCloud) {
+                        storEl.textContent = '💾 本機設定檔永久保存';
+                    } else if (data.cloudPersisted) {
+                        storEl.textContent = '☁️ Google 總管試算表永久同步';
+                    } else {
+                        storEl.textContent = '⚠️ 目前為記憶體暫存（請更新總管 Apps Script 以永久保存）';
+                    }
+                }
+                if (copyBtn) copyBtn.classList.toggle('hidden', !(isCloud && !data.cloudPersisted));
+                if (invCard) invCard.classList.toggle('hidden', !isCloud);
+                if (clDetails) clDetails.classList.toggle('hidden', !isCloud);
+                if (annHead) annHead.textContent = isCloud ? '全站即時公告' : '本機教室公告';
+
+                // 填入表單值
+                const setChk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
+                const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
+                setChk('admin-chk-allow-register', s.allowTeacherRegister !== false);
+                setChk('admin-chk-invite-req', !!s.teacherInviteRequired);
+                setVal('admin-input-invite-code', s.teacherInviteCode || '');
+                setChk('admin-chk-multiplayer', s.allowMultiplayer !== false);
+                setChk('admin-chk-vr', s.allowVR !== false);
+                setChk('admin-chk-leaderboard', s.allowLeaderboard !== false);
+
+                draftSingleModes = {
+                    match3v3: !(s.allowedSingleModes && s.allowedSingleModes.match3v3 === false),
+                    campaign: !(s.allowedSingleModes && s.allowedSingleModes.campaign === false),
+                    exam: !(s.allowedSingleModes && s.allowedSingleModes.exam === false),
+                    striker: !(s.allowedSingleModes && s.allowedSingleModes.striker === false),
+                    defender: !(s.allowedSingleModes && s.allowedSingleModes.defender === false)
+                };
+                renderModeChips();
+
+                setChk('admin-chk-ann-enabled', !!(s.announcement && s.announcement.enabled));
+                setVal('admin-input-ann-title', (s.announcement && s.announcement.title) || '');
+                setVal('admin-input-ann-content', (s.announcement && s.announcement.content) || '');
+                setChk('admin-chk-cl-enabled', !!(s.changelogOverride && s.changelogOverride.enabled));
+                setVal('admin-input-cl-date', (s.changelogOverride && s.changelogOverride.dateLabel) || '');
+                setVal('admin-input-cl-summary', (s.changelogOverride && s.changelogOverride.summary) || '');
+
+                renderAdminRooms(data.rooms, data.onlineClients);
+                if (showLoadingToast) setAdminToast('', true);
+            }
+
+            async function saveAdminSettings() {
+                const getChk = (id) => { const e = document.getElementById(id); return e ? !!e.checked : true; };
+                const getVal = (id) => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+                const payload = {
+                    allowTeacherRegister: getChk('admin-chk-allow-register'),
+                    teacherInviteRequired: getChk('admin-chk-invite-req'),
+                    teacherInviteCode: getVal('admin-input-invite-code'),
+                    allowMultiplayer: getChk('admin-chk-multiplayer'),
+                    allowVR: getChk('admin-chk-vr'),
+                    allowLeaderboard: getChk('admin-chk-leaderboard'),
+                    allowedSingleModes: { ...draftSingleModes },
+                    announcement: {
+                        enabled: getChk('admin-chk-ann-enabled'),
+                        title: getVal('admin-input-ann-title'),
+                        content: getVal('admin-input-ann-content')
+                    },
+                    changelogOverride: {
+                        enabled: getChk('admin-chk-cl-enabled'),
+                        dateLabel: getVal('admin-input-cl-date'),
+                        summary: getVal('admin-input-cl-summary')
+                    }
+                };
+                if (payload.teacherInviteRequired && !payload.teacherInviteCode) {
+                    setAdminToast('⚠️ 已啟用邀請碼驗證，請輸入邀請碼代號或先關閉驗證開關！', false);
+                    return;
+                }
+                setAdminToast('⏳ 儲存設定並即時推送中...', true);
+                const { status, data } = await adminApiFetch('/api/admin/settings', {
+                    method: 'POST',
+                    body: JSON.stringify({ settings: payload })
+                });
+                if (status !== 200 || !data.ok) {
+                    setAdminToast(`⚠️ ${data.error || '儲存失敗'}`, false);
+                    return;
+                }
+                applyPublicSettings(data.settings);
+                renderAdminRooms(data.rooms, data.onlineClients);
+                const storEl = document.getElementById('admin-storage-badge');
+                const copyBtn = document.getElementById('btn-admin-copy-cloud-script');
+                if (data.storage === 'GOOGLE_CLOUD') {
+                    if (storEl) storEl.textContent = '☁️ Google 總管試算表永久同步';
+                    if (copyBtn) copyBtn.classList.add('hidden');
+                    setAdminToast('✅ 已儲存至 Google 雲端並即時套用全站！', true);
+                } else if (data.storage === 'LOCAL_FILE') {
+                    if (storEl) storEl.textContent = '💾 本機設定檔永久保存';
+                    setAdminToast('✅ 已儲存至本機並即時推送全班連線裝置！', true);
+                } else {
+                    if (storEl) storEl.textContent = '⚠️ 已即時生效（記憶體暫存，更新 Apps Script 可永久保存）';
+                    if (copyBtn) copyBtn.classList.remove('hidden');
+                    setAdminToast('✅ 已即時套用全站！（提示：更新總管 Apps Script 後，Render 重啟也不會重置）', true);
+                }
+            }
+
+            async function forceCloseRoom(roomId) {
+                const { status, data } = await adminApiFetch('/api/admin/rooms/close', {
+                    method: 'POST',
+                    body: JSON.stringify({ roomId })
+                });
+                if (status === 200 && data.ok) {
+                    renderAdminRooms(data.rooms, document.getElementById('admin-online-badge') ? undefined : 0);
+                    loadAdminPanel(false);
+                    setAdminToast('✅ 已強制結束該房間並通知房內成員返回大廳！', true);
+                } else {
+                    setAdminToast(`⚠️ ${data.error || '結束房間失敗'}`, false);
+                }
+            }
+
+            function copyMasterSettingsAppsScript() {
+                const snippet = `// === 請將以下兩段貼入您「管理者總管試算表」Apps Script 的 doPost(e) action 判斷中 ===
+if (action === 'get_system_settings') {
+  var sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
+  if (sh.getLastRow() < 2) return jsonOut({ ok: true, settings: null });
+  var raw = String(sh.getRange(2, 1).getValue() || '').trim();
+  return jsonOut({ ok: true, settings: raw ? JSON.parse(raw) : null });
+}
+if (action === 'save_system_settings') {
+  var sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
+  if (sh.getLastRow() === 0) sh.appendRow(['settingsJson', 'updatedAt']);
+  sh.getRange(2, 1, 1, 2).setValues([[JSON.stringify(body.settings || {}), new Date().toISOString()]]);
+  return jsonOut({ ok: true });
+}`;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(snippet).then(() => {
+                        setAdminToast('📋 已複製 SystemSettings 雲端儲存腳本！貼入總管 Apps Script 重新部署即可永久保存。', true);
+                    }).catch(() => {
+                        window.prompt('請複製以下腳本貼入總管 Apps Script：', snippet);
+                    });
+                } else {
+                    window.prompt('請複製以下腳本貼入總管 Apps Script：', snippet);
+                }
+            }
+
+            async function init() {
+                if (!/^https?:/i.test(window.location.protocol)) return;
+                try {
+                    const r = await fetch('/api/system-settings', { cache: 'no-store' });
+                    if (r.ok) {
+                        const d = await r.json();
+                        if (d && d.ok && d.settings) applyPublicSettings(d.settings);
+                    }
+                } catch (_) {}
+            }
+
+            return {
+                init,
+                applyPublicSettings,
+                canOpenSubScreen,
+                showLockedToast,
+                dismissAnnouncementPill,
+                openAnnouncementModal,
+                closeAnnouncementModal,
+                openChangelogModal,
+                closeChangelogModal,
+                loadAdminPanel,
+                saveAdminSettings,
+                toggleModeChip,
+                applyModePreset,
+                generateRandomInviteCode,
+                forceCloseRoom,
+                copyMasterSettingsAppsScript
+            };
+        })();
+        window.SystemControlUI.init();
 
         window.addEventListener('resize', () => {
             if (window.VRSystem && window.VRSystem.isInVR && window.VRSystem.isInVR()) return;
