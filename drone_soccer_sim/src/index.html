@@ -508,76 +508,145 @@ button { cursor: pointer; }
             color: #ffffff !important;
             transform: translateY(-1px);
         }
-        /* 專業轉播級計分板與倒數/進球視覺元件 */
+        /* 專業轉播級極簡低遮擋計分板與角落式進球/事件提示（絕不擋住防守員與球門視線） */
+        #hud-top-center-wrap {
+            position: fixed;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+        #ingame-corner-hint {
+            position: fixed;
+            top: 8px;
+            left: 10px;
+            z-index: 20;
+            opacity: 0.86;
+            transition: opacity 0.2s ease;
+        }
+        #ingame-corner-hint:hover {
+            opacity: 1;
+        }
         #hud-soccer-scoreboard {
-            background: linear-gradient(180deg, rgba(28, 37, 48, 0.94) 0%, rgba(19, 26, 35, 0.96) 100%) !important;
-            border: 1px solid rgba(168, 186, 204, 0.38) !important;
-            border-radius: 16px !important;
-            box-shadow: 0 10px 28px rgba(10, 15, 22, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+            background: linear-gradient(180deg, rgba(22, 30, 40, 0.78) 0%, rgba(14, 20, 28, 0.82) 100%) !important;
+            border: 1px solid rgba(168, 186, 204, 0.30) !important;
+            border-radius: 999px !important;
+            box-shadow: 0 6px 18px rgba(10, 15, 22, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+            backdrop-filter: blur(8px);
+            padding: 4px 16px;
+            gap: 14px;
         }
         #hud-exam-progress-bar {
-            background: linear-gradient(180deg, rgba(28, 37, 48, 0.94) 0%, rgba(19, 26, 35, 0.96) 100%) !important;
-            border: 1px solid rgba(86, 167, 138, 0.55) !important;
-            border-radius: 16px !important;
-            box-shadow: 0 10px 26px rgba(10, 15, 22, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+            background: linear-gradient(180deg, rgba(22, 30, 40, 0.82) 0%, rgba(14, 20, 28, 0.86) 100%) !important;
+            border: 1px solid rgba(86, 167, 138, 0.45) !important;
+            border-radius: 999px !important;
+            box-shadow: 0 6px 18px rgba(10, 15, 22, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+        }
+        #hud-live-criteria-pill {
+            position: fixed;
+            bottom: 10px;
+            left: 12px;
+            z-index: 20;
+            opacity: 0.88;
+            transition: opacity 0.2s ease;
+        }
+        #hud-live-criteria-pill:hover {
+            opacity: 1;
+        }
+        #collision-stun-alert {
+            position: fixed;
+            bottom: 10px;
+            right: 12px;
+            z-index: 20;
         }
         #referee-banner {
-            background: rgba(24, 32, 42, 0.92) !important;
-            border: 1px solid rgba(214, 169, 77, 0.55) !important;
-            border-radius: 12px !important;
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.78) !important;
+            border: 1px solid rgba(214, 169, 77, 0.44) !important;
+            border-radius: 999px !important;
             color: #F2DFB4 !important;
             text-shadow: none !important;
-            box-shadow: 0 8px 20px rgba(10, 15, 22, 0.42) !important;
+            box-shadow: 0 4px 14px rgba(10, 15, 22, 0.32) !important;
+            backdrop-filter: blur(6px);
+            max-width: min(680px, 86vw);
+            opacity: 0;
+            transform: translateX(-50%) translateY(8px);
+            transition: opacity 0.26s ease, transform 0.26s ease;
+        }
+        #referee-banner.banner-visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
         #goal-broadcast-banner {
-            margin-top: 8px;
+            position: fixed;
+            top: 8px;
+            right: 12px;
+            z-index: 25;
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 8px 20px;
-            border-radius: 14px;
-            background: linear-gradient(180deg, rgba(26, 35, 46, 0.96) 0%, rgba(18, 25, 34, 0.98) 100%);
-            border: 1.5px solid rgba(214, 169, 77, 0.72);
-            box-shadow: 0 14px 34px rgba(8, 13, 20, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            gap: 8px;
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(20, 28, 38, 0.86) 0%, rgba(13, 19, 27, 0.90) 100%);
+            border: 1.5px solid rgba(214, 169, 77, 0.70);
+            box-shadow: 0 8px 22px rgba(8, 13, 20, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
             pointer-events: none;
-            animation: goalBannerIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: goalBannerIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        #goal-broadcast-banner.at-bottom-corner {
+            top: auto;
+            bottom: 12px;
+            right: 12px;
+        }
+        body.touch-controls-active #goal-broadcast-banner:not(.at-bottom-corner) {
+            top: 54px;
+            right: 10px;
+        }
+        body.touch-controls-active #hud-live-criteria-pill {
+            display: none !important;
         }
         #goal-broadcast-banner.hidden {
             display: none !important;
         }
         #goal-broadcast-banner.team-red {
             border-color: rgba(224, 92, 86, 0.85);
-            box-shadow: 0 14px 34px rgba(8, 13, 20, 0.58), inset 4px 0 0 #E05C56;
+            box-shadow: 0 8px 22px rgba(8, 13, 20, 0.44), inset 3px 0 0 #E05C56;
         }
         #goal-broadcast-banner.team-blue {
             border-color: rgba(74, 152, 214, 0.85);
-            box-shadow: 0 14px 34px rgba(8, 13, 20, 0.58), inset 4px 0 0 #4A98D6;
+            box-shadow: 0 8px 22px rgba(8, 13, 20, 0.44), inset 3px 0 0 #4A98D6;
         }
         .goal-broadcast-tag {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
+            font-size: 10px;
             font-weight: 900;
-            letter-spacing: 0.14em;
-            padding: 3px 10px;
-            border-radius: 8px;
+            letter-spacing: 0.10em;
+            padding: 2px 7px;
+            border-radius: 999px;
             color: #111821;
             background: linear-gradient(135deg, #F1CC7A, #D6A94D);
         }
         .goal-broadcast-title {
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 900;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.04em;
             color: #F5F8FA;
+            white-space: nowrap;
         }
         .goal-broadcast-score {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 900;
-            padding: 2px 10px;
-            border-radius: 8px;
+            padding: 1px 8px;
+            border-radius: 999px;
             background: rgba(15, 22, 30, 0.85);
             border: 1px solid rgba(168, 186, 204, 0.32);
             color: #F1CC7A;
+            white-space: nowrap;
         }
         .countdown-broadcast-card {
             background: linear-gradient(180deg, rgba(26, 35, 46, 0.94) 0%, rgba(17, 24, 33, 0.97) 100%);
@@ -1274,15 +1343,22 @@ button { cursor: pointer; }
                 font-size: 10px !important;
                 padding: 2px 10px !important;
                 gap: 6px !important;
-                max-width: 82vw;
+                max-width: 58vw;
                 flex-wrap: wrap;
-                justify-content: center;
+                justify-content: flex-start;
             }
             #referee-banner {
-                margin-top: 4px !important;
                 padding: 3px 12px !important;
                 font-size: 11px !important;
                 max-width: 84vw;
+            }
+            #goal-broadcast-banner {
+                padding: 4px 10px !important;
+                gap: 6px !important;
+            }
+            #goal-broadcast-banner .goal-broadcast-title,
+            #goal-broadcast-banner .goal-broadcast-score {
+                font-size: 11.5px !important;
             }
             #ingame-telemetry-hud {
                 transform: translateX(-50%) scale(0.76);
@@ -1340,7 +1416,7 @@ button { cursor: pointer; }
         }
         /* 窄螢幕 / 直式手機（寬度 <= 580px）：計分板自動退至第二排，與左上 ⏸ 及右上 🎥⛶ 0 重疊且字體清爽不擠壓 */
         @media (max-width: 580px) {
-            body.touch-controls-active .ingame-hud-layer.left-1\/2 {
+            body.touch-controls-active #hud-top-center-wrap {
                 top: max(52px, calc(env(safe-area-inset-top, 0px) + 50px)) !important;
                 padding-left: 8px !important;
                 padding-right: 8px !important;
@@ -2261,53 +2337,45 @@ button { cursor: pointer; }
         </div>
     </div>
 
-    <!-- 頂部極簡智慧計分板與考照關卡狀態 HUD (移除雜亂小字，依模式自動切換，僅需計時模式才顯示時間) -->
-    <div class="ingame-hud-layer fixed top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none w-full max-w-3xl px-4">
-        <!-- (A) 足球對戰轉播計分條 (僅在足球比賽/射門/防守/多人穿環/1v1攻守模式顯示) -->
-        <div id="hud-soccer-scoreboard" class="glass-panel px-6 py-2 shadow-2xl flex items-center justify-between gap-5 pointer-events-auto">
-            <!-- 紅隊比分 + 進攻/防守犯規數 -->
-            <div class="flex items-center space-x-3">
-                <div class="w-3.5 h-8 rounded-full" style="background:linear-gradient(180deg,#EE6A64,#C7423C);"></div>
-                <div class="flex flex-col items-start">
-                    <span id="hud-red-team-label" class="text-base font-black tracking-widest leading-tight" style="color:#F0837E;">紅 隊</span>
-                    <span id="foul-red-pill" class="text-[10px] font-black mono leading-tight" style="color:#E7C67D;">🚩 攻犯0 · 守犯0</span>
+    <!-- 頂部極簡智慧計分板與考照關卡狀態 HUD (極薄貼頂設計，下方絕不疊加橫幅，讓防守員與球門視線 100% 乾淨無遮擋！) -->
+    <div id="hud-top-center-wrap" class="ingame-hud-layer flex flex-col items-center pointer-events-none w-full max-w-3xl px-4">
+        <!-- (A) 足球對戰極簡貼頂計分條 (高度僅 ~44px，完全不擋球門視野) -->
+        <div id="hud-soccer-scoreboard" class="glass-panel px-4 py-1 shadow-xl flex items-center justify-between gap-3.5 pointer-events-auto">
+            <!-- 紅隊比分 + 犯規數 -->
+            <div class="flex items-center space-x-2">
+                <div class="w-2.5 h-6 rounded-full" style="background:linear-gradient(180deg,#EE6A64,#C7423C);"></div>
+                <div class="flex flex-col items-start leading-none">
+                    <span id="hud-red-team-label" class="text-xs font-black tracking-wider leading-tight" style="color:#F0837E;">紅 隊</span>
+                    <span id="foul-red-pill" class="text-[9px] font-black mono leading-tight opacity-85" style="color:#E7C67D;">🚩 攻0·守0</span>
                 </div>
-                <div id="score-red" class="text-4xl font-black mono glow-red pl-1 text-white">0</div>
+                <div id="score-red" class="text-2xl sm:text-3xl font-black mono glow-red pl-1 text-white leading-none">0</div>
             </div>
 
             <!-- 中央計時器 (僅在需要計時的模式顯示，不需計時時自動隱藏) -->
-            <div id="hud-timer-box" class="flex flex-col items-center px-5 border-x border-slate-600/70">
-                <div id="hud-round-sub-label" class="hidden text-[10px] font-black tracking-wider uppercase mb-0.5" style="color:#F1CC7A;">第一場 (1/2)：紅攻藍守</div>
-                <div id="match-timer" class="text-4xl font-black mono tracking-wider text-white leading-none">03:00</div>
-                <div id="hud-foul-mode-badge" class="text-[10px] font-black tracking-wider mt-0.5" style="color:#8EC4EA;">⚖️ 犯規罰球模式 (F9A.9.1)</div>
+            <div id="hud-timer-box" class="flex flex-col items-center px-3.5 border-x border-slate-600/60">
+                <div id="hud-round-sub-label" class="hidden text-[9px] font-black tracking-wider uppercase leading-tight" style="color:#F1CC7A;">第一場 (1/2)：紅攻藍守</div>
+                <div id="match-timer" class="text-2xl sm:text-3xl font-black mono tracking-wider text-white leading-none">03:00</div>
+                <div id="hud-foul-mode-badge" class="hidden text-[9px] font-black tracking-wider mt-0.5" style="color:#8EC4EA;">⚖️ 犯規罰球模式 (F9A.9.1)</div>
             </div>
 
-            <!-- 藍隊比分 + 進攻/防守犯規數 -->
-            <div id="hud-blue-score-group" class="flex items-center space-x-3">
-                <div id="score-blue" class="text-4xl font-black mono glow-blue pr-1 text-white">0</div>
-                <div class="flex flex-col items-end">
-                    <span id="hud-blue-team-label" class="text-base font-black tracking-widest leading-tight" style="color:#7AB8E8;">藍 隊</span>
-                    <span id="foul-blue-pill" class="text-[10px] font-black mono leading-tight" style="color:#E7C67D;">🚩 攻犯0 · 守犯0</span>
+            <!-- 藍隊比分 + 犯規數 -->
+            <div id="hud-blue-score-group" class="flex items-center space-x-2">
+                <div id="score-blue" class="text-2xl sm:text-3xl font-black mono glow-blue pr-1 text-white leading-none">0</div>
+                <div class="flex flex-col items-end leading-none">
+                    <span id="hud-blue-team-label" class="text-xs font-black tracking-wider leading-tight" style="color:#7AB8E8;">藍 隊</span>
+                    <span id="foul-blue-pill" class="text-[9px] font-black mono leading-tight opacity-85" style="color:#E7C67D;">🚩 攻0·守0</span>
                 </div>
-                <div class="w-3.5 h-8 rounded-full" style="background:linear-gradient(180deg,#5BA3D6,#2E6B98);"></div>
+                <div class="w-2.5 h-6 rounded-full" style="background:linear-gradient(180deg,#5BA3D6,#2E6B98);"></div>
             </div>
         </div>
 
         <!-- (B) 考照練習 / 闖關模式極簡標題與進度膠囊 (非足球模式時顯示) -->
-        <div id="hud-exam-progress-bar" class="hidden glass-panel rounded-full px-6 py-2 shadow-2xl flex items-center justify-center gap-3 pointer-events-auto border border-emerald-400/50">
-            <span id="hud-exam-title" class="text-sm sm:text-base font-black tracking-wider text-white">無人機考照練習</span>
-            <span id="hud-exam-step-pill" class="text-xs mono font-black px-3 py-1 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/60">準備起飛</span>
-            <span id="hud-exam-timer" class="hidden text-xl font-black mono text-amber-300 pl-2 border-l border-slate-600">01:30</span>
-            <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="text-xs font-black px-2.5 py-1 rounded-full bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/60 transition" title="查看星等標準與歷次排行榜">🏆 榜單</button>
-            <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.openModal()" id="hud-exam-star-pill" class="text-xs mono font-black px-2.5 py-1 rounded-full bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/60 transition" title="查看飛行員帳戶與星等紀錄">⭐ 0 / 51</button>
-        </div>
-
-        <!-- (C) 單人練習 / 計時挑戰即時星等目標與秒數提示膠囊 -->
-        <div id="hud-live-criteria-pill" class="hidden mt-1.5 px-4 py-1 rounded-full glass-panel border border-sky-400/50 text-[11px] font-black text-sky-200 pointer-events-auto flex items-center gap-3 shadow-lg">
-            <span id="hud-live-elapsed-text" class="mono text-emerald-300">⏱️ 耗時 0.0秒</span>
-            <span class="text-slate-500">|</span>
-            <span id="hud-live-star-std-text" class="text-amber-200">🎯 標準：★完賽 ｜ ★★≤35秒 ｜ ★★★≤22秒</span>
-            <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="text-sky-300 hover:text-white underline ml-1">📊 歷次排名</button>
+        <div id="hud-exam-progress-bar" class="hidden glass-panel rounded-full px-5 py-1.5 shadow-xl flex items-center justify-center gap-2.5 pointer-events-auto border border-emerald-400/50">
+            <span id="hud-exam-title" class="text-xs sm:text-sm font-black tracking-wider text-white">無人機考照練習</span>
+            <span id="hud-exam-step-pill" class="text-[11px] mono font-black px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/60">準備起飛</span>
+            <span id="hud-exam-timer" class="hidden text-lg font-black mono text-amber-300 pl-2 border-l border-slate-600">01:30</span>
+            <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/60 transition" title="查看星等標準與歷次排行榜">🏆 榜單</button>
+            <button type="button" onclick="window.PilotAccountManager && window.PilotAccountManager.openModal()" id="hud-exam-star-pill" class="text-[11px] mono font-black px-2 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/60 transition" title="查看飛行員帳戶與星等紀錄">⭐ 0 / 51</button>
         </div>
 
         <!-- 隱藏舊版相容狀態標籤 (避免既有 JS 更新報錯，不在頂部顯示雜亂小字) -->
@@ -2322,28 +2390,36 @@ button { cursor: pointer; }
             <span id="althold-mode-pill"></span>
             <span id="battery-pill"></span>
         </div>
-
-        <!-- 自動裁判與關卡步驟提示橫幅 -->
-        <div id="referee-banner" class="mt-2 px-6 py-1.5 rounded-xl font-extrabold text-sm tracking-wide shadow-2xl transition-all duration-300 opacity-100 translate-y-0 pointer-events-none glass-panel text-center">
-            📍 球機已就位！按 ESC 開啟暫停選單 ｜ 按 T 顯示搖桿儀表 ｜ 按 Enter 重新倒數
-        </div>
-
-        <!-- 專業進球轉播橫幅 (進球瞬間滑入顯示 2 秒，零畫面震動、不遮擋操作視線) -->
-        <div id="goal-broadcast-banner" class="hidden" aria-live="polite">
-            <span id="goal-broadcast-tag" class="goal-broadcast-tag">GOAL!</span>
-            <span id="goal-broadcast-title" class="goal-broadcast-title">紅隊得分</span>
-            <span id="goal-broadcast-score" class="goal-broadcast-score">1 : 0</span>
-        </div>
-
-        <!-- 碰撞失控與姿態翻滾即時警示燈 (浮於裁判橫幅下方，不遮擋底部畫面) -->
-        <div id="collision-stun-alert" class="hidden mt-1.5 glass-panel rounded-xl px-4 py-1.5 border-2 border-rose-500 bg-rose-950/90 text-rose-200 text-xs font-black tracking-wide shadow-[0_0_20px_rgba(244,63,94,0.6)] flex items-center gap-2 animate-pulse pointer-events-none">
-            <span>💥</span>
-            <span id="collision-stun-text">碰撞失控翻滾中！飛控陀螺儀救車穩定中...</span>
-        </div>
     </div>
 
-    <!-- 左上角：極簡透明快捷提示膠囊 (垂直堆疊排列，即使窄螢幕也絕不與頂部中央計分板重疊！) -->
-    <div id="ingame-corner-hint" class="ingame-hud-layer fixed top-3 left-3 z-20 flex flex-col items-start gap-1.5">
+    <!-- 左下角：單人練習 / 計時挑戰即時星等目標與秒數提示膠囊 (移離頂部中央，絕不阻擋球門與上方視野！) -->
+    <div id="hud-live-criteria-pill" class="ingame-hud-layer hidden px-3 py-1 rounded-full glass-panel border border-sky-400/40 text-[11px] font-black text-sky-200 pointer-events-auto flex items-center gap-2 shadow">
+        <span id="hud-live-elapsed-text" class="mono text-emerald-300">⏱️ 耗時 0.0秒</span>
+        <span class="text-slate-500">|</span>
+        <span id="hud-live-star-std-text" class="text-amber-200">🎯 標準：★完賽 ｜ ★★≤35秒 ｜ ★★★≤22秒</span>
+        <button type="button" onclick="window.LeaderboardManager && window.LeaderboardManager.openModal()" class="text-sky-300 hover:text-white underline ml-0.5">📊 排名</button>
+    </div>
+
+    <!-- 進球極簡角落膠囊 (改移至右上角／邊角顯示 1.6 秒，徹底不遮擋中央球場與防守員球門視線！) -->
+    <div id="goal-broadcast-banner" class="ingame-hud-layer hidden" aria-live="polite">
+        <span id="goal-broadcast-tag" class="goal-broadcast-tag">GOAL!</span>
+        <span id="goal-broadcast-title" class="goal-broadcast-title">紅隊得分</span>
+        <span id="goal-broadcast-score" class="goal-broadcast-score">1 : 0</span>
+    </div>
+
+    <!-- 裁判／事件極簡字幕式提示條 (移至畫面最底部邊緣，僅事件發生時短暫顯示並快速淡出，中央視野完全潔淨！) -->
+    <div id="referee-banner" class="ingame-hud-layer px-4 py-1 rounded-full font-bold text-xs tracking-wide shadow-lg pointer-events-none text-center">
+        📍 球機已就位！按 ESC 開啟暫停選單 ｜ 按 T 顯示搖桿儀表
+    </div>
+
+    <!-- 碰撞失控與姿態翻滾即時警示燈 (改移至右下角邊緣，絕不遮擋中央球場與球門視線！) -->
+    <div id="collision-stun-alert" class="ingame-hud-layer hidden glass-panel rounded-full px-3.5 py-1 border border-rose-500/85 bg-rose-950/88 text-rose-200 text-xs font-black tracking-wide shadow-[0_0_14px_rgba(244,63,94,0.45)] flex items-center gap-1.5 animate-pulse pointer-events-none">
+        <span>💥</span>
+        <span id="collision-stun-text">碰撞翻滾！按 R / 🐢反烏龜復位</span>
+    </div>
+
+    <!-- 左上角：極簡半透明快捷按鈕列 (貼近頂部邊緣，平時微透明不搶視野) -->
+    <div id="ingame-corner-hint" class="ingame-hud-layer flex flex-col items-start gap-1">
         <div class="flex items-center gap-1.5">
             <button type="button" id="btn-corner-pause" onclick="window.PauseMenuUI && window.PauseMenuUI.toggle()" class="glass-panel hover:bg-slate-800/95 text-white font-black text-xs px-3 py-1.5 rounded-full border border-slate-500/70 transition flex items-center gap-1 shadow-lg" title="按下 ESC 鍵或點擊開啟暫停與比賽選單">
                 <span>⏸</span> <span><span class="pause-key-hint">ESC </span>選單</span>
@@ -15841,6 +15917,7 @@ button { cursor: pointer; }
             const rEl = document.getElementById('foul-red-pill');
             const bEl = document.getElementById('foul-blue-pill');
             const modeEl = document.getElementById('hud-foul-mode-badge');
+            const timerBox = document.getElementById('hud-timer-box');
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
             const showFoulUI = (curMode === 'MATCH');
             const rOff = matchState.redOffenseFouls || 0;
@@ -15848,30 +15925,29 @@ button { cursor: pointer; }
             const bOff = matchState.blueOffenseFouls || 0;
             const bDef = matchState.blueDefenseFouls || 0;
             if (rEl) {
-                rEl.textContent = `🚩 攻犯${rOff} · 守犯${rDef}`;
+                rEl.textContent = `🚩 攻${rOff}·守${rDef}`;
                 rEl.classList.toggle('hidden', !showFoulUI);
             }
             if (bEl) {
-                bEl.textContent = `🚩 攻犯${bOff} · 守犯${bDef}`;
+                bEl.textContent = `🚩 攻${bOff}·守${bDef}`;
                 bEl.classList.toggle('hidden', !showFoulUI);
             }
+            const modeDesc = (matchState.foulMode === 'DEDUCT_POINT')
+                ? '犯規扣分模式 (賽後每犯-1分)'
+                : '犯規罰球模式 (FAI F9A.9.1)';
+            if (timerBox) {
+                timerBox.title = showFoulUI ? `⚖️ ${modeDesc}` : '';
+            }
             if (modeEl) {
-                if (!showFoulUI) {
-                    modeEl.classList.add('hidden');
-                } else {
+                // 平時比賽保持計分條極薄（約 44px）不佔用上方視線；僅於賽後點球罰球階段顯示提示
+                if (showFoulUI && matchState.phase === 'POST_MATCH_PENALTY' && matchState.activePenalty) {
+                    const ap = matchState.activePenalty;
+                    const shooterTxt = ap.shooterTeam === 'RED' ? '紅隊罰球' : '藍隊罰球';
+                    modeEl.textContent = `⚡ 賽後罰球 (${ap.index}/${ap.total}) ${shooterTxt}`;
+                    modeEl.className = 'text-[9px] font-black text-amber-300 tracking-wider leading-tight animate-pulse';
                     modeEl.classList.remove('hidden');
-                    if (matchState.phase === 'POST_MATCH_PENALTY' && matchState.activePenalty) {
-                        const ap = matchState.activePenalty;
-                        const shooterTxt = ap.shooterTeam === 'RED' ? '紅隊罰球' : '藍隊罰球';
-                        modeEl.textContent = `⚡ FAI F9A.9.1 賽後罰球 (${ap.index}/${ap.total})：${shooterTxt}`;
-                        modeEl.className = 'text-[10px] font-black text-amber-300 tracking-wider mt-0.5 animate-pulse';
-                    } else if (matchState.foulMode === 'DEDUCT_POINT') {
-                        modeEl.textContent = '⚖️ 犯規扣分模式 (賽後每犯-1分)';
-                        modeEl.className = 'text-[10px] font-black text-rose-300 tracking-wider mt-0.5';
-                    } else {
-                        modeEl.textContent = '⚖️ 犯規罰球模式 (FAI F9A.9.1)';
-                        modeEl.className = 'text-[10px] font-black text-sky-300 tracking-wider mt-0.5';
-                    }
+                } else {
+                    modeEl.classList.add('hidden');
                 }
             }
         }
@@ -17164,15 +17240,21 @@ button { cursor: pointer; }
         let bannerTimeout = null;
         function showRefereeBanner(msg, autoHide = true) {
             const el = document.getElementById('referee-banner');
+            if (!el) return;
             el.textContent = msg;
-            el.classList.remove('opacity-0', '-translate-y-2');
-            el.classList.add('opacity-100', 'translate-y-0');
+            // 若下方搖桿儀表開啟，稍微往上避開儀表；平時緊貼畫面最底緣絕不遮擋球場中央與球門！
+            el.style.bottom = isTelemetryHudVisible ? '96px' : '10px';
+            el.classList.add('banner-visible');
             if (bannerTimeout) clearTimeout(bannerTimeout);
-            if (autoHide) {
+            const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
+            const isSoccerMatch = ['MATCH', 'DRILL_DEFENSE', 'DRILL_SHOOTING', 'DRILL_TIMED_1MIN', 'MP_TIMED_SHOOTING', 'MP_1V1_DUEL', 'PENALTY_SHOT'].includes(curMode);
+            // 比賽與防守模式一律快速自動淡出（2.2秒），保持比賽畫面極致乾淨不擋視線！
+            const shouldAutoHide = autoHide || isSoccerMatch;
+            const hideDelayMs = isSoccerMatch ? 2200 : 3600;
+            if (shouldAutoHide) {
                 bannerTimeout = setTimeout(() => {
-                    el.classList.remove('opacity-100', 'translate-y-0');
-                    el.classList.add('opacity-0', '-translate-y-2');
-                }, 4500);
+                    el.classList.remove('banner-visible');
+                }, hideDelayMs);
             }
         }
 
@@ -17192,27 +17274,30 @@ button { cursor: pointer; }
             if (!banner) return;
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
             const isSoloScoreMode = (curMode === 'MP_TIMED_SHOOTING' || curMode === 'DRILL_TIMED_1MIN' || curMode === 'DRILL_SHOOTING');
-            banner.classList.remove('hidden', 'team-red', 'team-blue');
+            const liveBoard = document.getElementById('mp-timed-live-board');
+            const liveBoardShown = !!(liveBoard && !liveBoard.classList.contains('hidden'));
+            banner.classList.remove('hidden', 'team-red', 'team-blue', 'at-bottom-corner');
             banner.classList.add(isRed ? 'team-red' : 'team-blue');
-            if (tagEl) tagEl.textContent = isPenalty ? 'PENALTY GOAL' : 'GOAL!';
+            if (liveBoardShown) banner.classList.add('at-bottom-corner');
+            if (tagEl) tagEl.textContent = isPenalty ? 'PENALTY' : 'GOAL!';
             if (titleEl) {
                 titleEl.textContent = isSoloScoreMode
-                    ? '穿環進球得分！'
-                    : (isRed ? '紅隊進球得分！' : '藍隊進球得分！');
+                    ? '穿環進球'
+                    : (isRed ? '紅隊得分' : '藍隊得分');
             }
             if (scorePill) {
                 const r = Number(redScoreVal != null ? redScoreVal : (matchState.redScore || 0));
                 const b = Number(blueScoreVal != null ? blueScoreVal : (matchState.blueScore || 0));
                 scorePill.textContent = isSoloScoreMode ? `${r} 球` : `${r} : ${b}`;
             }
-            // 重新觸發進場滑入動效（純平移淡入、零畫面震動）
             banner.style.animation = 'none';
             void banner.offsetWidth;
             banner.style.animation = '';
             if (goalBroadcastTimer) clearTimeout(goalBroadcastTimer);
+            // 1.6 秒於角落俐落淡出，完全不遮擋中央球場與防守視線！
             goalBroadcastTimer = setTimeout(() => {
                 banner.classList.add('hidden');
-            }, 2100);
+            }, 1600);
         }
 
         function updateCountdownPips(remaining, total = 5, isStart = false) {
@@ -17269,6 +17354,8 @@ button { cursor: pointer; }
             }
             const hudEl = document.getElementById('ingame-telemetry-hud');
             if (hudEl) hudEl.classList.toggle('hidden', !isTelemetryHudVisible);
+            const refEl = document.getElementById('referee-banner');
+            if (refEl) refEl.style.bottom = isTelemetryHudVisible ? '96px' : '10px';
             const cornerLbl = document.getElementById('corner-tele-label');
             if (cornerLbl) cornerLbl.textContent = isTelemetryHudVisible ? 'T 儀表：開' : 'T 儀表：關';
             if (window.PauseMenuUI) window.PauseMenuUI.syncLabels();
@@ -18829,14 +18916,15 @@ button { cursor: pointer; }
                 syncStageDepthGuideToggleUI(m);
             }
 
-            // 更新單人與競賽模式下的即時星等目標膠囊顯示
+            // 更新單人與訓練模式下的左下角星等目標膠囊（正式對戰與多人對決完全隱藏，保持畫面極致純淨）
             const recKey = resolveStageRecordKey(m);
             const meta = getCatalogMeta(recKey);
+            const hideCriteriaModes = ['FREE_FLIGHT', 'MATCH', 'MP_1V1_DUEL', 'MP_TIMED_SHOOTING'];
             if (liveCritPill) {
-                if (meta && m !== 'FREE_FLIGHT' && m !== 'MATCH') {
+                if (meta && !hideCriteriaModes.includes(m)) {
                     liveCritPill.classList.remove('hidden');
                     const stdEl = document.getElementById('hud-live-star-std-text');
-                    if (stdEl) stdEl.textContent = `🎯 標準：${meta.criteriaText}`;
+                    if (stdEl) stdEl.textContent = `🎯 ${meta.criteriaText}`;
                 } else {
                     liveCritPill.classList.add('hidden');
                 }
@@ -18846,14 +18934,14 @@ button { cursor: pointer; }
                 if (m === 'MP_1V1_DUEL') {
                     roundSubLbl.classList.remove('hidden');
                     roundSubLbl.textContent = duelState.round === 1
-                        ? '⚔️ 第一場 (1/2)：紅方進攻 vs 藍方防守'
-                        : `🔄 第二場 (2/2)：藍方進攻 vs 紅方防守 (第1場紅攻 ${duelState.r1RedAttackerGoals} 球)`;
+                        ? '1/2 紅攻藍守'
+                        : `2/2 藍攻紅守 (R1紅${duelState.r1RedAttackerGoals}球)`;
                 } else if (m === 'MP_TIMED_SHOOTING') {
                     roundSubLbl.classList.remove('hidden');
-                    roundSubLbl.textContent = '⏱️ 獨立球場・1 分鐘穿環競賽';
+                    roundSubLbl.textContent = '1分鐘穿環賽';
                 } else if (m === 'DRILL_TIMED_1MIN') {
                     roundSubLbl.classList.remove('hidden');
-                    roundSubLbl.textContent = '⏱️ 1 分鐘穿環進球挑戰';
+                    roundSubLbl.textContent = '1分鐘穿環';
                 } else {
                     roundSubLbl.classList.add('hidden');
                 }
