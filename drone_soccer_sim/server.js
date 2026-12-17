@@ -252,6 +252,64 @@ function broadcastRoomListToAll() {
   }
 }
 
+function broadcastSystemSettingsToAll() {
+  if (typeof getPublicSystemSettings !== 'function') return;
+  const payload = { type: 'system_settings', settings: getPublicSystemSettings() };
+  const frame = encodeWsFrame(JSON.stringify(payload));
+  for (const c of Array.from(allClients)) {
+    if (c.closed || !c.socket || c.socket.destroyed) {
+      allClients.delete(c);
+      continue;
+    }
+    try { c.socket.write(frame); } catch (_) {}
+  }
+}
+
+function serializeAdminRoomList() {
+  const list = [];
+  for (const room of rooms.values()) {
+    const occupiedCount = room.seats.size;
+    const clientCount = room.clients.size;
+    if (clientCount === 0 && occupiedCount === 0) continue;
+    const hostClient = room.hostClientId ? room.clients.get(room.hostClientId) : null;
+    list.push({
+      roomId: room.id,
+      roomName: room.roomName || room.id,
+      mpMode: room.mpMode || 'MATCH',
+      subclass: room.subclass || 'F9A-B',
+      matchActive: !!room.matchActive,
+      occupiedCount,
+      clientCount,
+      maxSeats: getMaxSeatsForMode(room.mpMode),
+      hostName: hostClient ? hostClient.name : '',
+      createdAt: room.createdAt || 0
+    });
+  }
+  list.sort((a, b) => b.createdAt - a.createdAt);
+  return list;
+}
+
+function forceCloseRoomByAdmin(roomId, reasonMsg = '此房間已被管理員關閉') {
+  const room = rooms.get(roomId);
+  if (!room) return false;
+  const members = Array.from(room.clients.values());
+  for (const c of members) {
+    try {
+      sendWs(c, { type: 'room_error', reason: 'ADMIN_CLOSED', message: reasonMsg });
+      sendWs(c, { type: 'left_room' });
+    } catch (_) {}
+    c.roomId = null;
+    c.seat = null;
+  }
+  room.clients.clear();
+  room.seats.clear();
+  room.pendingSwaps.clear();
+  room.matchActive = false;
+  rooms.delete(roomId);
+  broadcastRoomListToAll();
+  return true;
+}
+
 function serializeRoomState(room) {
   // 清理無效或已斷線的幽靈席位
   for (const [seat, cid] of Array.from(room.seats.entries())) {
@@ -561,6 +619,10 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'create_room') {
+    if (typeof systemSettingsCache !== 'undefined' && systemSettingsCache && systemSettingsCache.allowMultiplayer === false) {
+      sendWs(client, { type: 'join_error', reason: 'MULTIPLAYER_DISABLED', message: '目前系統暫停開放多人連線對戰，請先使用單人模式練習！' });
+      return;
+    }
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 24);
     if (typeof msg.classCode === 'string') client.classCode = msg.classCode.trim().toUpperCase().slice(0, 8);
@@ -614,6 +676,10 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === 'join_room') {
+    if (typeof systemSettingsCache !== 'undefined' && systemSettingsCache && systemSettingsCache.allowMultiplayer === false) {
+      sendWs(client, { type: 'join_error', reason: 'MULTIPLAYER_DISABLED', message: '目前系統暫停開放多人連線對戰，請先使用單人模式練習！' });
+      return;
+    }
     const targetRoomId = String(msg.roomId || '').trim().slice(0, 40);
     if (msg.deviceId) client.deviceId = String(msg.deviceId).slice(0, 40);
     if (msg.name) client.name = String(msg.name).slice(0, 24);
@@ -1260,8 +1326,11 @@ function setupWebSocketUpgrade(server) {
       socket
     };
     allClients.add(client);
-    // 連線瞬間主動推送目前所有線上房間列表給大廳瀏覽者
+    // 連線瞬間主動推送目前所有線上房間列表與系統設定給大廳瀏覽者
     sendWs(client, { type: 'room_list', rooms: serializeRoomList() });
+    if (typeof getPublicSystemSettings === 'function') {
+      sendWs(client, { type: 'system_settings', settings: getPublicSystemSettings() });
+    }
 
     let buffer = Buffer.alloc(0);
 
@@ -1777,10 +1846,249 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-const APP_VERSION = 'v0.14';
+const APP_VERSION = 'v0.15';
 const MASTER_DB_CONFIG_FILE = path.join(__dirname, 'master_db_config.json');
+const LOCAL_SYSTEM_SETTINGS_FILE = path.join(__dirname, 'local_system_settings.json');
 const LOCAL_CLOUD_DB_DIR = path.resolve(__dirname, '..', '雲端資料庫備份');
 const LOCAL_CLOUD_DB_FILE = path.join(LOCAL_CLOUD_DB_DIR, 'cloud_db.json');
+
+// =========================================================================
+// 🛡️ 系統管理與公告控制引擎（網路版唯一 SUPER_ADMIN_EMAIL / 本機版自動辨識主機）
+// =========================================================================
+function getSuperAdminEmail() {
+  const raw = String(process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (!raw) return '';
+  // 嚴格僅允許單一最高管理員信箱
+  return raw.split(/[,;\s]+/)[0] || '';
+}
+
+function isLocalhostRequest(req) {
+  if (IS_CLOUD_PRODUCTION) return false;
+  if (!req || !req.socket) return false;
+  if (req.headers && req.headers['x-forwarded-for']) return false;
+  const addr = String(req.socket.remoteAddress || '').trim().toLowerCase();
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function buildDefaultSystemSettings() {
+  const mCfg = loadMasterCloudConfig();
+  const envInvite = String(mCfg.teacherInviteCode || '').trim();
+  return {
+    allowTeacherRegister: true,
+    teacherInviteRequired: !!envInvite,
+    teacherInviteCode: envInvite,
+    allowMultiplayer: true,
+    allowVR: true,
+    allowLeaderboard: true,
+    allowedSingleModes: {
+      match3v3: true,
+      campaign: true,
+      exam: true,
+      striker: true,
+      defender: true
+    },
+    announcement: {
+      enabled: false,
+      title: '',
+      content: '',
+      updatedAt: '',
+      author: ''
+    },
+    changelogOverride: {
+      enabled: false,
+      dateLabel: '',
+      summary: ''
+    },
+    updatedAt: ''
+  };
+}
+
+function sanitizeSystemSettings(raw, prev = null) {
+  const base = prev ? JSON.parse(JSON.stringify(prev)) : buildDefaultSystemSettings();
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const boolVal = (v, fb) => (typeof v === 'boolean' ? v : fb);
+  const next = {
+    allowTeacherRegister: boolVal(src.allowTeacherRegister, base.allowTeacherRegister),
+    teacherInviteRequired: boolVal(src.teacherInviteRequired, base.teacherInviteRequired),
+    teacherInviteCode: (typeof src.teacherInviteCode === 'string')
+      ? src.teacherInviteCode.trim().slice(0, 32)
+      : base.teacherInviteCode,
+    allowMultiplayer: boolVal(src.allowMultiplayer, base.allowMultiplayer),
+    allowVR: boolVal(src.allowVR, base.allowVR),
+    allowLeaderboard: boolVal(src.allowLeaderboard, base.allowLeaderboard),
+    allowedSingleModes: {
+      match3v3: boolVal(src.allowedSingleModes && src.allowedSingleModes.match3v3, base.allowedSingleModes.match3v3),
+      campaign: boolVal(src.allowedSingleModes && src.allowedSingleModes.campaign, base.allowedSingleModes.campaign),
+      exam: boolVal(src.allowedSingleModes && src.allowedSingleModes.exam, base.allowedSingleModes.exam),
+      striker: boolVal(src.allowedSingleModes && src.allowedSingleModes.striker, base.allowedSingleModes.striker),
+      defender: boolVal(src.allowedSingleModes && src.allowedSingleModes.defender, base.allowedSingleModes.defender)
+    },
+    announcement: {
+      enabled: boolVal(src.announcement && src.announcement.enabled, base.announcement.enabled),
+      title: (src.announcement && typeof src.announcement.title === 'string')
+        ? src.announcement.title.trim().slice(0, 60)
+        : base.announcement.title,
+      content: (src.announcement && typeof src.announcement.content === 'string')
+        ? src.announcement.content.trim().slice(0, 600)
+        : base.announcement.content,
+      updatedAt: (src.announcement && typeof src.announcement.updatedAt === 'string')
+        ? src.announcement.updatedAt.slice(0, 32)
+        : base.announcement.updatedAt,
+      author: (src.announcement && typeof src.announcement.author === 'string')
+        ? src.announcement.author.trim().slice(0, 24)
+        : base.announcement.author
+    },
+    changelogOverride: {
+      enabled: boolVal(src.changelogOverride && src.changelogOverride.enabled, base.changelogOverride.enabled),
+      dateLabel: (src.changelogOverride && typeof src.changelogOverride.dateLabel === 'string')
+        ? src.changelogOverride.dateLabel.trim().slice(0, 16)
+        : base.changelogOverride.dateLabel,
+      summary: (src.changelogOverride && typeof src.changelogOverride.summary === 'string')
+        ? src.changelogOverride.summary.trim().slice(0, 500)
+        : base.changelogOverride.summary
+    },
+    updatedAt: (typeof src.updatedAt === 'string' && src.updatedAt) ? src.updatedAt.slice(0, 32) : base.updatedAt
+  };
+  return next;
+}
+
+let systemSettingsCache = null;
+let systemSettingsLoadedAt = 0;
+let systemSettingsCloudPersisted = false;
+
+function loadLocalSystemSettingsFile() {
+  try {
+    if (fs.existsSync(LOCAL_SYSTEM_SETTINGS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_SYSTEM_SETTINGS_FILE, 'utf8'));
+      return sanitizeSystemSettings(parsed);
+    }
+  } catch (_) {}
+  return null;
+}
+
+function saveLocalSystemSettingsFile(settings) {
+  try {
+    fs.writeFileSync(LOCAL_SYSTEM_SETTINGS_FILE, JSON.stringify(settings, null, 2), 'utf8');
+    return true;
+  } catch (err) {
+    console.warn('[AdminSettings] Local file save warning:', err.message);
+    return false;
+  }
+}
+
+async function ensureSystemSettingsLoaded(forceRefresh = false) {
+  const now = Date.now();
+  if (systemSettingsCache && !forceRefresh && (now - systemSettingsLoadedAt < 60000)) {
+    return systemSettingsCache;
+  }
+  if (!IS_CLOUD_PRODUCTION) {
+    const localData = loadLocalSystemSettingsFile();
+    systemSettingsCache = localData || buildDefaultSystemSettings();
+    systemSettingsLoadedAt = now;
+    systemSettingsCloudPersisted = true;
+    return systemSettingsCache;
+  }
+  const mCfg = loadMasterCloudConfig();
+  if (mCfg.url && mCfg.secret) {
+    try {
+      const res = await callMasterCloudDb('get_system_settings', {});
+      if (res && res.ok && res.settings) {
+        systemSettingsCache = sanitizeSystemSettings(res.settings);
+        systemSettingsLoadedAt = now;
+        systemSettingsCloudPersisted = true;
+        return systemSettingsCache;
+      }
+    } catch (_) {}
+  }
+  if (!systemSettingsCache) {
+    systemSettingsCache = buildDefaultSystemSettings();
+  }
+  systemSettingsLoadedAt = now;
+  return systemSettingsCache;
+}
+
+async function persistSystemSettings(newSettings) {
+  const merged = sanitizeSystemSettings(newSettings, systemSettingsCache);
+  merged.updatedAt = formatNowTaipei();
+  systemSettingsCache = merged;
+  systemSettingsLoadedAt = Date.now();
+
+  if (!IS_CLOUD_PRODUCTION) {
+    const ok = saveLocalSystemSettingsFile(merged);
+    systemSettingsCloudPersisted = ok;
+    broadcastSystemSettingsToAll();
+    return { ok: true, persisted: ok, storage: 'LOCAL_FILE', settings: merged };
+  }
+
+  const mCfg = loadMasterCloudConfig();
+  let cloudSaved = false;
+  let cloudNote = '';
+  if (mCfg.url && mCfg.secret) {
+    try {
+      const r = await callMasterCloudDb('save_system_settings', { settings: merged });
+      if (r && r.ok) {
+        cloudSaved = true;
+      } else {
+        cloudNote = (r && r.error) ? String(r.error) : 'Apps Script 尚未更新 SystemSettings 支援';
+      }
+    } catch (e) {
+      cloudNote = e.message;
+    }
+  }
+  systemSettingsCloudPersisted = cloudSaved;
+  broadcastSystemSettingsToAll();
+  return {
+    ok: true,
+    persisted: cloudSaved,
+    storage: cloudSaved ? 'GOOGLE_CLOUD' : 'MEMORY_ONLY',
+    cloudNote,
+    settings: merged
+  };
+}
+
+function getPublicSystemSettings() {
+  const s = systemSettingsCache || buildDefaultSystemSettings();
+  const hasInviteCode = !!(s.teacherInviteRequired && String(s.teacherInviteCode || '').trim().length > 0);
+  return {
+    allowTeacherRegister: !!s.allowTeacherRegister,
+    teacherInviteRequired: hasInviteCode,
+    allowMultiplayer: !!s.allowMultiplayer,
+    allowVR: !!s.allowVR,
+    allowLeaderboard: !!s.allowLeaderboard,
+    allowedSingleModes: { ...s.allowedSingleModes },
+    announcement: { ...s.announcement },
+    changelogOverride: { ...s.changelogOverride },
+    updatedAt: s.updatedAt || ''
+  };
+}
+
+function verifyAdminAccess(req) {
+  if (!IS_CLOUD_PRODUCTION) {
+    if (isLocalhostRequest(req)) {
+      return { ok: true, mode: 'LOCAL_HOST', roleLabel: '教室主機老師' };
+    }
+    return { ok: false, status: 403, error: '本機系統設定僅限啟動伺服器的老師電腦操作！' };
+  }
+  const superAdminEmail = getSuperAdminEmail();
+  if (!superAdminEmail) {
+    return { ok: false, status: 403, error: '尚未於 Render 設定 SUPER_ADMIN_EMAIL 環境變數。' };
+  }
+  const auth = verifyTeacherToken(req);
+  if (!auth || !auth.email) {
+    return { ok: false, status: 401, error: '請先以系統管理員帳號登入老師後台！' };
+  }
+  if (String(auth.email).trim().toLowerCase() !== superAdminEmail) {
+    return { ok: false, status: 403, error: '權限不足：僅限唯一系統管理員存取！' };
+  }
+  return { ok: true, mode: 'CLOUD_SUPER_ADMIN', roleLabel: '最高系統管理員', email: auth.email };
+}
+
+function isTeacherSuperAdmin(email) {
+  if (!IS_CLOUD_PRODUCTION) return false;
+  const superAdminEmail = getSuperAdminEmail();
+  if (!superAdminEmail || !email) return false;
+  return String(email).trim().toLowerCase() === superAdminEmail;
+}
 
 /**************************************************************************
  * ☁️ v0.05 多老師帳號後台 ＋ 學生雲端存檔 ＋ Google 帳號綁定一鍵登入引擎
@@ -2548,15 +2856,127 @@ function serveStatic(req, res) {
   }
 
   if (reqUrl === '/api/version' && req.method === 'GET') {
-    const mCfg = loadMasterCloudConfig();
-    sendJson(res, 200, {
-      version: APP_VERSION,
-      cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
-      isCloudProduction: IS_CLOUD_PRODUCTION,
-      googleClientId: mCfg.googleClientId || '',
-      googleAuthEnabled: !!mCfg.googleClientId,
-      teacherInviteRequired: !!mCfg.teacherInviteCode
+    ensureSystemSettingsLoaded(false).then(() => {
+      const mCfg = loadMasterCloudConfig();
+      const pubSettings = getPublicSystemSettings();
+      const adminCheck = verifyAdminAccess(req);
+      sendJson(res, 200, {
+        version: APP_VERSION,
+        cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
+        isCloudProduction: IS_CLOUD_PRODUCTION,
+        googleClientId: mCfg.googleClientId || '',
+        googleAuthEnabled: !!mCfg.googleClientId,
+        teacherInviteRequired: pubSettings.teacherInviteRequired,
+        allowTeacherRegister: pubSettings.allowTeacherRegister,
+        isAdmin: !!adminCheck.ok,
+        adminMode: adminCheck.ok ? adminCheck.mode : '',
+        systemSettings: pubSettings
+      });
+    }).catch(() => {
+      const mCfg = loadMasterCloudConfig();
+      const pubSettings = getPublicSystemSettings();
+      sendJson(res, 200, {
+        version: APP_VERSION,
+        cloudDbMode: mCfg.url ? 'GOOGLE_DRIVE' : 'LOCAL_BACKUP',
+        isCloudProduction: IS_CLOUD_PRODUCTION,
+        googleClientId: mCfg.googleClientId || '',
+        googleAuthEnabled: !!mCfg.googleClientId,
+        teacherInviteRequired: pubSettings.teacherInviteRequired,
+        allowTeacherRegister: pubSettings.allowTeacherRegister,
+        isAdmin: false,
+        adminMode: '',
+        systemSettings: pubSettings
+      });
     });
+    return;
+  }
+
+  // ==================== 🛡️ 公開系統設定 & 管理員控制 API (v0.15) ====================
+  if (reqUrl === '/api/system-settings' && req.method === 'GET') {
+    ensureSystemSettingsLoaded(false).then(() => {
+      const adminCheck = verifyAdminAccess(req);
+      sendJson(res, 200, {
+        ok: true,
+        isCloudProduction: IS_CLOUD_PRODUCTION,
+        isAdmin: !!adminCheck.ok,
+        adminMode: adminCheck.ok ? adminCheck.mode : '',
+        settings: getPublicSystemSettings()
+      });
+    }).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/admin/settings' && req.method === 'GET') {
+    const adminCheck = verifyAdminAccess(req);
+    if (!adminCheck.ok) return sendJson(res, adminCheck.status || 403, { ok: false, error: adminCheck.error });
+    ensureSystemSettingsLoaded(true).then((fullSettings) => {
+      sendJson(res, 200, {
+        ok: true,
+        adminMode: adminCheck.mode,
+        roleLabel: adminCheck.roleLabel,
+        isCloudProduction: IS_CLOUD_PRODUCTION,
+        cloudPersisted: systemSettingsCloudPersisted,
+        settings: fullSettings,
+        onlineClients: allClients.size,
+        rooms: serializeAdminRoomList()
+      });
+    }).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/admin/settings' && req.method === 'POST') {
+    const adminCheck = verifyAdminAccess(req);
+    if (!adminCheck.ok) return sendJson(res, adminCheck.status || 403, { ok: false, error: adminCheck.error });
+    readJsonBody(req).then(async (body) => {
+      await ensureSystemSettingsLoaded(false);
+      const incoming = (body && body.settings && typeof body.settings === 'object') ? body.settings : body;
+      const next = sanitizeSystemSettings(incoming, systemSettingsCache);
+      // 公告內容有變更且開啟時，自動標記發布者與時間戳
+      const prevAnn = (systemSettingsCache && systemSettingsCache.announcement) || {};
+      if (next.announcement.enabled && (
+        next.announcement.title !== prevAnn.title ||
+        next.announcement.content !== prevAnn.content ||
+        !prevAnn.enabled ||
+        !next.announcement.updatedAt
+      )) {
+        next.announcement.updatedAt = formatNowTaipei();
+        next.announcement.author = adminCheck.mode === 'LOCAL_HOST' ? '教室老師' : '系統管理員';
+      }
+      const saved = await persistSystemSettings(next);
+      sendJson(res, 200, {
+        ok: true,
+        persisted: saved.persisted,
+        storage: saved.storage,
+        cloudNote: saved.cloudNote || '',
+        settings: saved.settings,
+        onlineClients: allClients.size,
+        rooms: serializeAdminRoomList()
+      });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/admin/status' && req.method === 'GET') {
+    const adminCheck = verifyAdminAccess(req);
+    if (!adminCheck.ok) return sendJson(res, adminCheck.status || 403, { ok: false, error: adminCheck.error });
+    sendJson(res, 200, {
+      ok: true,
+      adminMode: adminCheck.mode,
+      onlineClients: allClients.size,
+      rooms: serializeAdminRoomList()
+    });
+    return;
+  }
+
+  if (reqUrl === '/api/admin/rooms/close' && req.method === 'POST') {
+    const adminCheck = verifyAdminAccess(req);
+    if (!adminCheck.ok) return sendJson(res, adminCheck.status || 403, { ok: false, error: adminCheck.error });
+    readJsonBody(req).then((body) => {
+      const roomId = String((body && body.roomId) || '').trim();
+      if (!roomId) return sendJson(res, 400, { ok: false, error: '缺少房間代碼' });
+      const closed = forceCloseRoomByAdmin(roomId, '⚠️ 此房間已被老師／系統管理員結束，已返回多人大廳！');
+      sendJson(res, 200, { ok: true, closed, rooms: serializeAdminRoomList() });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
     return;
   }
 
@@ -2593,7 +3013,10 @@ function serveStatic(req, res) {
   // ==================== 👩‍🏫 老師後台 API (v0.08) ====================
   if (reqUrl === '/api/teacher/register' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
-      const mCfg = loadMasterCloudConfig();
+      const sysCfg = await ensureSystemSettingsLoaded(false);
+      if (sysCfg && sysCfg.allowTeacherRegister === false) {
+        return sendJson(res, 403, { ok: false, error: '目前系統管理員已暫停開放新老師帳號註冊！' });
+      }
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
       const displayName = String(body.displayName || '').trim().slice(0, 24);
@@ -2602,7 +3025,8 @@ function serveStatic(req, res) {
       if (!isAllowedTeacherGoogleEmail(email)) {
         return sendJson(res, 400, { ok: false, error: '老師帳號限用 Google 帳號（@gmail.com 或 .edu.tw 教育帳號，以教育帳號為佳）！' });
       }
-      if (mCfg.teacherInviteCode && inviteCode !== mCfg.teacherInviteCode) {
+      const activeInviteCode = (sysCfg && sysCfg.teacherInviteRequired) ? String(sysCfg.teacherInviteCode || '').trim() : '';
+      if (activeInviteCode && inviteCode !== activeInviteCode) {
         return sendJson(res, 403, { ok: false, error: '老師註冊邀請碼不正確，請向系統管理者索取邀請碼！' });
       }
       if (password.length < 4) return sendJson(res, 400, { ok: false, error: '老師密碼至少需 4 個字元！' });
@@ -2633,9 +3057,12 @@ function serveStatic(req, res) {
 
       const token = signTeacherToken(t);
       const ov = await callMasterCloudDb('get_teacher_overview', { teacherId: t.teacherId });
+      const isAdmin = isTeacherSuperAdmin(t.email) || isLocalhostRequest(req);
       sendJson(res, 200, {
         ok: true,
         token,
+        isAdmin,
+        adminMode: isTeacherSuperAdmin(t.email) ? 'CLOUD_SUPER_ADMIN' : (isLocalhostRequest(req) ? 'LOCAL_HOST' : ''),
         teacher: (ov && ov.teacher) || { teacherId: t.teacherId, email: t.email, displayName: t.displayName, schoolName: t.schoolName, spreadsheetUrl: t.spreadsheetUrl || '' },
         classes: (ov && ov.classes) || []
       });
@@ -2646,8 +3073,10 @@ function serveStatic(req, res) {
   if (reqUrl === '/api/teacher/overview' && req.method === 'GET') {
     const auth = verifyTeacherToken(req);
     if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    const isAdmin = isTeacherSuperAdmin(auth.email) || isLocalhostRequest(req);
+    const adminMode = isTeacherSuperAdmin(auth.email) ? 'CLOUD_SUPER_ADMIN' : (isLocalhostRequest(req) ? 'LOCAL_HOST' : '');
     callMasterCloudDb('get_teacher_overview', { teacherId: auth.teacherId })
-      .then(r => sendJson(res, r.ok ? 200 : 400, r))
+      .then(r => sendJson(res, r.ok ? 200 : 400, r.ok ? { ...r, isAdmin, adminMode } : r))
       .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
     return;
   }
@@ -3028,7 +3457,7 @@ function serveStatic(req, res) {
     const sanitizedPath = path.normalize(decodedUrl).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
     // 安全白名單防護：僅允許讀取前端靜態資源，禁止從網頁下載 server.js / package.json / render.yaml / teacher_*.json / master_db_config.json / cloud_db.json / .csv / .bat / .md 等伺服器檔
     const lowerSan = sanitizedPath.replace(/\\/g, '/').toLowerCase();
-    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|teacher_codes\.json|master_db_config\.json|cloud_db\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
+    const isBlockedFile = /(^|\/)(server\.js|package\.json|render\.yaml|build_bundle\.js|teacher_config\.json|teacher_codes\.json|master_db_config\.json|local_system_settings\.json|cloud_db\.json|.*\.csv|.*\.bat|.*\.md|.*\.zip|.*\.env)$/i.test(lowerSan);
     if (isBlockedFile || lowerSan.includes('..')) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=UTF-8' });
       res.end('403 Forbidden');
@@ -3282,6 +3711,7 @@ function startServer(port) {
 
   server.listen(port, HOST, () => {
     activePort = port;
+    ensureSystemSettingsLoaded(true).catch(() => {});
     if (process.env.NODE_ENV !== 'production') {
       startLanDiscoveryResponder();
     }
