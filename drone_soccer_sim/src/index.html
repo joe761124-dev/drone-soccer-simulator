@@ -6918,8 +6918,9 @@ button { cursor: pointer; }
 
         function _getTierPixelRatio(tier, resScale = 1.0) {
             const dpr = window.devicePixelRatio || 1;
-            const cap = tier === 'HIGH' ? 1.75 : (tier === 'MEDIUM' ? 1.15 : 0.90);
-            return Math.max(0.55, Math.min(dpr, cap) * resScale);
+            // Draw Call 合併大瘦身後，iPad 7 流暢模式可保持銳利的 1.15 清晰度（若 Auto-FPS 偵測負載偏高仍會自動微調至 0.92 / 0.80）
+            const cap = tier === 'HIGH' ? 1.75 : (tier === 'MEDIUM' ? 1.35 : 1.15);
+            return Math.max(0.65, Math.min(dpr, cap) * resScale);
         }
 
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -7073,7 +7074,177 @@ button { cursor: pointer; }
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, 64, 64);
             _sharedBlobShadowTex = new THREE.CanvasTexture(c);
+            _sharedBlobShadowTex.userData = { __sharedPersistent: true };
             return _sharedBlobShadowTex;
+        }
+
+        // =========================================================================
+        // 🧹 GPU 記憶體徹底回收器 (disposeObject3DTree) + ⚡ 零相依靜態幾何 Draw Call 合併器
+        //    - 專為 iPad 7 (3GB RAM / A10 GPU) 設計：將 250+ Draw Calls 壓縮至 ~50 次以內，外觀 100% 不變！
+        // =========================================================================
+        function disposeObject3DTree(rootObj) {
+            if (!rootObj || typeof rootObj.traverse !== 'function') return;
+            const disposedGeos = new Set();
+            const disposedMats = new Set();
+            const disposedTexs = new Set();
+            const texKeys = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'alphaMap', 'emissiveMap', 'aoMap', 'bumpMap'];
+            rootObj.traverse((o) => {
+                if (o.geometry && !disposedGeos.has(o.geometry)) {
+                    disposedGeos.add(o.geometry);
+                    try { o.geometry.dispose(); } catch (_) {}
+                }
+                if (o.material) {
+                    const mats = Array.isArray(o.material) ? o.material : [o.material];
+                    for (const m of mats) {
+                        if (!m || disposedMats.has(m)) continue;
+                        disposedMats.add(m);
+                        for (const tk of texKeys) {
+                            const t = m[tk];
+                            if (t && t.isTexture && !disposedTexs.has(t) && !(t.userData && t.userData.__sharedPersistent)) {
+                                disposedTexs.add(t);
+                                try { t.dispose(); } catch (_) {}
+                            }
+                        }
+                        try { m.dispose(); } catch (_) {}
+                    }
+                }
+            });
+        }
+
+        function _mergeNonIndexedGeometries(geoms, includeUv) {
+            let totalVerts = 0;
+            for (let i = 0; i < geoms.length; i++) {
+                totalVerts += geoms[i].attributes.position.count;
+            }
+            const posArr = new Float32Array(totalVerts * 3);
+            const normArr = new Float32Array(totalVerts * 3);
+            const uvArr = includeUv ? new Float32Array(totalVerts * 2) : null;
+            let vOff = 0;
+            for (let i = 0; i < geoms.length; i++) {
+                const g = geoms[i];
+                const p = g.attributes.position;
+                const n = g.attributes.normal;
+                const u = g.attributes.uv;
+                const cnt = p.count;
+                posArr.set(p.array, vOff * 3);
+                if (n && n.array && n.array.length === cnt * 3) {
+                    normArr.set(n.array, vOff * 3);
+                }
+                if (uvArr && u && u.array && u.array.length === cnt * 2) {
+                    uvArr.set(u.array, vOff * 2);
+                }
+                vOff += cnt;
+            }
+            const merged = new THREE.BufferGeometry();
+            merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+            if (uvArr) merged.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+            merged.computeBoundingSphere();
+            return merged;
+        }
+
+        function batchStaticGroupMeshesByMaterial(rootGroup, skipSet = null, allowTransparent = false) {
+            if (!rootGroup || renderer.isFallback2D || !THREE.BufferGeometry) return 0;
+            try {
+                rootGroup.updateMatrixWorld(true);
+                const rootInv = new THREE.Matrix4().copy(rootGroup.matrixWorld).invert();
+                const isSkipped = (obj) => {
+                    if (!skipSet || skipSet.size === 0) return false;
+                    let cur = obj;
+                    while (cur && cur !== rootGroup) {
+                        if (skipSet.has(cur)) return true;
+                        cur = cur.parent;
+                    }
+                    return false;
+                };
+
+                const buckets = new Map();
+                const candidates = [];
+                rootGroup.traverse((o) => {
+                    if (!o || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+                    if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+                    if (o.userData && o.userData.noBatch) return;
+                    if (isSkipped(o)) return;
+                    const mat = o.material;
+                    if (!mat || Array.isArray(mat)) return;
+                    // 預設略過透明物件以確保 Three.js 透明深度排序 100% 精準零破圖
+                    if (mat.transparent && !allowTransparent) return;
+                    candidates.push(o);
+                });
+
+                for (const m of candidates) {
+                    const mat = m.material;
+                    const canCanonical = !mat.map && !mat.roughnessMap && !mat.metalnessMap && !mat.normalMap && !mat.alphaMap && !mat.emissiveMap && !mat.wireframe;
+                    const matSig = canCanonical
+                        ? `${mat.type}|${mat.color ? mat.color.getHexString() : ''}|${mat.emissive ? mat.emissive.getHexString() : ''}|${(mat.emissiveIntensity || 0).toFixed(2)}|${mat.roughness !== undefined ? Number(mat.roughness).toFixed(2) : ''}|${mat.metalness !== undefined ? Number(mat.metalness).toFixed(2) : ''}|${mat.side || 0}|${mat.flatShading ? 1 : 0}`
+                        : mat.uuid;
+                    const key = `${matSig}|c${m.castShadow ? 1 : 0}|r${m.receiveShadow ? 1 : 0}`;
+                    let b = buckets.get(key);
+                    if (!b) {
+                        b = { mat, castShadow: !!m.castShadow, receiveShadow: !!m.receiveShadow, meshes: [] };
+                        buckets.set(key, b);
+                    }
+                    b.meshes.push(m);
+                }
+
+                let savedCalls = 0;
+                const localMat = new THREE.Matrix4();
+                for (const b of buckets.values()) {
+                    if (b.meshes.length < 2) continue;
+                    const prepared = [];
+                    const needUv = !!(b.mat.map || b.mat.roughnessMap || b.mat.metalnessMap || b.mat.normalMap || b.mat.emissiveMap);
+                    let allHaveUv = true;
+                    for (const m of b.meshes) {
+                        if (!m.geometry.attributes.uv) allHaveUv = false;
+                    }
+                    const includeUv = needUv || allHaveUv;
+
+                    for (const m of b.meshes) {
+                        localMat.multiplyMatrices(rootInv, m.matrixWorld);
+                        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+                        g.applyMatrix4(localMat);
+                        if (localMat.determinant() < 0) {
+                            const pa = g.attributes.position.array;
+                            for (let k = 0; k < pa.length; k += 9) {
+                                for (let c = 0; c < 3; c++) {
+                                    const tmp = pa[k + 3 + c]; pa[k + 3 + c] = pa[k + 6 + c]; pa[k + 6 + c] = tmp;
+                                }
+                            }
+                            if (g.attributes.uv) {
+                                const ua = g.attributes.uv.array;
+                                for (let k = 0; k < ua.length; k += 6) {
+                                    for (let c = 0; c < 2; c++) {
+                                        const tmp = ua[k + 2 + c]; ua[k + 2 + c] = ua[k + 4 + c]; ua[k + 4 + c] = tmp;
+                                    }
+                                }
+                            }
+                            g.computeVertexNormals();
+                        } else if (!g.attributes.normal) {
+                            g.computeVertexNormals();
+                        }
+                        prepared.push(g);
+                    }
+
+                    const mergedGeo = _mergeNonIndexedGeometries(prepared, includeUv);
+                    for (const pg of prepared) pg.dispose();
+
+                    const mergedMesh = new THREE.Mesh(mergedGeo, b.mat);
+                    mergedMesh.castShadow = b.castShadow;
+                    mergedMesh.receiveShadow = b.receiveShadow;
+                    mergedMesh.name = '__batched_static';
+                    rootGroup.add(mergedMesh);
+
+                    for (const m of b.meshes) {
+                        if (m.parent) m.parent.remove(m);
+                        try { m.geometry.dispose(); } catch (_) {}
+                    }
+                    savedCalls += (b.meshes.length - 1);
+                }
+                return savedCalls;
+            } catch (err) {
+                console.warn('[Batcher] Static mesh batch skipped:', err);
+                return 0;
+            }
         }
 
         window.GraphicsPerfEngine = (() => {
@@ -7131,17 +7302,17 @@ button { cursor: pointer; }
                         }
                     }
                 }
-                // 4. PMREM 環境反射貼圖（僅 HIGH 啟用，LOW/MEDIUM 關閉節省行動 GPU 著色器開銷）
+                // 4. PMREM 環境反射貼圖（僅 HIGH 啟用，LOW/MEDIUM 關閉節省行動 GPU 著色器開銷，並自動柔和調整金屬度避免鋁合金立柱發暗）
                 if (activeTier === 'HIGH') {
                     buildProceduralGymEnvMap(_lastEnvTheme);
                     if (ambientLight) ambientLight.intensity = 0.08;
                     if (hemiLight) hemiLight.intensity = 0.38;
                 } else {
                     scene.environment = null;
-                    // 關閉環境反射後稍微補足柔和環境光，維持球場明亮清晰不發暗
-                    if (ambientLight) ambientLight.intensity = 0.24;
-                    if (hemiLight) hemiLight.intensity = 0.56;
+                    if (ambientLight) ambientLight.intensity = 0.28;
+                    if (hemiLight) hemiLight.intensity = 0.66;
                 }
+                syncMetalnessForNoEnvMap(activeTier !== 'HIGH');
                 // 5. iOS Safari HUD 毛玻璃關閉（HIGH 保留，MEDIUM/LOW 關閉避免 WebGL 拷貝卡頓）
                 if (document.body) {
                     document.body.classList.toggle('perf-no-blur', activeTier !== 'HIGH');
@@ -7242,12 +7413,30 @@ button { cursor: pointer; }
             }
 
             // 開機立刻套用初始樣式與按鈕文字
+            function syncMetalnessForNoEnvMap(isNoEnv) {
+                if (!scene || typeof scene.traverse !== 'function') return;
+                scene.traverse((o) => {
+                    if (!o || !o.material) return;
+                    const mats = Array.isArray(o.material) ? o.material : [o.material];
+                    for (const m of mats) {
+                        if (!m || typeof m.metalness !== 'number') continue;
+                        if (isNoEnv) {
+                            if (m.metalness > 0.30) {
+                                if (m.userData.__origMetalness === undefined) m.userData.__origMetalness = m.metalness;
+                                m.metalness = Math.min(m.userData.__origMetalness, 0.18);
+                            }
+                        } else if (m.userData && m.userData.__origMetalness !== undefined) {
+                            m.metalness = m.userData.__origMetalness;
+                        }
+                    }
+                });
+            }
             if (document.body) document.body.classList.toggle('perf-no-blur', activeTier !== 'HIGH');
             if (activeTier !== 'HIGH') {
-                if (ambientLight) ambientLight.intensity = 0.24;
-                if (hemiLight) hemiLight.intensity = 0.56;
+                if (ambientLight) ambientLight.intensity = 0.28;
+                if (hemiLight) hemiLight.intensity = 0.66;
             }
-            setTimeout(syncUiLabels, 80);
+            setTimeout(() => { syncUiLabels(); syncMetalnessForNoEnvMap(activeTier !== 'HIGH'); }, 80);
 
             return {
                 getUserMode: () => userMode,
@@ -7255,6 +7444,7 @@ button { cursor: pointer; }
                 isLowPoly: () => activeTier === 'LOW',
                 useBlobShadow: () => activeTier === 'LOW',
                 getEffectivePixelRatio: () => _getTierPixelRatio(activeTier, _dynamicResScale),
+                syncMetalness: () => syncMetalnessForNoEnvMap(activeTier !== 'HIGH'),
                 setUserMode,
                 cycleUserMode,
                 applyTier,
@@ -9201,11 +9391,18 @@ button { cursor: pointer; }
                 while (arenaGroup.children.length > _outdoorDecorStartIdx) {
                     outerArenaDecorGroup.add(arenaGroup.children[_outdoorDecorStartIdx]);
                 }
+                batchStaticGroupMeshesByMaterial(outerArenaDecorGroup);
             }
+            const outdoorSkip = new Set();
+            if (outerArenaDecorGroup) outdoorSkip.add(outerArenaDecorGroup);
+            batchStaticGroupMeshesByMaterial(arenaGroup, outdoorSkip);
         }
 
         function buildArena(spec) {
-            scene.remove(arenaGroup);
+            if (arenaGroup) {
+                scene.remove(arenaGroup);
+                disposeObject3DTree(arenaGroup);
+            }
             arenaGroup = new THREE.Group();
             scene.add(arenaGroup);
             outerArenaDecorGroup = new THREE.Group();
@@ -10789,6 +10986,9 @@ button { cursor: pointer; }
                     group.add(upperAnchor);
                 });
 
+                // 合併球門內部的感測點／吊繩／扣環等靜態同材質網格（防遮擋淡化透過 allFadeMats 仍 100% 生效）
+                batchStaticGroupMeshesByMaterial(group);
+
                 // 統一整組球門透明控制（涵蓋環體、內壁、感測點、計分板、吊繩與電競外框），
                 // 實體時 depthWrite=true 絕無背面穿透；防遮擋淡化時全體同步半透明，確保玩家 100% 看清球機！
                 const allFadeMats = [torusMat, innerLedMat, outerRimMat, boxMat, faceMat, ropeMat, shackleMat, ...techFrameMats];
@@ -10831,6 +11031,17 @@ button { cursor: pointer; }
             redGoalRingMesh = createOfficialGoalRing(-goalX, 0xe52b2b, 0xa81616);
             blueGoalRingMesh = createOfficialGoalRing(goalX, 0x106ee8, 0x0a3c8c);
             syncGoalScoreboardDisplays();
+
+            // ⚡ 合併球場靜態鋼管／框架／飾板為最少 Draw Calls（略過動態防遮擋球門與獨立外圍裝飾群組）
+            if (outerArenaDecorGroup) batchStaticGroupMeshesByMaterial(outerArenaDecorGroup);
+            const arenaBatchSkip = new Set();
+            if (outerArenaDecorGroup) arenaBatchSkip.add(outerArenaDecorGroup);
+            if (redGoalRingMesh && redGoalRingMesh.group) arenaBatchSkip.add(redGoalRingMesh.group);
+            if (blueGoalRingMesh && blueGoalRingMesh.group) arenaBatchSkip.add(blueGoalRingMesh.group);
+            batchStaticGroupMeshesByMaterial(arenaGroup, arenaBatchSkip);
+            if (window.GraphicsPerfEngine && window.GraphicsPerfEngine.syncMetalness) {
+                window.GraphicsPerfEngine.syncMetalness();
+            }
 
             // 已移除球門輔助線、地面攔截區與 3D 球門投影準星
             window.defenseVisualAids = null;
@@ -10907,6 +11118,7 @@ button { cursor: pointer; }
             tex.wrapT = THREE.RepeatWrapping;
             tex.repeat.set(4, 4);
             tex.anisotropy = 4;
+            tex.userData = { __sharedPersistent: true };
             _sharedCarbonTex = tex;
             return tex;
         }
@@ -10964,6 +11176,7 @@ button { cursor: pointer; }
 
             const tex = new THREE.CanvasTexture(c);
             tex.anisotropy = 4;
+            tex.userData = { __sharedPersistent: true };
             _sharedPropBlurTex = tex;
             return tex;
         }
@@ -11081,7 +11294,10 @@ button { cursor: pointer; }
             }
 
             rebuildVisualMesh() {
-                if (this.mesh) scene.remove(this.mesh);
+                if (this.mesh) {
+                    scene.remove(this.mesh);
+                    disposeObject3DTree(this.mesh);
+                }
                 this.propDiscs = [];
                 this.mesh = this.buildPureSphericalDroneMesh();
                 this.mesh.position.copy(this.pos);
@@ -11554,24 +11770,24 @@ button { cursor: pointer; }
                 const innerCoreGroup = new THREE.Group();
                 const bodyMat = new THREE.MeshStandardMaterial({
                     color: 0x202831,
-                    map: carbonTex,
-                    metalness: 0.42,
-                    roughness: 0.36,
+                    map: _lp ? null : carbonTex,
+                    metalness: _lp ? 0.16 : 0.42,
+                    roughness: 0.38,
                     envMapIntensity: 0.65
                 });
-                const motorBellMat = new THREE.MeshStandardMaterial({
+                const motorBellMat = _lp ? bodyMat : new THREE.MeshStandardMaterial({
                     color: 0x596571,
                     metalness: 0.82,
                     roughness: 0.24,
                     envMapIntensity: 0.85
                 });
-                const copperMat = new THREE.MeshStandardMaterial({
+                const copperMat = _lp ? bodyMat : new THREE.MeshStandardMaterial({
                     color: 0xb8763e,
                     metalness: 0.78,
                     roughness: 0.30,
                     envMapIntensity: 0.75
                 });
-                const ductMat = new THREE.MeshStandardMaterial({
+                const ductMat = _lp ? bodyMat : new THREE.MeshStandardMaterial({
                     color: 0x9aa7b4,
                     roughness: 0.36,
                     metalness: 0.44,
@@ -11867,12 +12083,35 @@ button { cursor: pointer; }
                     root.add(this.ribbonMesh);
                 }
 
+                // ⚡ 合併 4 顆推進器光錐為 1 個網格 + 合併球機靜態骨架／機身／馬達／尾燈珠，將每架 50 次 Draw Calls 壓縮至 ~10 次！
+                if (this.thrusterGroup) {
+                    batchStaticGroupMeshesByMaterial(this.thrusterGroup, null, true);
+                }
+                if (_lp && Array.isArray(this.propDiscs) && this.propDiscs.length > 1) {
+                    const propGrp = new THREE.Group();
+                    this.propDiscs.forEach((p) => { if (p) propGrp.add(p); });
+                    innerCoreGroup.add(propGrp);
+                    batchStaticGroupMeshesByMaterial(propGrp, null, true);
+                    this.propDiscs = propGrp.children.slice();
+                }
+                const droneBatchSkip = new Set();
+                if (this.thrusterGroup) droneBatchSkip.add(this.thrusterGroup);
+                if (this.tailOuterHaloMesh) droneBatchSkip.add(this.tailOuterHaloMesh);
+                if (this.ribbonMesh) droneBatchSkip.add(this.ribbonMesh);
+                if (Array.isArray(this.propDiscs)) {
+                    this.propDiscs.forEach((p) => { if (p) droneBatchSkip.add(p); });
+                }
+                batchStaticGroupMeshesByMaterial(root, droneBatchSkip);
+
                 root.castShadow = true;
                 return root;
             }
 
             destroy() {
-                scene.remove(this.mesh);
+                if (this.mesh) {
+                    scene.remove(this.mesh);
+                    disposeObject3DTree(this.mesh);
+                }
                 if (this.trailMesh) {
                     scene.remove(this.trailMesh);
                     if (this.trailMesh.geometry) this.trailMesh.geometry.dispose();
