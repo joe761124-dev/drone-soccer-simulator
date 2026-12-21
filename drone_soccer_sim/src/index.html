@@ -1227,6 +1227,23 @@ button { cursor: pointer; }
             cursor: not-allowed;
         }
         /* 預設於桌機完全隱藏觸控層，不增加任何視覺干擾 */
+        /* ⚡ 低效能平板 / iPad 7 流暢模式：關閉 iOS Safari 昂貴的毛玻璃合成，大幅提升 WebGL 幀率 */
+        body.perf-no-blur .glass-panel,
+        body.perf-no-blur .hud-top-pill,
+        body.perf-no-blur .touch-action-circle,
+        body.perf-no-blur .touch-stick-base,
+        body.perf-no-blur #hud-top-center-wrap *,
+        body.perf-no-blur #btn-corner-pause,
+        body.perf-no-blur #btn-corner-tele,
+        body.perf-no-blur #gamepad-indicator,
+        body.perf-no-blur #referee-banner,
+        body.perf-no-blur #goal-broadcast-banner,
+        body.perf-no-blur #hud-live-criteria-pill,
+        body.perf-no-blur #telemetry-hud,
+        body.perf-no-blur #mp-timed-live-board {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
         #touch-controls-layer,
         #touch-top-actions,
         #touch-portrait-tip {
@@ -3138,8 +3155,11 @@ button { cursor: pointer; }
                 <button type="button" id="pause-btn-race-bgm" onclick="window.soundEngine && window.soundEngine.cycleRaceBgmTrack(true); window.PauseMenuUI && window.PauseMenuUI.syncLabels();" class="col-span-2 py-2 px-3 rounded-xl font-black text-amber-200 border border-amber-400/50 transition" style="background:rgba(52,40,18,0.58);">
                     🎧 競賽曲目：極速賽道 (切歌)
                 </button>
-                <button type="button" id="pause-btn-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="col-span-2 py-2 px-3 rounded-xl font-black text-cyan-100 border border-cyan-400/50 transition" style="background:rgba(8,51,68,0.65);">
-                    📱 觸屏雙搖桿：自動偵測
+                <button type="button" id="pause-btn-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="py-2 px-2.5 rounded-xl font-black text-cyan-100 border border-cyan-400/50 transition" style="background:rgba(8,51,68,0.65);">
+                    📱 觸屏搖桿：自動
+                </button>
+                <button type="button" id="pause-btn-graphics-quality" onclick="window.GraphicsPerfEngine && window.GraphicsPerfEngine.cycleUserMode(true)" class="py-2 px-2.5 rounded-xl font-black text-emerald-100 border border-emerald-400/55 transition" style="background:rgba(6,78,59,0.65);">
+                    ⚡ 畫質：自動偵測
                 </button>
                 <button type="button" id="pause-btn-depth-guide" onclick="window.toggleStageDepthGuide && window.toggleStageDepthGuide(); window.PauseMenuUI && window.PauseMenuUI.syncLabels();" class="hidden col-span-2 py-2 px-3 rounded-xl font-black text-emerald-100 border border-emerald-400/60 transition" style="background:rgba(6,78,59,0.65);">
                     🎯 闖關／考照地板對位輔助：開啟 (G)
@@ -4482,7 +4502,10 @@ button { cursor: pointer; }
                     <button type="button" id="btn-toggle-touch-mode" onclick="window.TouchController && window.TouchController.cycleMode(true)" class="arcade-pill-btn py-2 px-3 text-xs" style="letter-spacing:0.04em;">
                         📱 觸屏雙搖桿：自動偵測
                     </button>
-                    <button type="button" id="btn-open-teacher-sheet-setup" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="arcade-pill-btn py-2 px-3 text-xs" style="letter-spacing:0.04em;">
+                    <button type="button" id="btn-toggle-graphics-quality" onclick="window.GraphicsPerfEngine && window.GraphicsPerfEngine.cycleUserMode(true)" class="arcade-pill-btn py-2 px-3 text-xs" style="letter-spacing:0.04em;">
+                        ⚡ 畫質效能：自動偵測
+                    </button>
+                    <button type="button" id="btn-open-teacher-sheet-setup" onclick="window.TeacherPortalUI && window.TeacherPortalUI.open()" class="sm:col-span-2 arcade-pill-btn py-2 px-3 text-xs" style="letter-spacing:0.04em;">
                         👩‍🏫 老師後台（班級與成績）
                     </button>
                 </div>
@@ -6809,12 +6832,68 @@ button { cursor: pointer; }
             }
         }
 
+        // =========================================================================
+        // ⚡ 智慧硬體效能偵測與動態畫質引擎 (GraphicsPerfEngine — 專為 iPad 7 等低效能平板優化，高效能平板/桌機自動維持高畫質)
+        // =========================================================================
+        const PERF_STORAGE_KEY = 'fai_f9a_graphics_quality_v1';
+        const PERF_TIER_ORDER = ['AUTO', 'HIGH', 'MEDIUM', 'LOW'];
+        const PERF_TIER_LABELS = { HIGH: '高畫質', MEDIUM: '標準', LOW: '平板流暢' };
+        let _lastEnvTheme = 'DAYLIGHT';
+
+        function _detectInitialAutoTier(gpuString = '') {
+            const ua = navigator.userAgent || '';
+            const platform = navigator.platform || '';
+            const maxTouch = navigator.maxTouchPoints || 0;
+            const isIOS = /iPad|iPhone|iPod/i.test(ua) || (platform === 'MacIntel' && maxTouch > 1);
+            const isIPad = /iPad/i.test(ua) || (platform === 'MacIntel' && maxTouch > 1);
+            const isAndroid = /Android/i.test(ua);
+            const isMobileOrTab = isIOS || isAndroid || /Mobile|Tablet/i.test(ua);
+            const cores = Number(navigator.hardwareConcurrency || 0);
+            const mem = Number(navigator.deviceMemory || 0);
+            const scrW = (window.screen && window.screen.width) ? window.screen.width : window.innerWidth;
+            const scrH = (window.screen && window.screen.height) ? window.screen.height : window.innerHeight;
+            const minSide = Math.min(scrW || 1024, scrH || 768);
+            const gpuLower = String(gpuString || '').toLowerCase();
+
+            // 已知極低階 GPU（舊行動 GPU / 軟體模擬器）
+            if (/mali-4|mali-t|powervr|adreno\s*\(tm\)\s*[345]\d\d|adreno\s*\(tm\)\s*61\d|intel.*hd graphics [234]\d\d\d/.test(gpuLower)) {
+                return 'LOW';
+            }
+            // iPad / iOS 分級：iPad 7 (A10, 810x1080, <=4 cores) 與更舊機型直接進入流暢模式；M1/M2/M3/M4 高階 iPad (>=8 cores) 自動維持高畫質
+            if (isIOS) {
+                if ((cores > 0 && cores <= 4) || (isIPad && minSide <= 810)) return 'LOW';
+                if (cores >= 8) return 'HIGH';
+                return 'MEDIUM';
+            }
+            // Android 平板 / 手機分級：<=4GB RAM 或 <=4 核直接流暢；旗艦機 (>=8 核且 >=6GB) 自動高畫質
+            if (isAndroid || isMobileOrTab) {
+                if ((mem > 0 && mem <= 4) || (cores > 0 && cores <= 4)) return 'LOW';
+                if (cores >= 8 && (mem === 0 || mem >= 6)) return 'HIGH';
+                return 'MEDIUM';
+            }
+            // 桌機 / 筆電：預設高畫質（若實際 FPS 過低，Auto-FPS 仍會自動降載保護）
+            return 'HIGH';
+        }
+
+        let _savedPerfMode = 'AUTO';
+        try {
+            const rawPerf = localStorage.getItem(PERF_STORAGE_KEY);
+            if (PERF_TIER_ORDER.includes(rawPerf)) _savedPerfMode = rawPerf;
+        } catch (_) {}
+        const _bootTier = _savedPerfMode === 'AUTO' ? _detectInitialAutoTier('') : _savedPerfMode;
+
         let renderer = null;
-        const rendererConfigs = [
-            { antialias: true, powerPreference: 'high-performance' },
-            { antialias: true },
-            { antialias: false, failIfMajorPerformanceCaveat: false }
-        ];
+        // 低效能平板開機直接關閉 4x MSAA 抗鋸齒，可立刻省下約 25% 以上的 Fill-rate 與 VRAM 壓力
+        const rendererConfigs = (_bootTier === 'LOW')
+            ? [
+                { antialias: false, powerPreference: 'high-performance' },
+                { antialias: false, failIfMajorPerformanceCaveat: false }
+            ]
+            : [
+                { antialias: true, powerPreference: 'high-performance' },
+                { antialias: true },
+                { antialias: false, failIfMajorPerformanceCaveat: false }
+            ];
         for (const cfg of rendererConfigs) {
             try {
                 renderer = new THREE.WebGLRenderer(cfg);
@@ -6827,14 +6906,30 @@ button { cursor: pointer; }
             console.warn('[Renderer] WebGL unavailable in this browser; switching to Canvas3DFallbackRenderer.');
             renderer = new Canvas3DFallbackRenderer();
         }
+        let _detectedGpuStr = '';
+        try {
+            const gl = renderer.getContext && renderer.getContext();
+            const dbg = gl && gl.getExtension && gl.getExtension('WEBGL_debug_renderer_info');
+            if (dbg) _detectedGpuStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+        } catch (_) {}
+
+        let _activePerfTier = _savedPerfMode === 'AUTO' ? _detectInitialAutoTier(_detectedGpuStr) : _savedPerfMode;
+        let _dynamicResScale = 1.0;
+
+        function _getTierPixelRatio(tier, resScale = 1.0) {
+            const dpr = window.devicePixelRatio || 1;
+            const cap = tier === 'HIGH' ? 1.75 : (tier === 'MEDIUM' ? 1.15 : 0.90);
+            return Math.max(0.55, Math.min(dpr, cap) * resScale);
+        }
+
         renderer.setSize(window.innerWidth, window.innerHeight);
-        if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-        const MAX_TEX_ANISO = (!renderer.isFallback2D && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
-            ? Math.min(16, Math.max(8, renderer.capabilities.getMaxAnisotropy()))
-            : 8;
+        if (renderer.setPixelRatio) renderer.setPixelRatio(_getTierPixelRatio(_activePerfTier, _dynamicResScale));
+        let MAX_TEX_ANISO = (!renderer.isFallback2D && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
+            ? (_activePerfTier === 'LOW' ? 2 : (_activePerfTier === 'MEDIUM' ? 4 : Math.min(16, Math.max(8, renderer.capabilities.getMaxAnisotropy()))))
+            : 4;
         if (renderer.shadowMap) {
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.shadowMap.enabled = (_activePerfTier !== 'LOW');
+            renderer.shadowMap.type = (_activePerfTier === 'HIGH') ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
         }
         if ('toneMapping' in renderer) {
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -6852,7 +6947,13 @@ button { cursor: pointer; }
         // 程序化明亮專業室內競技場環境反射貼圖 (PMREM)：保留明暗建築對比，讓銀灰鋁合金呈現真實立體高光而不泛白
         let arenaEnvRenderTarget = null;
         function buildProceduralGymEnvMap(theme = 'DAYLIGHT') {
+            _lastEnvTheme = theme;
             if (renderer.isFallback2D || !THREE.PMREMGenerator) return;
+            // 中／低畫質停用昂貴的即時 IBL 環境反射，節省大量行動 GPU Fragment Shader 運算
+            if (_activePerfTier !== 'HIGH') {
+                scene.environment = null;
+                return;
+            }
             try {
                 const pmrem = new THREE.PMREMGenerator(renderer);
                 pmrem.compileEquirectangularShader();
@@ -6939,9 +7040,9 @@ button { cursor: pointer; }
 
         const stadiumLight1 = new THREE.DirectionalLight(0xfffcf5, 0.96);
         stadiumLight1.position.set(6.5, 16, 9.0);
-        stadiumLight1.castShadow = true;
-        stadiumLight1.shadow.mapSize.width = 2048;
-        stadiumLight1.shadow.mapSize.height = 2048;
+        stadiumLight1.castShadow = (_activePerfTier !== 'LOW');
+        stadiumLight1.shadow.mapSize.width = (_activePerfTier === 'HIGH') ? 2048 : 1024;
+        stadiumLight1.shadow.mapSize.height = (_activePerfTier === 'HIGH') ? 2048 : 1024;
         stadiumLight1.shadow.bias = -0.0004;
         stadiumLight1.shadow.normalBias = 0.02;
         stadiumLight1.shadow.camera.near = 2;
@@ -6956,6 +7057,224 @@ button { cursor: pointer; }
         const stadiumRimLight = new THREE.DirectionalLight(0xc2dcf2, 0.28);
         stadiumRimLight.position.set(-8.5, 12, -9.5);
         scene.add(stadiumRimLight);
+
+        let outerArenaDecorGroup = null;
+        let _sharedBlobShadowTex = null;
+        function getSharedBlobShadowTexture() {
+            if (_sharedBlobShadowTex) return _sharedBlobShadowTex;
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 64;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+            g.addColorStop(0.0, 'rgba(8, 15, 28, 0.62)');
+            g.addColorStop(0.55, 'rgba(8, 15, 28, 0.28)');
+            g.addColorStop(1.0, 'rgba(8, 15, 28, 0.0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 64, 64);
+            _sharedBlobShadowTex = new THREE.CanvasTexture(c);
+            return _sharedBlobShadowTex;
+        }
+
+        window.GraphicsPerfEngine = (() => {
+            let userMode = _savedPerfMode; // 'AUTO' | 'HIGH' | 'MEDIUM' | 'LOW'
+            let activeTier = _activePerfTier; // 'HIGH' | 'MEDIUM' | 'LOW'
+            let lowFpsStreak = 0;
+            let lastSampleCheckMs = 0;
+            let graceUntilMs = performance.now() + 4000;
+            let autoDowngradeCount = 0;
+
+            function syncUiLabels() {
+                const tierZh = PERF_TIER_LABELS[activeTier] || activeTier;
+                const modeLabel = userMode === 'AUTO'
+                    ? `自動（${tierZh}）`
+                    : `${tierZh}（手動）`;
+                const btnSet = document.getElementById('btn-toggle-graphics-quality');
+                if (btnSet) btnSet.textContent = `⚡ 畫質效能：${modeLabel}`;
+                const btnPause = document.getElementById('pause-btn-graphics-quality');
+                if (btnPause) btnPause.textContent = `⚡ 畫質：${userMode === 'AUTO' ? `自動·${tierZh}` : tierZh}`;
+            }
+
+            function applyTier(nextTier, opts = {}) {
+                const prevTier = activeTier;
+                const prevWasLow = (prevTier === 'LOW');
+                const nextIsLow = (nextTier === 'LOW');
+                activeTier = nextTier;
+                _activePerfTier = nextTier;
+                if (opts.resetResScale !== false) _dynamicResScale = 1.0;
+
+                // 1. PixelRatio 渲染倍率
+                if (renderer && renderer.setPixelRatio) {
+                    renderer.setPixelRatio(_getTierPixelRatio(activeTier, _dynamicResScale));
+                }
+                // 2. 各向異性過濾倍率
+                MAX_TEX_ANISO = (!renderer.isFallback2D && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
+                    ? (activeTier === 'LOW' ? 2 : (activeTier === 'MEDIUM' ? 4 : Math.min(16, Math.max(8, renderer.capabilities.getMaxAnisotropy()))))
+                    : 4;
+                // 3. 動態陰影開關與品質（LOW 關閉 shadowMap 並啟用零負擔球機腳下圓影）
+                if (renderer && renderer.shadowMap) {
+                    const wantShadow = (activeTier !== 'LOW');
+                    const wantType = (activeTier === 'HIGH') ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+                    renderer.shadowMap.enabled = wantShadow;
+                    renderer.shadowMap.type = wantType;
+                    renderer.shadowMap.needsUpdate = true;
+                }
+                if (stadiumLight1) {
+                    stadiumLight1.castShadow = (activeTier !== 'LOW');
+                    const sz = (activeTier === 'HIGH') ? 2048 : 1024;
+                    if (stadiumLight1.shadow && stadiumLight1.shadow.mapSize && stadiumLight1.shadow.mapSize.width !== sz) {
+                        stadiumLight1.shadow.mapSize.width = sz;
+                        stadiumLight1.shadow.mapSize.height = sz;
+                        if (stadiumLight1.shadow.map) {
+                            stadiumLight1.shadow.map.dispose();
+                            stadiumLight1.shadow.map = null;
+                        }
+                    }
+                }
+                // 4. PMREM 環境反射貼圖（僅 HIGH 啟用，LOW/MEDIUM 關閉節省行動 GPU 著色器開銷）
+                if (activeTier === 'HIGH') {
+                    buildProceduralGymEnvMap(_lastEnvTheme);
+                    if (ambientLight) ambientLight.intensity = 0.08;
+                    if (hemiLight) hemiLight.intensity = 0.38;
+                } else {
+                    scene.environment = null;
+                    // 關閉環境反射後稍微補足柔和環境光，維持球場明亮清晰不發暗
+                    if (ambientLight) ambientLight.intensity = 0.24;
+                    if (hemiLight) hemiLight.intensity = 0.56;
+                }
+                // 5. iOS Safari HUD 毛玻璃關閉（HIGH 保留，MEDIUM/LOW 關閉避免 WebGL 拷貝卡頓）
+                if (document.body) {
+                    document.body.classList.toggle('perf-no-blur', activeTier !== 'HIGH');
+                }
+                // 6. 場外裝飾群組即時顯隱（LOW 隱藏場外火箭／觀眾席／遠山／樹木，球場內 100% 完整保留）
+                if (outerArenaDecorGroup) {
+                    outerArenaDecorGroup.visible = (activeTier !== 'LOW');
+                }
+                // 7. 跨 LOW ↔ MEDIUM/HIGH 邊界時（若非開機初始化），重建低面數球門與球機網格
+                if (opts.rebuildGeometry && prevWasLow !== nextIsLow) {
+                    try {
+                        if (typeof buildArena === 'function' && typeof currentSpec !== 'undefined' && currentSpec) {
+                            buildArena(currentSpec);
+                        }
+                        if (typeof allDrones !== 'undefined' && Array.isArray(allDrones)) {
+                            allDrones.forEach((dr) => {
+                                if (dr && typeof dr.rebuildVisualMesh === 'function') dr.rebuildVisualMesh();
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('[GraphicsPerf] Geometry rebuild skipped:', e);
+                    }
+                }
+                graceUntilMs = performance.now() + 3500;
+                lowFpsStreak = 0;
+                syncUiLabels();
+                if (opts.showToast && typeof showRefereeBanner === 'function') {
+                    const msg = opts.toastText || `⚡ 畫質模式：${userMode === 'AUTO' ? '自動偵測' : '手動'}（目前：${PERF_TIER_LABELS[activeTier]}）`;
+                    showRefereeBanner(msg);
+                }
+            }
+
+            function setUserMode(mode, showToast = false) {
+                if (!PERF_TIER_ORDER.includes(mode)) return;
+                userMode = mode;
+                try { localStorage.setItem(PERF_STORAGE_KEY, mode); } catch (_) {}
+                const targetTier = (mode === 'AUTO') ? _detectInitialAutoTier(_detectedGpuStr) : mode;
+                applyTier(targetTier, { rebuildGeometry: true, showToast, resetResScale: true });
+            }
+
+            function cycleUserMode(showToast = true) {
+                const idx = PERF_TIER_ORDER.indexOf(userMode);
+                const next = PERF_TIER_ORDER[(idx + 1) % PERF_TIER_ORDER.length];
+                setUserMode(next, showToast);
+                if (typeof soundEngine !== 'undefined' && soundEngine && soundEngine.playBeep) {
+                    try { soundEngine.init(); soundEngine.playBeep(760, 0.05); } catch (_) {}
+                }
+            }
+
+            function notifySceneEntered() {
+                graceUntilMs = performance.now() + 3500;
+                lowFpsStreak = 0;
+            }
+
+            function tickAutoFps(nowMs, currentFps, isFlyingActive) {
+                if (userMode !== 'AUTO') return;
+                if (!isFlyingActive || nowMs < graceUntilMs) {
+                    lowFpsStreak = 0;
+                    return;
+                }
+                if (nowMs - lastSampleCheckMs < 500) return;
+                lastSampleCheckMs = nowMs;
+
+                const threshold = (activeTier === 'LOW') ? 28 : 34;
+                if (currentFps > 0 && currentFps < threshold) {
+                    lowFpsStreak++;
+                } else {
+                    lowFpsStreak = Math.max(0, lowFpsStreak - 1);
+                }
+
+                // 連續 3 秒（6 次 500ms 取樣）低於門檻即自動平順降載保護
+                if (lowFpsStreak >= 6) {
+                    lowFpsStreak = 0;
+                    autoDowngradeCount++;
+                    if (activeTier === 'HIGH') {
+                        applyTier('MEDIUM', {
+                            rebuildGeometry: false,
+                            showToast: true,
+                            toastText: '⚡ 偵測到幀率偏低，已自動調整為「標準畫質」以維持流暢！'
+                        });
+                    } else if (activeTier === 'MEDIUM') {
+                        applyTier('LOW', {
+                            rebuildGeometry: true,
+                            showToast: true,
+                            toastText: '⚡ 偵測到裝置負荷較高，已自動切換為「平板流暢模式」提升 FPS！'
+                        });
+                    } else if (_dynamicResScale > 0.72) {
+                        _dynamicResScale = (_dynamicResScale > 0.85) ? 0.80 : 0.70;
+                        if (renderer && renderer.setPixelRatio) {
+                            renderer.setPixelRatio(_getTierPixelRatio(activeTier, _dynamicResScale));
+                        }
+                        graceUntilMs = nowMs + 4000;
+                        if (typeof showRefereeBanner === 'function') {
+                            showRefereeBanner('⚡ 已自動微調動態解析度，確保操作流暢零卡頓！');
+                        }
+                    }
+                }
+            }
+
+            // 開機立刻套用初始樣式與按鈕文字
+            if (document.body) document.body.classList.toggle('perf-no-blur', activeTier !== 'HIGH');
+            if (activeTier !== 'HIGH') {
+                if (ambientLight) ambientLight.intensity = 0.24;
+                if (hemiLight) hemiLight.intensity = 0.56;
+            }
+            setTimeout(syncUiLabels, 80);
+
+            return {
+                getUserMode: () => userMode,
+                getEffectiveTier: () => activeTier,
+                isLowPoly: () => activeTier === 'LOW',
+                useBlobShadow: () => activeTier === 'LOW',
+                getEffectivePixelRatio: () => _getTierPixelRatio(activeTier, _dynamicResScale),
+                setUserMode,
+                cycleUserMode,
+                applyTier,
+                tickAutoFps,
+                notifySceneEntered,
+                syncUiLabels,
+                getStatus: () => ({
+                    userMode,
+                    activeTier,
+                    dynamicResScale: _dynamicResScale,
+                    pixelRatio: _getTierPixelRatio(activeTier, _dynamicResScale),
+                    shadowsEnabled: !!(renderer && renderer.shadowMap && renderer.shadowMap.enabled),
+                    envMapEnabled: !!scene.environment,
+                    noBlurActive: !!(document.body && document.body.classList.contains('perf-no-blur')),
+                    outerDecorVisible: outerArenaDecorGroup ? outerArenaDecorGroup.visible : true,
+                    autoDowngradeCount,
+                    gpu: _detectedGpuStr || '(masked)'
+                })
+            };
+        })();
 
         /**************************************************************************
          * 5. 程序化建立場館與完整六面保護籠
@@ -8840,7 +9159,8 @@ button { cursor: pointer; }
             windsockGroup.add(sockHolder);
             arenaGroup.add(windsockGroup);
 
-            // 7. 環場 360 度遠景林木與自然山丘 (分佈於半徑 36m ~ 115m 外圍，視野極度遼闊)
+            // 7. 環場 360 度遠景林木與自然山丘 (分佈於半徑 36m ~ 115m 外圍，視野極度遼闊；低效能平板流暢模式可自動隱藏省繪圖資源)
+            const _outdoorDecorStartIdx = arenaGroup.children.length;
             const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
             const treeLeafMat1 = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
             const treeLeafMat2 = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75 });
@@ -8877,12 +9197,20 @@ button { cursor: pointer; }
                 hill.rotation.y = -hAng + Math.PI / 2;
                 arenaGroup.add(hill);
             }
+            if (outerArenaDecorGroup) {
+                while (arenaGroup.children.length > _outdoorDecorStartIdx) {
+                    outerArenaDecorGroup.add(arenaGroup.children[_outdoorDecorStartIdx]);
+                }
+            }
         }
 
         function buildArena(spec) {
             scene.remove(arenaGroup);
             arenaGroup = new THREE.Group();
             scene.add(arenaGroup);
+            outerArenaDecorGroup = new THREE.Group();
+            outerArenaDecorGroup.visible = !(window.GraphicsPerfEngine && window.GraphicsPerfEngine.isLowPoly());
+            arenaGroup.add(outerArenaDecorGroup);
 
             const isExamField = isOutdoorExamEnvironmentMode();
             if (isExamField) {
@@ -9235,7 +9563,8 @@ button { cursor: pointer; }
             hallCeiling.position.y = hallH;
             arenaGroup.add(hallCeiling);
 
-            // 建築結構柱 + 橫跨屋頂鋼構桁架 + 專業線型高棚 LED 照明燈具
+            // 建築結構柱 + 橫跨屋頂鋼構桁架 + 專業線型高棚 LED 照明燈具（全部歸入 outerArenaDecorGroup，低效能平板流暢模式可一鍵隱藏以大幅降載）
+            const _indoorDecorStartIdx = arenaGroup.children.length;
             const bayCount = isSmallClass ? 5 : 7;
             const pilasterGeo = new THREE.BoxGeometry(isAerospaceArena ? 0.40 : 0.32, hallH, isAerospaceArena ? 0.50 : 0.42);
             const pilasterLedGeo = isEsportsArena ? new THREE.BoxGeometry(0.055, hallH * 0.68, 0.04) : null;
@@ -9934,6 +10263,11 @@ button { cursor: pointer; }
                     }
                 }
             }
+            if (outerArenaDecorGroup) {
+                while (arenaGroup.children.length > _indoorDecorStartIdx) {
+                    outerArenaDecorGroup.add(arenaGroup.children[_indoorDecorStartIdx]);
+                }
+            }
 
             // 遠端場館賽事看板 (明亮模式採均勻無色差材質；arena_championship 貼合於觀眾席前牆)
             const boardTex = createArenaPerimeterBoardTexture(theme, arenaId);
@@ -10258,28 +10592,40 @@ button { cursor: pointer; }
                 const bevelR = isSmallClass ? 0.024 : 0.032;
 
                 // (A) FAI F9A 標準寬平面空心圓筒發光主殼（平滑倒角霧面內發光塑殼，徹底取代舊版泳圈圓管）
+                const _lowPolyGoal = !!(window.GraphicsPerfEngine && window.GraphicsPerfEngine.isLowPoly());
                 const baseEmissiveIntensity = isRedTeam ? (isDark ? 0.56 : 0.38) : (isDark ? 0.64 : 0.48);
-                const shellGeo = buildStandardGoalLatheGeometry(rIn, rOut, ringDepth, bevelR, 88);
-                const torusMat = new THREE.MeshPhysicalMaterial({
-                    color: isRedTeam ? 0xf22835 : 0x1c3bff,
-                    emissive: isRedTeam ? 0xdc1824 : 0x162ee8,
-                    emissiveIntensity: baseEmissiveIntensity,
-                    roughness: 0.36,
-                    metalness: 0.02,
-                    clearcoat: 0.24,
-                    clearcoatRoughness: 0.42,
-                    envMapIntensity: 0.32,
-                    transparent: false,
-                    opacity: 1.0,
-                    depthWrite: true
-                });
+                const shellGeo = buildStandardGoalLatheGeometry(rIn, rOut, ringDepth, bevelR, _lowPolyGoal ? 36 : 88);
+                const torusMat = _lowPolyGoal
+                    ? new THREE.MeshStandardMaterial({
+                        color: isRedTeam ? 0xf22835 : 0x1c3bff,
+                        emissive: isRedTeam ? 0xdc1824 : 0x162ee8,
+                        emissiveIntensity: baseEmissiveIntensity,
+                        roughness: 0.40,
+                        metalness: 0.02,
+                        transparent: false,
+                        opacity: 1.0,
+                        depthWrite: true
+                    })
+                    : new THREE.MeshPhysicalMaterial({
+                        color: isRedTeam ? 0xf22835 : 0x1c3bff,
+                        emissive: isRedTeam ? 0xdc1824 : 0x162ee8,
+                        emissiveIntensity: baseEmissiveIntensity,
+                        roughness: 0.36,
+                        metalness: 0.02,
+                        clearcoat: 0.24,
+                        clearcoatRoughness: 0.42,
+                        envMapIntensity: 0.32,
+                        transparent: false,
+                        opacity: 1.0,
+                        depthWrite: true
+                    });
                 const ringMesh = new THREE.Mesh(shellGeo, torusMat);
                 ringMesh.castShadow = true;
                 group.add(ringMesh);
 
                 // (B) 內壁柔和霧白導光圓筒套袖（精準界定標準圓筒穿環得分深度）
                 const baseInnerEmissiveIntensity = isRedTeam ? (isDark ? 0.58 : 0.42) : (isDark ? 0.66 : 0.50);
-                const innerTunnelGeo = new THREE.CylinderGeometry(rIn + 0.0018, rIn + 0.0018, ringDepth - bevelR * 1.45, 72, 1, true);
+                const innerTunnelGeo = new THREE.CylinderGeometry(rIn + 0.0018, rIn + 0.0018, ringDepth - bevelR * 1.45, _lowPolyGoal ? 32 : 72, 1, true);
                 innerTunnelGeo.rotateZ(Math.PI / 2);
                 const innerLedMat = new THREE.MeshStandardMaterial({
                     color: isRedTeam ? 0xff9ea4 : 0x8ea2ff,
@@ -10692,9 +11038,56 @@ button { cursor: pointer; }
                 this.mesh.quaternion.copy(this.quat);
                 scene.add(this.mesh);
                 this._initFlightTrail();
+                this.blobShadowMesh = null;
+                this._initBlobShadow();
 
                 // 已移除球機垂直落地面輔助線與地板定位光圈
                 this.floorMarkerGroup = null;
+            }
+
+            _initBlobShadow() {
+                if (this.blobShadowMesh) {
+                    scene.remove(this.blobShadowMesh);
+                    if (this.blobShadowMesh.geometry) this.blobShadowMesh.geometry.dispose();
+                    if (this.blobShadowMesh.material) this.blobShadowMesh.material.dispose();
+                    this.blobShadowMesh = null;
+                }
+                const sz = Math.max(0.28, this.radius * 2.75);
+                const geo = new THREE.PlaneGeometry(sz, sz);
+                geo.rotateX(-Math.PI / 2);
+                const mat = new THREE.MeshBasicMaterial({
+                    map: getSharedBlobShadowTexture(),
+                    transparent: true,
+                    opacity: 0.55,
+                    depthWrite: false
+                });
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(this.pos.x, 0.016, this.pos.z);
+                m.visible = !!(window.GraphicsPerfEngine && window.GraphicsPerfEngine.useBlobShadow());
+                scene.add(m);
+                this.blobShadowMesh = m;
+            }
+
+            updateBlobShadow() {
+                if (!this.blobShadowMesh) return;
+                const wantBlob = !!(window.GraphicsPerfEngine && window.GraphicsPerfEngine.useBlobShadow());
+                this.blobShadowMesh.visible = wantBlob && this.mesh.visible;
+                if (!this.blobShadowMesh.visible) return;
+                const alt = Math.max(0, this.pos.y - this.radius);
+                const s = Math.max(0.45, 1.08 - alt * 0.14);
+                this.blobShadowMesh.position.set(this.pos.x, 0.016, this.pos.z);
+                this.blobShadowMesh.scale.set(s, 1, s);
+                this.blobShadowMesh.material.opacity = Math.max(0.14, 0.62 - alt * 0.12);
+            }
+
+            rebuildVisualMesh() {
+                if (this.mesh) scene.remove(this.mesh);
+                this.propDiscs = [];
+                this.mesh = this.buildPureSphericalDroneMesh();
+                this.mesh.position.copy(this.pos);
+                this.mesh.quaternion.copy(this.quat);
+                scene.add(this.mesh);
+                this.updateBlobShadow();
             }
 
             _resolveTrailColorHex() {
@@ -10959,18 +11352,21 @@ button { cursor: pointer; }
                     envMapIntensity: skinPal ? (skinPal.envInt || 0.50) : 0.65
                 });
 
-                // (A) 依玩家自選「球籠外框造型 (cageShape)」建立 4 種不同 3D 黑色碳纖球體結構
+                // (A) 依玩家自選「球籠外框造型 (cageShape)」建立 4 種不同 3D 黑色碳纖球體結構（低效能平板流暢模式自動啟用低面數幾何減負約 75%）
+                const _lp = !!(window.GraphicsPerfEngine && window.GraphicsPerfEngine.isLowPoly());
+                const _ribT = _lp ? 6 : 10, _ribR = _lp ? 20 : 48;
+                const _latT = _lp ? 6 : 8,  _latR = _lp ? 18 : 44;
                 const cageShape = st.cageShape || 'GEODESIC';
                 if (cageShape === 'CARBON_PRO') {
                     // ⚡ 職業多環碳纖籠：6 道高強度經緯大圓肋條
                     for (let k = 0; k < 4; k++) {
-                        const mGeo = new THREE.TorusGeometry(R, mainRingTube, 10, 48);
+                        const mGeo = new THREE.TorusGeometry(R, mainRingTube, _ribT, _ribR);
                         mGeo.rotateY((k * Math.PI) / 4);
                         sphereCageGroup.add(new THREE.Mesh(mGeo, ribMat));
                     }
                     [-0.48, 0.48].forEach(latRatio => {
                         const latR = Math.sqrt(1 - latRatio * latRatio) * R;
-                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.9, 8, 44);
+                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.9, _latT, _latR);
                         latGeo.rotateX(Math.PI / 2);
                         const latMesh = new THREE.Mesh(latGeo, ribMat);
                         latMesh.position.y = latRatio * R;
@@ -10978,7 +11374,7 @@ button { cursor: pointer; }
                     });
                 } else if (cageShape === 'HONEYCOMB') {
                     // 🐝 高密裝甲蜂巢籠：高階細分幾何球網 + 雙斜交裝甲環
-                    const honeyGeo = new THREE.IcosahedronGeometry(R, 3);
+                    const honeyGeo = new THREE.IcosahedronGeometry(R, _lp ? 1 : 3);
                     const honeyMat = new THREE.MeshStandardMaterial({
                         color: wireFrameHex,
                         emissive: darkFrameEmissive,
@@ -10989,13 +11385,13 @@ button { cursor: pointer; }
                     });
                     sphereCageGroup.add(new THREE.Mesh(honeyGeo, honeyMat));
                     [-Math.PI / 6, Math.PI / 6].forEach(tilt => {
-                        const rGeo = new THREE.TorusGeometry(R, mainRingTube * 1.1, 10, 48);
+                        const rGeo = new THREE.TorusGeometry(R, mainRingTube * 1.1, _ribT, _ribR);
                         rGeo.rotateX(Math.PI / 2 + tilt);
                         sphereCageGroup.add(new THREE.Mesh(rGeo, ribMat));
                     });
                 } else if (cageShape === 'DIAMOND_X') {
                     // 💎 鑽石星芒稜鏡籠：八面體細分鑽石切面 + X 型對角強化環
-                    const diaGeo = new THREE.OctahedronGeometry(R, 2);
+                    const diaGeo = new THREE.OctahedronGeometry(R, _lp ? 1 : 2);
                     const diaMat = new THREE.MeshStandardMaterial({
                         color: wireFrameHex,
                         emissive: darkFrameEmissive,
@@ -11006,22 +11402,22 @@ button { cursor: pointer; }
                     });
                     sphereCageGroup.add(new THREE.Mesh(diaGeo, diaMat));
                     [-Math.PI / 4, Math.PI / 4].forEach(ang => {
-                        const xRing = new THREE.TorusGeometry(R, mainRingTube * 1.15, 10, 48);
+                        const xRing = new THREE.TorusGeometry(R, mainRingTube * 1.15, _ribT, _ribR);
                         xRing.rotateY(ang);
                         xRing.rotateX(Math.PI / 4);
                         sphereCageGroup.add(new THREE.Mesh(xRing, ribMat));
                     });
                 } else if (cageShape === 'GYRO_SPIRAL') {
                     // 🌀 雙旋陀螺渦輪球籠：多組斜交螺旋圓環包覆
-                    for (let k = 0; k < 6; k++) {
-                        const gRing = new THREE.TorusGeometry(R, mainRingTube * 1.05, 12, 52);
-                        gRing.rotateY((k * Math.PI) / 3);
+                    for (let k = 0; k < (_lp ? 4 : 6); k++) {
+                        const gRing = new THREE.TorusGeometry(R, mainRingTube * 1.05, _ribT, _lp ? 20 : 52);
+                        gRing.rotateY((k * Math.PI) / (_lp ? 2 : 3));
                         gRing.rotateX(Math.PI / 3.2);
                         sphereCageGroup.add(new THREE.Mesh(gRing, ribMat));
                     }
                     [-0.55, 0, 0.55].forEach(latRatio => {
                         const latR = Math.sqrt(Math.max(0.1, 1 - latRatio * latRatio)) * R;
-                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.9, 10, 48);
+                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.9, _latT, _ribR);
                         latGeo.rotateX(Math.PI / 2);
                         const latMesh = new THREE.Mesh(latGeo, ribMat);
                         latMesh.position.y = latRatio * R;
@@ -11029,14 +11425,14 @@ button { cursor: pointer; }
                     });
                 } else if (cageShape === 'CROWN_12') {
                     // 👑 皇家十二極冠球籠：高密度 12 道經線皇冠拱肋 + 雙極冠護環
-                    for (let k = 0; k < 6; k++) {
-                        const cRing = new THREE.TorusGeometry(R, mainRingTube * 0.95, 10, 52);
-                        cRing.rotateY((k * Math.PI) / 6);
+                    for (let k = 0; k < (_lp ? 4 : 6); k++) {
+                        const cRing = new THREE.TorusGeometry(R, mainRingTube * 0.95, _ribT, _lp ? 20 : 52);
+                        cRing.rotateY((k * Math.PI) / (_lp ? 4 : 6));
                         sphereCageGroup.add(new THREE.Mesh(cRing, ribMat));
                     }
                     [-0.68, -0.34, 0.34, 0.68].forEach(latRatio => {
                         const latR = Math.sqrt(1 - latRatio * latRatio) * R;
-                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.95, 10, 48);
+                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.95, _latT, _ribR);
                         latGeo.rotateX(Math.PI / 2);
                         const latMesh = new THREE.Mesh(latGeo, ribMat);
                         latMesh.position.y = latRatio * R;
@@ -11045,14 +11441,14 @@ button { cursor: pointer; }
                 } else if (cageShape === 'TRIPLE_ARMOR') {
                     // 🛡️ 三重赤道護甲球籠：三道加粗水平防撞裝甲帶 + 4 道垂直主樑
                     for (let k = 0; k < 4; k++) {
-                        const vRing = new THREE.TorusGeometry(R, mainRingTube * 1.15, 12, 48);
+                        const vRing = new THREE.TorusGeometry(R, mainRingTube * 1.15, _ribT, _ribR);
                         vRing.rotateY((k * Math.PI) / 4);
                         sphereCageGroup.add(new THREE.Mesh(vRing, ribMat));
                     }
                     [-0.32, 0.32, -0.62, 0.62].forEach((latRatio, idx) => {
                         const latR = Math.sqrt(1 - latRatio * latRatio) * R;
                         const tubeMult = idx < 2 ? 1.45 : 1.05;
-                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * tubeMult, 12, 52);
+                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * tubeMult, _ribT, _lp ? 20 : 52);
                         latGeo.rotateX(Math.PI / 2);
                         const latMesh = new THREE.Mesh(latGeo, ribMat);
                         latMesh.position.y = latRatio * R;
@@ -11060,7 +11456,7 @@ button { cursor: pointer; }
                     });
                 } else if (cageShape === 'STARLIGHT_WEB') {
                     // ✨ 星網交叉晶格球籠：二十面體晶格 + 三軸正交星環
-                    const starGeo = new THREE.DodecahedronGeometry(R, 1);
+                    const starGeo = new THREE.DodecahedronGeometry(R, _lp ? 0 : 1);
                     const starMat = new THREE.MeshStandardMaterial({
                         color: wireFrameHex,
                         emissive: darkFrameEmissive,
@@ -11071,14 +11467,14 @@ button { cursor: pointer; }
                     });
                     sphereCageGroup.add(new THREE.Mesh(starGeo, starMat));
                     for (let k = 0; k < 4; k++) {
-                        const sRing = new THREE.TorusGeometry(R, mainRingTube * 1.05, 10, 48);
+                        const sRing = new THREE.TorusGeometry(R, mainRingTube * 1.05, _ribT, _ribR);
                         sRing.rotateY((k * Math.PI) / 4);
                         sRing.rotateZ(Math.PI / 5);
                         sphereCageGroup.add(new THREE.Mesh(sRing, ribMat));
                     }
                 } else {
                     // 🌐 預設專業碳纖維測地線球籠 (GEODESIC — 立體管狀經緯拱肋＋細緻內層測地網格，如黑金冠軍號即呈現碳黑網格＋冠軍金主肋)
-                    const geodesicGeo = new THREE.IcosahedronGeometry(R * 0.992, 2);
+                    const geodesicGeo = new THREE.IcosahedronGeometry(R * 0.992, _lp ? 1 : 2);
                     const geodesicMat = new THREE.MeshStandardMaterial({
                         color: wireFrameHex,
                         emissive: skinPal && skinPal.wire === 0x1c232b ? 0x05070a : darkFrameEmissive,
@@ -11093,20 +11489,20 @@ button { cursor: pointer; }
 
                     // 4 道立體碳纖經線主拱肋 + 上下雙緯度防撞肋 + 對角強化結構環
                     for (let k = 0; k < 4; k++) {
-                        const meridianGeo = new THREE.TorusGeometry(R, mainRingTube * 0.96, 10, 48);
+                        const meridianGeo = new THREE.TorusGeometry(R, mainRingTube * 0.96, _ribT, _ribR);
                         meridianGeo.rotateY((k * Math.PI) / 4);
                         sphereCageGroup.add(new THREE.Mesh(meridianGeo, ribMat));
                     }
                     [-0.48, 0.48].forEach(latRatio => {
                         const latR = Math.sqrt(1 - latRatio * latRatio) * R;
-                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.88, 8, 44);
+                        const latGeo = new THREE.TorusGeometry(latR, mainRingTube * 0.88, _latT, _latR);
                         latGeo.rotateX(Math.PI / 2);
                         const latMesh = new THREE.Mesh(latGeo, ribMat);
                         latMesh.position.y = latRatio * R;
                         sphereCageGroup.add(latMesh);
                     });
                     // 上下極點霧面保護扣蓋
-                    const capGeo = new THREE.CylinderGeometry(R * 0.14, R * 0.14, R * 0.04, 14);
+                    const capGeo = new THREE.CylinderGeometry(R * 0.14, R * 0.14, R * 0.04, _lp ? 8 : 14);
                     [-1, 1].forEach(yDir => {
                         const cap = new THREE.Mesh(capGeo, ribMat);
                         cap.position.y = yDir * R * 0.985;
@@ -11132,23 +11528,25 @@ button { cursor: pointer; }
                 this.mainLedMat = mainLedMat;
 
                 // 完整 360 度隊伍導光環主體 + 上下細緻碳灰夾邊環
-                const fullRingGeo = new THREE.TorusGeometry(bumperMajorR, bumperTubeR, 20, 64, Math.PI * 2);
+                const fullRingGeo = new THREE.TorusGeometry(bumperMajorR, bumperTubeR, _lp ? 8 : 20, _lp ? 24 : 64, Math.PI * 2);
                 fullRingGeo.rotateX(Math.PI / 2);
                 const fullRingMesh = new THREE.Mesh(fullRingGeo, mainLedMat);
                 sphereCageGroup.add(fullRingMesh);
 
-                // 克制柔和的磨砂外暈光圈 (取代刺眼霓虹膨脹球)
-                const ringGlowGeo = new THREE.TorusGeometry(bumperMajorR * 1.004, bumperTubeR * 1.24, 12, 48, Math.PI * 2);
-                ringGlowGeo.rotateX(Math.PI / 2);
-                const ringGlowMat = new THREE.MeshBasicMaterial({
-                    color: mainLedColor,
-                    transparent: true,
-                    opacity: 0.20,
-                    side: THREE.DoubleSide,
-                    depthWrite: false,
-                    blending: THREE.AdditiveBlending
-                });
-                sphereCageGroup.add(new THREE.Mesh(ringGlowGeo, ringGlowMat));
+                // 克制柔和的磨砂外暈光圈 (低效能平板流暢模式略過透明疊加光暈以節省 Overdraw Fill-rate)
+                if (!_lp) {
+                    const ringGlowGeo = new THREE.TorusGeometry(bumperMajorR * 1.004, bumperTubeR * 1.24, 12, 48, Math.PI * 2);
+                    ringGlowGeo.rotateX(Math.PI / 2);
+                    const ringGlowMat = new THREE.MeshBasicMaterial({
+                        color: mainLedColor,
+                        transparent: true,
+                        opacity: 0.20,
+                        side: THREE.DoubleSide,
+                        depthWrite: false,
+                        blending: THREE.AdditiveBlending
+                    });
+                    sphereCageGroup.add(new THREE.Mesh(ringGlowGeo, ringGlowMat));
+                }
 
                 root.add(sphereCageGroup);
 
@@ -11480,6 +11878,12 @@ button { cursor: pointer; }
                     if (this.trailMesh.geometry) this.trailMesh.geometry.dispose();
                     if (this.trailMesh.material) this.trailMesh.material.dispose();
                     this.trailMesh = null;
+                }
+                if (this.blobShadowMesh) {
+                    scene.remove(this.blobShadowMesh);
+                    if (this.blobShadowMesh.geometry) this.blobShadowMesh.geometry.dispose();
+                    if (this.blobShadowMesh.material) this.blobShadowMesh.material.dispose();
+                    this.blobShadowMesh = null;
                 }
                 if (this.floorMarkerGroup) scene.remove(this.floorMarkerGroup);
             }
@@ -12632,6 +13036,9 @@ button { cursor: pointer; }
                 }
             }
 
+            if (window.TouchController && window.TouchController.setGamepadConnected) {
+                window.TouchController.setGamepadConnected(!!best);
+            }
             if (best) {
                 lastSelectedGamepadIndex = best.index;
                 return { gp: best, active: bestActive };
@@ -18153,6 +18560,7 @@ button { cursor: pointer; }
                 if (window.TouchController) window.TouchController.releaseAll();
                 this.syncLabels();
                 if (window.TouchController) window.TouchController.syncModeLabels();
+                if (window.GraphicsPerfEngine) window.GraphicsPerfEngine.syncUiLabels();
                 const modal = document.getElementById('ingame-pause-modal');
                 if (modal) modal.classList.remove('hidden');
                 soundEngine.playBeep(620, 0.07);
@@ -18161,6 +18569,7 @@ button { cursor: pointer; }
             resume() {
                 this.isOpen = false;
                 matchState.isPaused = false;
+                if (window.GraphicsPerfEngine) window.GraphicsPerfEngine.notifySceneEntered();
                 if (soundEngine && soundEngine.syncMatchAudioToClock) {
                     soundEngine.syncMatchAudioToClock(matchState.timeRemaining, false, false);
                 }
@@ -23884,6 +24293,7 @@ button { cursor: pointer; }
             const state = {
                 mode: savedMode, // 'auto' | 'on' | 'off'
                 touchDetected: false,
+                gamepadConnected: false,
                 initialized: false,
                 maxRadius: 46,
                 baseSize: 112,
@@ -23903,7 +24313,15 @@ button { cursor: pointer; }
             }
 
             function isEnabled() {
-                return state.mode === 'on' || (state.mode === 'auto' && state.touchDetected);
+                // 在自動偵測模式下，若平板／手機已配對實體藍牙搖桿，自動隱藏螢幕雙虛擬搖桿，減少 Safari 疊層繪製並保留純淨畫面！
+                return state.mode === 'on' || (state.mode === 'auto' && state.touchDetected && !state.gamepadConnected);
+            }
+
+            function setGamepadConnected(connected) {
+                const next = !!connected;
+                if (state.gamepadConnected === next) return;
+                state.gamepadConnected = next;
+                applyActiveClass();
             }
 
             function getStickEls(side) {
@@ -23974,12 +24392,14 @@ button { cursor: pointer; }
 
             function syncModeLabels() {
                 const modeText = state.mode === 'auto'
-                    ? (state.touchDetected ? '自動偵測（已啟用）' : '自動偵測（桌機隱藏）')
+                    ? (state.gamepadConnected
+                        ? '自動隱藏（已接搖桿）'
+                        : (state.touchDetected ? '自動偵測（已啟用）' : '自動偵測（桌機隱藏）'))
                     : (state.mode === 'on' ? '強制開啟' : '已關閉');
                 const btnSettings = document.getElementById('btn-toggle-touch-mode');
                 const btnPause = document.getElementById('pause-btn-touch-mode');
                 if (btnSettings) btnSettings.textContent = `📱 觸屏雙搖桿：${modeText}`;
-                if (btnPause) btnPause.textContent = `📱 觸屏雙搖桿：${modeText}`;
+                if (btnPause) btnPause.textContent = `📱 觸屏：${state.mode === 'auto' ? (state.gamepadConnected ? '搖桿自動藏' : '自動') : (state.mode === 'on' ? '強制開' : '關閉')}`;
             }
 
             function applyActiveClass() {
@@ -24184,6 +24604,17 @@ button { cursor: pointer; }
                     releaseAll();
                     setTimeout(updateLayout, 180);
                 });
+                window.addEventListener('gamepadconnected', () => {
+                    setGamepadConnected(true);
+                });
+                window.addEventListener('gamepaddisconnected', () => {
+                    const gps = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(g => g && g.connected && (g.axes || []).length >= 2) : [];
+                    setGamepadConnected(gps.length > 0);
+                });
+                try {
+                    const initGps = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(g => g && g.connected && (g.axes || []).length >= 2) : [];
+                    if (initGps.length > 0) state.gamepadConnected = true;
+                } catch (_) {}
                 document.addEventListener('fullscreenchange', () => {
                     setTimeout(updateLayout, 120);
                 });
@@ -24196,6 +24627,7 @@ button { cursor: pointer; }
             return {
                 init,
                 isEnabled,
+                setGamepadConnected,
                 getFlightAxes,
                 releaseAll,
                 updateLayout,
@@ -27171,18 +27603,20 @@ button { cursor: pointer; }
 
             function copyMasterSettingsAppsScript() {
                 const snippet = `// === 請將以下兩段貼入您「管理者總管試算表」Apps Script 的 doPost(e) action 判斷中 ===
-if (action === 'get_system_settings') {
-  var sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
-  if (sh.getLastRow() < 2) return jsonOut({ ok: true, settings: null });
-  var raw = String(sh.getRange(2, 1).getValue() || '').trim();
-  return jsonOut({ ok: true, settings: raw ? JSON.parse(raw) : null });
-}
-if (action === 'save_system_settings') {
-  var sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
-  if (sh.getLastRow() === 0) sh.appendRow(['settingsJson', 'updatedAt']);
-  sh.getRange(2, 1, 1, 2).setValues([[JSON.stringify(body.settings || {}), new Date().toISOString()]]);
-  return jsonOut({ ok: true });
-}`;
+    if (action === 'get_system_settings') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
+      if (sh.getLastRow() < 2) return jsonOut({ ok: true, settings: null });
+      const raw = String(sh.getRange(2, 1).getValue() || '').trim();
+      return jsonOut({ ok: true, settings: raw ? JSON.parse(raw) : null });
+    }
+    if (action === 'save_system_settings') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('SystemSettings') || ss.insertSheet('SystemSettings');
+      if (sh.getLastRow() === 0) sh.appendRow(['settingsJson', 'updatedAt']);
+      sh.getRange(2, 1, 1, 2).setValues([[JSON.stringify(body.settings || {}), nowTW()]]);
+      return jsonOut({ ok: true });
+    }`;
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(snippet).then(() => {
                         setAdminToast('📋 已複製 SystemSettings 雲端儲存腳本！貼入總管 Apps Script 重新部署即可永久保存。', true);
@@ -27230,6 +27664,9 @@ if (action === 'save_system_settings') {
             if (window.VRSystem && window.VRSystem.isInVR && window.VRSystem.isInVR()) return;
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
+            if (renderer.setPixelRatio && window.GraphicsPerfEngine) {
+                renderer.setPixelRatio(window.GraphicsPerfEngine.getEffectivePixelRatio());
+            }
             renderer.setSize(window.innerWidth, window.innerHeight);
             if (composer) composer.setSize(window.innerWidth, window.innerHeight);
             if (window.TouchController) window.TouchController.updateLayout();
@@ -27989,6 +28426,15 @@ if (action === 'save_system_settings') {
             }
             if (window.VRSystem) {
                 window.VRSystem.update(dt);
+            }
+            if (typeof allDrones !== 'undefined' && Array.isArray(allDrones)) {
+                for (let i = 0; i < allDrones.length; i++) {
+                    if (allDrones[i] && allDrones[i].updateBlobShadow) allDrones[i].updateBlobShadow();
+                }
+            }
+            if (window.GraphicsPerfEngine) {
+                const isFlyingActive = !isLobbyOpen && !(matchState && matchState.isPaused) && !document.hidden && !inVRNow;
+                window.GraphicsPerfEngine.tickAutoFps(ts, _currentFps, isFlyingActive);
             }
 
             if (inVRNow) {
