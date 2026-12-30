@@ -2717,6 +2717,9 @@ button { cursor: pointer; }
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.refreshSelectedClass()" class="px-2.5 py-1 rounded-full font-black text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
                                 🔄 重整
                             </button>
+                            <button type="button" id="btn-tp-delete-class" onclick="window.TeacherPortalUI && window.TeacherPortalUI.deleteSelectedClass()" class="px-2.5 py-1 rounded-full font-black text-rose-200 bg-rose-900/60 hover:bg-rose-600 hover:text-white border border-rose-500/60 transition">
+                                🗑️ 刪除班級
+                            </button>
                         </div>
                     </div>
 
@@ -28775,6 +28778,62 @@ button { cursor: pointer; }
                 if (st.selectedCode) selectClass(st.selectedCode);
             }
 
+            async function deleteSelectedClass() {
+                if (!st.selectedCode || !st.detail || !st.detail.classInfo) return;
+                const code = String(st.selectedCode).toUpperCase();
+                const className = st.detail.classInfo.className || code;
+                const students = Array.isArray(st.detail.students) ? st.detail.students : [];
+                const activeCount = students.filter(s => !isPendingStudent(s)).length;
+
+                if (activeCount > 0) {
+                    const typed = window.prompt(
+                        `⚠️ 注意：班級【${className}】（代碼：${code}）目前有 ${students.length} 位學生，其中 ${activeCount} 位已有報到或成績紀錄！\n\n` +
+                        `刪除班級將會一併移除此班的所有學生登入資格、Google 綁定與成績紀錄（無法復原）。\n` +
+                        `若確定要刪除，請輸入 4 碼班級代碼「${code}」確認：`
+                    );
+                    if (typed === null) return;
+                    if (String(typed).trim().toUpperCase() !== code) {
+                        setDashToast(`⚠️ 輸入的班級代碼不符（需輸入 ${code}），已取消刪除班級。`, false);
+                        return;
+                    }
+                } else {
+                    const ok = window.confirm(
+                        `確定要永久刪除班級【${className}】（代碼：${code}，共 ${students.length} 個未報到序號）嗎？\n此動作無法復原！`
+                    );
+                    if (!ok) return;
+                }
+
+                const btn = document.getElementById('btn-tp-delete-class');
+                if (btn) btn.disabled = true;
+                setDashToast(`⏳ 正在刪除班級【${className}】...`, true);
+                try {
+                    const { status, data } = await apiFetch('/api/teacher/classes/delete', {
+                        method: 'POST',
+                        body: JSON.stringify({ classCode: code })
+                    });
+                    if (status !== 200 || !data.ok) {
+                        setDashToast(`⚠️ ${data.error || '刪除班級失敗'}`, false);
+                        return;
+                    }
+                    st.classes = st.classes.filter(c => String(c.classCode).toUpperCase() !== code);
+                    st.selectedCode = '';
+                    st.detail = null;
+                    toggleRosterManageBox(false);
+                    renderClassPills();
+                    if (st.classes.length > 0) {
+                        await selectClass(st.classes[0].classCode);
+                    } else {
+                        const panel = document.getElementById('tp-class-detail-panel');
+                        const container = document.getElementById('tp-data-table-container');
+                        if (panel) panel.classList.add('hidden');
+                        if (container) container.innerHTML = '';
+                    }
+                    setDashToast(`🗑️ 已永久刪除班級【${className}】（代碼：${code}）及相關學生與成績資料。`, true);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
             function switchDataTab(tab) {
                 st.activeTab = tab;
                 const tabs = ['personal', 'multi', 'students'];
@@ -29020,6 +29079,7 @@ button { cursor: pointer; }
                 submitCreateClass,
                 selectClass,
                 refreshSelectedClass,
+                deleteSelectedClass,
                 toggleRosterManageBox,
                 quickSetRosterCount,
                 updateRosterPreview,
