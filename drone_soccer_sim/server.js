@@ -2618,6 +2618,41 @@ async function callMasterCloudDb(action, payload = {}) {
     return { ok: true, removedSeatNos, removedCount: removedSeatNos.length, totalCount, classInfo: { ...cls, studentCount: totalCount } };
   }
 
+  if (action === 'delete_class') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const clsIdx = db.classes.findIndex(c => c.classCode === code);
+    if (clsIdx === -1) {
+      return { ok: false, error: '找不到此班級或已被刪除' };
+    }
+    const cls = db.classes[clsIdx];
+    if (cls.teacherId !== String(payload.teacherId)) {
+      return { ok: false, error: '無權限刪除此班級' };
+    }
+    const className = cls.className || code;
+    const prevStuLen = db.students.length;
+    db.students = db.students.filter(s => s.classCode !== code);
+    const removedStudents = prevStuLen - db.students.length;
+
+    const prevPersonalLen = db.personalBest.length;
+    db.personalBest = db.personalBest.filter(p => p.classCode !== code);
+    const removedPersonal = prevPersonalLen - db.personalBest.length;
+
+    const prevMultiLen = db.multiplayerMatches.length;
+    db.multiplayerMatches = db.multiplayerMatches.filter(m => m.classCode !== code);
+    const removedMulti = prevMultiLen - db.multiplayerMatches.length;
+
+    db.classes.splice(clsIdx, 1);
+    saveLocalCloudDb(db);
+    return {
+      ok: true,
+      deletedClassCode: code,
+      deletedClassName: className,
+      removedStudents,
+      removedPersonal,
+      removedMulti
+    };
+  }
+
   if (action === 'reset_student_pin') {
     const code = String(payload.classCode || '').trim().toUpperCase();
     const cls = db.classes.find(c => c.classCode === code);
@@ -3344,6 +3379,29 @@ function serveStatic(req, res) {
       }
       if (r && r.ok) invalidateLeaderboardCache(body.classCode);
       sendJson(res, r && r.ok ? 200 : 400, r || { ok: false, error: '刪減人數失敗' });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/classes/delete' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const code = String(body.classCode || '').trim().toUpperCase();
+      if (!code) return sendJson(res, 400, { ok: false, error: '請指定要刪除的班級代碼' });
+      const r = await callMasterCloudDb('delete_class', {
+        teacherId: auth.teacherId,
+        classCode: code
+      });
+      if (r && !r.ok && r.error === 'UNKNOWN_ACTION') {
+        return sendJson(res, 400, {
+          ok: false,
+          needsScriptUpgrade: true,
+          error: '雲端 Google 總管試算表 Apps Script 尚未升級至 v0.09，尚不支援「刪除班級」！請管理者更新總管 Apps Script（詳見 v0.09 升級教學）並重新部署新版本。'
+        });
+      }
+      if (r && r.ok) invalidateLeaderboardCache(code);
+      sendJson(res, r && r.ok ? 200 : 400, r || { ok: false, error: '刪除班級失敗' });
     }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
     return;
   }
