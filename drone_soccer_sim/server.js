@@ -228,6 +228,7 @@ function serializeRoomList() {
       subclass: room.subclass,
       arenaId: normalizeArenaId(room.arenaId),
       foulMode: normalizeFoulMode(room.foulMode),
+      difficulty: room.difficulty || 'BASIC',
       hasPassword: !!room.hasPassword,
       playerCount: room.clients.size,
       maxPlayers: getSeatOrderForMode(room.mpMode).length,
@@ -1128,6 +1129,17 @@ function handleWsMessage(client, msg) {
         rankings: buildTimedRankings(room),
         allFinished: true,
         endedEarlyBy: client.name || '選手'
+      });
+      broadcastRoom(room, serializeRoomState(room));
+      broadcastRoomListToAll();
+      return;
+    }
+    if (room.mpMode === 'MP_1V1_DUEL' && msg.duelResult) {
+      broadcastRoom(room, {
+        type: 'duel_finished',
+        byName: client.name || '選手',
+        byClientId: client.id,
+        duelResult: msg.duelResult
       });
       broadcastRoom(room, serializeRoomState(room));
       broadcastRoomListToAll();
@@ -2235,6 +2247,37 @@ function saveLocalCloudDb(db) {
   }
 }
 
+const MAX_CLASS_STUDENTS = 100;
+
+function normalizeSeatNoLocal(v) {
+  const s = String(v === undefined || v === null ? '' : v).trim().slice(0, 8);
+  return /^\d+$/.test(s) ? s.padStart(2, '0') : s;
+}
+
+function compareSeatNo(a, b) {
+  const sa = String(a || '').trim();
+  const sb = String(b || '').trim();
+  const na = /^\d+$/.test(sa) ? parseInt(sa, 10) : NaN;
+  const nb = /^\d+$/.test(sb) ? parseInt(sb, 10) : NaN;
+  if (!Number.isNaN(na) && !Number.isNaN(nb)) {
+    if (na !== nb) return na - nb;
+    return sa.localeCompare(sb);
+  }
+  if (!Number.isNaN(na)) return -1;
+  if (!Number.isNaN(nb)) return 1;
+  return sa.localeCompare(sb, 'zh-Hant');
+}
+
+function isPendingStudentRecord(s) {
+  if (!s) return true;
+  const nick = String(s.nickname || '').trim();
+  const placeholderNick = !nick || /^序號\S+_尚未報到$/.test(nick) || /^\d+號選手$/.test(nick);
+  const hasLogin = !!String(s.lastLoginAt || '').trim();
+  const hasStars = Number(s.totalStars || 0) > 0;
+  const hasGoogle = !!String(s.googleEmail || '').trim();
+  return placeholderNick && !hasLogin && !hasStars && !hasGoogle;
+}
+
 async function callMasterCloudDb(action, payload = {}) {
   const cfg = loadMasterCloudConfig();
   if (cfg.url && cfg.secret) {
@@ -2356,7 +2399,7 @@ async function callMasterCloudDb(action, payload = {}) {
     const className = String(payload.className || '').trim().slice(0, 24);
     if (!className) return { ok: false, error: '請輸入班級名稱' };
     const allowSelfRegister = !!payload.allowSelfRegister;
-    const studentCount = Math.max(0, Math.min(60, parseInt(payload.studentCount, 10) || 0));
+    const studentCount = Math.max(0, Math.min(MAX_CLASS_STUDENTS, parseInt(payload.studentCount, 10) || 0));
 
     let code = String(payload.customCode || '').trim().toUpperCase();
     const used = new Set(db.classes.map(c => c.classCode));
@@ -2420,10 +2463,159 @@ async function callMasterCloudDb(action, payload = {}) {
     }
     const students = db.students
       .filter(s => s.classCode === code)
+      .sort((a, b) => compareSeatNo(a.seatNo, b.seatNo))
       .map(s => ({ seatNo: s.seatNo, nickname: s.nickname, pin: s.pin, googleEmail: s.googleEmail || '', totalStars: s.totalStars || 0, lastLoginAt: s.lastLoginAt || '' }));
     const personalBest = db.personalBest.filter(p => p.classCode === code);
     const multiplayerMatches = db.multiplayerMatches.filter(m => m.classCode === code);
-    return { ok: true, classInfo: cls, students, personalBest, multiplayerMatches };
+    const classInfo = { ...cls, studentCount: students.length };
+    return { ok: true, classInfo, students, personalBest, multiplayerMatches };
+  }
+
+  if (action === 'add_class_students') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls || cls.teacherId !== String(payload.teacherId)) {
+      return { ok: false, error: '無權限存取此班級或班級不存在' };
+    }
+    const classStudents = db.students.filter(s => s.classCode === code);
+    const existingSet = new Set(classStudents.map(s => normalizeSeatNoLocal(s.seatNo)));
+    const specificRaw = String(payload.specificSeatNo || '').trim();
+    const added = [];
+
+    if (specificRaw) {
+      if (classStudents.length >= MAX_CLASS_STUDENTS) {
+        return { ok: false, error: `單一班級上限為 ${MAX_CLASS_STUDENTS} 人，已達上限！` };
+      }
+      if (!/^[A-Za-z0-9_-]{1,8}$/.test(specificRaw)) {
+        return { ok: false, error: '指定序號限 1～8 碼英數字（例如 05、31 或 A1）' };
+      }
+      const seatNo = normalizeSeatNoLocal(specificRaw);
+      if (existingSet.has(seatNo)) {
+        return { ok: false, error: `序號 ${seatNo} 已存在於此班級！` };
+      }
+      const pin = String(1000 + crypto.randomInt(9000));
+      const rec = {
+        classCode: code,
+        className: cls.className,
+        seatNo,
+        nickname: `序號${seatNo}_尚未報到`,
+        pin,
+        googleEmail: '',
+        googleSub: '',
+        totalStars: 0,
+        stages: {},
+        customAppearance: {},
+        lastLoginAt: ''
+      };
+      db.students.push(rec);
+      added.push({ seatNo: rec.seatNo, nickname: rec.nickname, pin: rec.pin, googleEmail: '', totalStars: 0, lastLoginAt: '' });
+    } else {
+      const reqCount = parseInt(payload.count, 10) || 0;
+      if (reqCount < 1 || reqCount > 60) {
+        return { ok: false, error: '每次新增人數請輸入 1～60 之間的正整數' };
+      }
+      if (classStudents.length + reqCount > MAX_CLASS_STUDENTS) {
+        const remain = Math.max(0, MAX_CLASS_STUDENTS - classStudents.length);
+        return { ok: false, error: `單一班級上限為 ${MAX_CLASS_STUDENTS} 人，目前最多還可新增 ${remain} 位！` };
+      }
+      let maxNum = 0;
+      for (const s of classStudents) {
+        const sn = String(s.seatNo || '').trim();
+        if (/^\d+$/.test(sn)) {
+          const v = parseInt(sn, 10);
+          if (v > maxNum) maxNum = v;
+        }
+      }
+      let cursor = maxNum + 1;
+      for (let i = 0; i < reqCount; i++) {
+        while (existingSet.has(String(cursor).padStart(2, '0'))) cursor++;
+        const seatNo = String(cursor).padStart(2, '0');
+        cursor++;
+        existingSet.add(seatNo);
+        const pin = String(1000 + crypto.randomInt(9000));
+        const rec = {
+          classCode: code,
+          className: cls.className,
+          seatNo,
+          nickname: `序號${seatNo}_尚未報到`,
+          pin,
+          googleEmail: '',
+          googleSub: '',
+          totalStars: 0,
+          stages: {},
+          customAppearance: {},
+          lastLoginAt: ''
+        };
+        db.students.push(rec);
+        added.push({ seatNo: rec.seatNo, nickname: rec.nickname, pin: rec.pin, googleEmail: '', totalStars: 0, lastLoginAt: '' });
+      }
+    }
+
+    const totalCount = db.students.filter(s => s.classCode === code).length;
+    cls.studentCount = totalCount;
+    saveLocalCloudDb(db);
+    return { ok: true, added, addedCount: added.length, totalCount, classInfo: { ...cls, studentCount: totalCount } };
+  }
+
+  if (action === 'remove_class_students') {
+    const code = String(payload.classCode || '').trim().toUpperCase();
+    const cls = db.classes.find(c => c.classCode === code);
+    if (!cls || cls.teacherId !== String(payload.teacherId)) {
+      return { ok: false, error: '無權限存取此班級或班級不存在' };
+    }
+    const classStudents = db.students.filter(s => s.classCode === code);
+    if (classStudents.length === 0) {
+      return { ok: false, error: '此班級目前沒有可刪除的學生序號' };
+    }
+
+    const targetSeats = new Set();
+    if (Array.isArray(payload.seatNos) && payload.seatNos.length > 0) {
+      payload.seatNos.forEach(raw => {
+        const sn = normalizeSeatNoLocal(raw);
+        if (sn) targetSeats.add(sn);
+      });
+    } else {
+      const trimCount = parseInt(payload.trimCount, 10) || 0;
+      const onlyPending = !!payload.onlyPending;
+      if (trimCount < 1 || trimCount > 100) {
+        return { ok: false, error: '請輸入正確的刪減人數（至少 1 位）' };
+      }
+      const candidates = classStudents
+        .slice()
+        .sort((a, b) => compareSeatNo(b.seatNo, a.seatNo))
+        .filter(s => !onlyPending || isPendingStudentRecord(s));
+      if (candidates.length === 0) {
+        return {
+          ok: false,
+          error: onlyPending
+            ? '目前沒有「尚未報到」的序號可供安全刪減！若要刪除已報到學生，請取消勾選「僅刪尚未報到」或點選名單右側「🗑️ 刪除」。'
+            : '找不到可刪減的學生序號'
+        };
+      }
+      candidates.slice(0, trimCount).forEach(s => targetSeats.add(normalizeSeatNoLocal(s.seatNo)));
+    }
+
+    if (targetSeats.size === 0) {
+      return { ok: false, error: '請指定要刪除的學生序號或刪減人數' };
+    }
+
+    const removedSeatNos = [];
+    db.students = db.students.filter(s => {
+      if (s.classCode === code && targetSeats.has(normalizeSeatNoLocal(s.seatNo))) {
+        removedSeatNos.push(normalizeSeatNoLocal(s.seatNo));
+        return false;
+      }
+      return true;
+    });
+
+    if (removedSeatNos.length === 0) {
+      return { ok: false, error: '找不到指定的學生序號' };
+    }
+    removedSeatNos.sort(compareSeatNo);
+    const totalCount = db.students.filter(s => s.classCode === code).length;
+    cls.studentCount = totalCount;
+    saveLocalCloudDb(db);
+    return { ok: true, removedSeatNos, removedCount: removedSeatNos.length, totalCount, classInfo: { ...cls, studentCount: totalCount } };
   }
 
   if (action === 'reset_student_pin') {
@@ -3107,6 +3299,52 @@ function serveStatic(req, res) {
     callMasterCloudDb('get_class_detail', { teacherId: auth.teacherId, classCode: code })
       .then(r => sendJson(res, r.ok ? 200 : 403, r))
       .catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/classes/students/add' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('add_class_students', {
+        teacherId: auth.teacherId,
+        classCode: body.classCode,
+        count: body.count,
+        specificSeatNo: body.specificSeatNo
+      });
+      if (r && !r.ok && r.error === 'UNKNOWN_ACTION') {
+        return sendJson(res, 400, {
+          ok: false,
+          needsScriptUpgrade: true,
+          error: '雲端 Google 總管試算表 Apps Script 尚未升級至 v0.08，尚不支援「新增／刪減班級人數」！請管理者更新總管 Apps Script（詳見 v0.08 升級教學）並重新部署新版本。'
+        });
+      }
+      sendJson(res, r && r.ok ? 200 : 400, r || { ok: false, error: '新增人數失敗' });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
+    return;
+  }
+
+  if (reqUrl === '/api/teacher/classes/students/remove' && req.method === 'POST') {
+    const auth = verifyTeacherToken(req);
+    if (!auth) return sendJson(res, 401, { ok: false, error: '請先登入老師後台' });
+    readJsonBody(req).then(async (body) => {
+      const r = await callMasterCloudDb('remove_class_students', {
+        teacherId: auth.teacherId,
+        classCode: body.classCode,
+        seatNos: body.seatNos,
+        trimCount: body.trimCount,
+        onlyPending: !!body.onlyPending
+      });
+      if (r && !r.ok && r.error === 'UNKNOWN_ACTION') {
+        return sendJson(res, 400, {
+          ok: false,
+          needsScriptUpgrade: true,
+          error: '雲端 Google 總管試算表 Apps Script 尚未升級至 v0.08，尚不支援「新增／刪減班級人數」！請管理者更新總管 Apps Script（詳見 v0.08 升級教學）並重新部署新版本。'
+        });
+      }
+      if (r && r.ok) invalidateLeaderboardCache(body.classCode);
+      sendJson(res, r && r.ok ? 200 : 400, r || { ok: false, error: '刪減人數失敗' });
+    }).catch(err => sendJson(res, 400, { ok: false, error: err.message }));
     return;
   }
 
