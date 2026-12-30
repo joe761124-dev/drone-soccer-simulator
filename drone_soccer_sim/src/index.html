@@ -1631,6 +1631,7 @@ button { cursor: pointer; }
                 margin-top: 0 !important;
                 max-width: 100% !important;
             }
+            #arcade-sub-sp-match3v3,
             #arcade-sub-sp-campaign,
             #arcade-sub-sp-exam,
             #arcade-sub-sp-striker,
@@ -1639,12 +1640,14 @@ button { cursor: pointer; }
                 padding-top: 2px !important;
                 padding-bottom: 2px !important;
             }
+            #arcade-sub-sp-match3v3 > *,
             #arcade-sub-sp-campaign > *,
             #arcade-sub-sp-exam > *,
             #arcade-sub-sp-striker > *,
             #arcade-sub-sp-defender > * {
                 margin-top: 5px !important;
             }
+            #arcade-sub-sp-match3v3 > :first-child,
             #arcade-sub-sp-campaign > :first-child,
             #arcade-sub-sp-exam > :first-child,
             #arcade-sub-sp-striker > :first-child,
@@ -2669,7 +2672,7 @@ button { cursor: pointer; }
                     <div class="font-black text-emerald-300">➕ 一鍵建立新班級（輸入人數即自動產出序號 01～N 的專屬 4 碼登入碼）</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input id="tp-new-class-name" type="text" maxlength="24" required placeholder="班級名稱（例如：601 班）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
-                        <input id="tp-new-class-count" type="number" min="0" max="60" value="30" placeholder="班級人數（如 30）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                        <input id="tp-new-class-count" type="number" min="0" max="100" value="30" placeholder="班級人數（如 30）" class="bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-bold text-white focus:outline-none" />
                         <input id="tp-new-class-code" type="text" maxlength="6" placeholder="自訂 4 碼代碼（留空隨機）" class="bg-slate-950 border border-slate-600 focus:border-amber-400 rounded-full px-3.5 py-1.5 text-xs font-black mono text-amber-200 uppercase focus:outline-none" />
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2693,11 +2696,15 @@ button { cursor: pointer; }
                 <!-- 選中班級的快捷操作列 + 3 大頁籤 -->
                 <div id="tp-class-detail-panel" class="hidden space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 rounded-2xl px-3.5 py-2 border border-slate-700 text-xs">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span id="tp-selected-class-title" class="text-sm font-black text-white">601 班</span>
                             <span id="tp-selected-class-code" class="mono font-black px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">代碼：----</span>
+                            <span id="tp-selected-class-count" class="mono font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">👥 0 人</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btn-tp-toggle-roster" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleRosterManageBox()" class="px-3 py-1 rounded-full font-black text-slate-950 transition shadow" style="background:linear-gradient(90deg,#34d399,#38bdf8);">
+                                👥 新增／刪減人數
+                            </button>
                             <button type="button" id="btn-tp-show-qr" onclick="window.TeacherPortalUI && window.TeacherPortalUI.openSelectedClassQr()" class="px-3 py-1 rounded-full font-black text-slate-950 transition shadow" style="background:linear-gradient(90deg,#fbbf24,#f59e0b);">
                                 📺 投影 QR 碼
                             </button>
@@ -2710,6 +2717,61 @@ button { cursor: pointer; }
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.refreshSelectedClass()" class="px-2.5 py-1 rounded-full font-black text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
                                 🔄 重整
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- 班級人數新增／刪減管理抽屜 -->
+                    <div id="tp-roster-manage-box" class="hidden bg-slate-900/95 rounded-2xl p-3.5 border-2 border-emerald-400/60 space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-black text-emerald-300 text-sm">👥 班級人數調整（新增／刪減序號與登入碼）</span>
+                                <span id="tp-roster-summary-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-600">目前 0 人</span>
+                            </div>
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleRosterManageBox(false)" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition">
+                                收合
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            <!-- 左：新增人數 -->
+                            <div class="bg-slate-950/85 rounded-xl p-3 border border-emerald-500/40 space-y-2">
+                                <div class="font-black text-emerald-300">➕ 新增學生人數（自動產生 4 碼登入碼）</div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-slate-300 font-bold">新增</span>
+                                    <input id="tp-add-stu-count" type="number" min="1" max="60" value="1" oninput="window.TeacherPortalUI && window.TeacherPortalUI.updateRosterPreview()" class="w-16 bg-slate-900 border border-emerald-400/60 rounded-full px-2.5 py-1 text-center font-black mono text-white focus:outline-none" />
+                                    <span class="text-slate-300 font-bold">位</span>
+                                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.quickSetRosterCount('add', 1)" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-emerald-600 text-emerald-200 font-black transition">+1</button>
+                                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.quickSetRosterCount('add', 5)" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-emerald-600 text-emerald-200 font-black transition">+5</button>
+                                    <input id="tp-add-stu-seat" type="text" maxlength="8" oninput="window.TeacherPortalUI && window.TeacherPortalUI.updateRosterPreview()" placeholder="指定序號（留空自動順編）" class="flex-1 min-w-[140px] bg-slate-900 border border-slate-600 focus:border-emerald-400 rounded-full px-3 py-1 text-[11px] font-bold mono text-amber-200 focus:outline-none" />
+                                </div>
+                                <div id="tp-add-stu-preview" class="text-[11px] font-bold text-slate-300 leading-snug">將自動接續新增 1 位學生序號</div>
+                                <div class="flex justify-end">
+                                    <button type="button" id="btn-tp-add-students" onclick="window.TeacherPortalUI && window.TeacherPortalUI.submitAddStudents()" class="px-4 py-1.5 rounded-full font-black text-slate-950 shadow transition" style="background:linear-gradient(90deg,#10b981,#34d399);">
+                                        ➕ 確認新增
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- 右：刪減人數 -->
+                            <div class="bg-slate-950/85 rounded-xl p-3 border border-rose-500/40 space-y-2">
+                                <div class="font-black text-rose-300">➖ 減少班級人數（從尾端批次刪減）</div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-slate-300 font-bold">刪減</span>
+                                    <input id="tp-remove-stu-count" type="number" min="1" max="100" value="1" oninput="window.TeacherPortalUI && window.TeacherPortalUI.updateRosterPreview()" class="w-16 bg-slate-900 border border-rose-400/60 rounded-full px-2.5 py-1 text-center font-black mono text-white focus:outline-none" />
+                                    <span class="text-slate-300 font-bold">位</span>
+                                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.quickSetRosterCount('remove', 1)" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-rose-600 text-rose-200 font-black transition">-1</button>
+                                    <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.quickSetRosterCount('remove', 5)" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-rose-600 text-rose-200 font-black transition">-5</button>
+                                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-amber-200 cursor-pointer ml-1">
+                                        <input id="tp-remove-only-pending" type="checkbox" checked onchange="window.TeacherPortalUI && window.TeacherPortalUI.updateRosterPreview()" class="accent-emerald-400 w-3.5 h-3.5" />
+                                        <span>🛡️ 僅刪尚未報到</span>
+                                    </label>
+                                </div>
+                                <div id="tp-remove-stu-preview" class="text-[11px] font-bold text-slate-300 leading-snug">將從尾端安全刪減 1 位未報到序號</div>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-[10px] text-slate-400">💡 單筆精準移除請點下方名單「🗑️ 刪除」</span>
+                                    <button type="button" id="btn-tp-remove-students" onclick="window.TeacherPortalUI && window.TeacherPortalUI.submitTrimStudents()" class="px-4 py-1.5 rounded-full font-black text-white bg-rose-600 hover:bg-rose-500 shadow transition">
+                                        ➖ 確認刪減
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -3559,7 +3621,7 @@ button { cursor: pointer; }
                 </div>
             </div>
             <div class="w-full space-y-2 flex flex-col items-center">
-                <button type="button" id="btn-sp-match3v3" onclick="window.ArcadeUI && window.ArcadeUI.quickStartSingle3v3()" class="arcade-pill-btn">
+                <button type="button" id="btn-sp-match3v3" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_match3v3')" class="arcade-pill-btn">
                     ⚽ 單機 3 vs 3 足球比賽
                 </button>
                 <button type="button" id="btn-sp-campaign" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('sp_campaign')" class="arcade-pill-btn flex items-center justify-between px-6">
@@ -3579,6 +3641,73 @@ button { cursor: pointer; }
                     <span id="cat-star-defender" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60">⭐ 0 / 12</span>
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('hub')" class="arcade-pill-btn-back mt-1">
+                    返 回
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+             SCREEN 2A-0: 單機 3 vs 3 足球比賽設定（選球機規格、攻擊手/防守員角色、4 階 AI 難度）
+             ================================================================== -->
+        <div id="arcade-sub-sp-match3v3" class="hidden w-full max-w-xl mx-auto my-auto flex flex-col items-center space-y-2.5 py-2 px-2">
+            <h2 class="arcade-big-title mb-0" style="margin-bottom: 2px;">
+                單 機 3 vs 3 足 球 賽
+            </h2>
+            <div class="w-full max-w-md grid grid-cols-2 gap-2.5 bg-slate-950/80 p-1.5 rounded-full border-2 border-slate-600/80 shadow-xl">
+                <button type="button" onclick="window.selectSubclassCard && window.selectSubclassCard('F9A-A')" class="quick-subclass-btn-a py-1.5 px-3 rounded-full border-2 border-sky-400 bg-sky-500/30 text-white font-black text-sm text-center transition">
+                    40cm 大球機模式
+                </button>
+                <button type="button" onclick="window.selectSubclassCard && window.selectSubclassCard('F9A-B')" class="quick-subclass-btn-b py-1.5 px-3 rounded-full border-2 border-slate-600 bg-slate-900/80 text-slate-300 font-black text-sm text-center transition">
+                    20cm 小球機模式
+                </button>
+            </div>
+
+            <div class="glass-panel w-full rounded-3xl p-3.5 border-2 border-slate-600/80 space-y-3">
+                <!-- 1. 選擇擔任角色（攻擊手 / 防守員） -->
+                <div class="space-y-1.5">
+                    <div class="text-xs font-black text-sky-300 text-center">🎮 選擇您在紅隊擔任的角色：</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-sp3v3-role-striker" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Role('STRIKER')" class="mp-opt-btn active-emerald py-2 px-3 text-sm">
+                            ⚔️ 擔任攻擊手 (Striker)
+                        </button>
+                        <button type="button" id="btn-sp3v3-role-defender" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Role('DEFENDER')" class="mp-opt-btn py-2 px-3 text-sm">
+                            🛡️ 擔任防守員 (Defender)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. 選擇 AI 電腦難度（簡單 / 中等 / 困難 / 地獄，預設中等） -->
+                <div class="space-y-1.5">
+                    <div class="text-xs font-black text-amber-300 text-center">🤖 選擇電腦 AI 難度（紅藍雙方 AI 同步套用）：</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" data-sp3v3-diff="EASY" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Diff('EASY')" class="sp3v3-diff-btn mp-opt-btn py-2 px-2 flex flex-col items-center">
+                            <span class="text-sm font-black">🟢 簡單</span>
+                            <span class="text-[10px] opacity-85 mt-0.5">10軌跡 · 10~15球</span>
+                        </button>
+                        <button type="button" data-sp3v3-diff="BASIC" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Diff('BASIC')" class="sp3v3-diff-btn mp-opt-btn active-sky py-2 px-2 flex flex-col items-center">
+                            <span class="text-sm font-black">🔵 中等</span>
+                            <span class="text-[10px] opacity-85 mt-0.5">15軌跡 · 15~25球</span>
+                        </button>
+                        <button type="button" data-sp3v3-diff="HARD" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Diff('HARD')" class="sp3v3-diff-btn mp-opt-btn py-2 px-2 flex flex-col items-center">
+                            <span class="text-sm font-black">🟠 困難</span>
+                            <span class="text-[10px] opacity-85 mt-0.5">無限軌跡 · 25~35球</span>
+                        </button>
+                        <button type="button" data-sp3v3-diff="BOSS" onclick="window.ArcadeUI && window.ArcadeUI.setSingle3v3Diff('BOSS')" class="sp3v3-diff-btn mp-opt-btn py-2 px-2 flex flex-col items-center">
+                            <span class="text-sm font-black">🔴 地獄</span>
+                            <span class="text-[10px] opacity-85 mt-0.5">無限戰術 · 35球+</span>
+                        </button>
+                    </div>
+                    <div id="sp3v3-diff-desc" class="text-[11px] font-bold text-slate-200 bg-slate-950/85 border border-slate-700/80 rounded-xl px-3 py-2 text-center leading-relaxed">
+                        15 種攻防軌跡｜3 分約 15~25 球｜含雙門前與一守一阻（1 機守門 + 1 機阻擋攻擊手）
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartSingle3v3()" class="arcade-pill-btn py-2.5 px-8 text-base" style="max-width:260px;border-color:rgba(16,185,129,0.85) !important;">
+                    🚀 開 始 3 vs 3 比 賽
+                </button>
+                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.openSubScreen('single')" class="arcade-pill-btn-back py-2.5 px-6 text-sm" style="max-width:160px;">
                     返 回
                 </button>
             </div>
@@ -3760,6 +3889,15 @@ button { cursor: pointer; }
                     20cm 小球機模式
                 </button>
             </div>
+            <div class="w-full max-w-2xl bg-slate-950/85 px-3.5 py-2 rounded-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-amber-300">🤖 1v1 罰球 / 攻守交換 AI 難度：</span>
+                <div class="grid grid-cols-4 gap-1.5 flex-1 min-w-[240px] max-w-sm">
+                    <button type="button" data-striker-diff="EASY" onclick="window.ArcadeUI && window.ArcadeUI.setStrikerAiDiff('EASY')" class="striker-diff-btn py-1 px-2 rounded-full border border-slate-600 bg-slate-900 text-slate-300 font-black text-xs transition">🟢 簡單</button>
+                    <button type="button" data-striker-diff="BASIC" onclick="window.ArcadeUI && window.ArcadeUI.setStrikerAiDiff('BASIC')" class="striker-diff-btn py-1 px-2 rounded-full border-2 border-sky-400 bg-sky-500/30 text-white font-black text-xs transition">🔵 中等</button>
+                    <button type="button" data-striker-diff="HARD" onclick="window.ArcadeUI && window.ArcadeUI.setStrikerAiDiff('HARD')" class="striker-diff-btn py-1 px-2 rounded-full border border-slate-600 bg-slate-900 text-slate-300 font-black text-xs transition">🟠 困難</button>
+                    <button type="button" data-striker-diff="BOSS" onclick="window.ArcadeUI && window.ArcadeUI.setStrikerAiDiff('BOSS')" class="striker-diff-btn py-1 px-2 rounded-full border border-slate-600 bg-slate-900 text-slate-300 font-black text-xs transition">🔴 地獄</button>
+                </div>
+            </div>
             <div class="w-full max-w-2xl space-y-2.5">
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_SHOOTING')" class="arcade-pill-btn max-w-none flex items-center justify-between px-6 py-3">
                     <div class="text-left">
@@ -3768,10 +3906,10 @@ button { cursor: pointer; }
                     </div>
                     <span id="stage-star-DRILL_SHOOTING" class="shrink-0 whitespace-nowrap text-xs font-black mono px-3 py-1 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆ 未挑戰</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('PENALTY_SHOT')" class="arcade-pill-btn max-w-none flex items-center justify-between px-6 py-3">
+                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('PENALTY_SHOT', window.ArcadeUI.getStrikerAiDiff())" class="arcade-pill-btn max-w-none flex items-center justify-between px-6 py-3">
                     <div class="text-left">
                         <div class="text-lg sm:text-xl font-black text-white leading-tight tracking-normal">⚡ 1 vs 1 限時罰球 (10 秒突破守門員)</div>
-                        <div class="text-xs font-bold text-amber-200 tracking-normal mt-0.5">單發突破 AI 守門員 ｜ ★≤10秒破門 ｜ ★★≤7秒 ｜ ★★★≤4.5秒</div>
+                        <div class="text-xs font-bold text-amber-200 tracking-normal mt-0.5">單發突破 AI 守門員（預設中等）｜ ★≤10秒破門 ｜ ★★≤7秒 ｜ ★★★≤4.5秒</div>
                     </div>
                     <span id="stage-star-PENALTY_SHOT" class="shrink-0 whitespace-nowrap text-xs font-black mono px-3 py-1 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆ 未挑戰</span>
                 </button>
@@ -3782,10 +3920,10 @@ button { cursor: pointer; }
                     </div>
                     <span id="stage-star-DRILL_TIMED_1MIN" class="shrink-0 whitespace-nowrap text-xs font-black mono px-3 py-1 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆ 未挑戰</span>
                 </button>
-                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('MP_1V1_DUEL')" class="arcade-pill-btn max-w-none flex items-center justify-between px-6 py-3">
+                <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('MP_1V1_DUEL', window.ArcadeUI.getStrikerAiDiff())" class="arcade-pill-btn max-w-none flex items-center justify-between px-6 py-3">
                     <div class="text-left">
                         <div class="text-lg sm:text-xl font-black text-white leading-tight tracking-normal">⚔️ 1 vs 1 雙局攻守交換賽 (兩場各 1 分鐘)</div>
-                        <div class="text-xs font-bold text-amber-200 tracking-normal mt-0.5">第 1 場攻 1 分鐘 ＋ 第 2 場攻守互換 1 分鐘 ｜ 比較攻擊進球數決勝負</div>
+                        <div class="text-xs font-bold text-amber-200 tracking-normal mt-0.5">第 1 場攻 1 分鐘 ＋ 第 2 場攻守互換 1 分鐘（預設中等，可切換 4 檔難度）</div>
                     </div>
                     <span class="shrink-0 whitespace-nowrap text-xs font-black mono px-3 py-1 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">雙局對抗</span>
                 </button>
@@ -3818,29 +3956,29 @@ button { cursor: pointer; }
             <div class="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_DEFENSE', 'EASY')" class="arcade-pill-btn max-w-none flex items-center justify-between px-5 py-2.5 text-base">
                     <div class="text-left">
-                        <div class="leading-tight">🟢 簡 單 難 度 (攔截3球)</div>
-                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">★完賽 ｜ ★★≤50秒 ｜ ★★★≤30秒</div>
+                        <div class="leading-tight">🟢 簡 單 難 度 (10種軌跡)</div>
+                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">攔截3球 ｜ ★完賽 ｜ ★★≤50秒 ｜ ★★★≤30秒</div>
                     </div>
                     <span id="stage-star-DRILL_DEFENSE_EASY" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆</span>
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_DEFENSE', 'BASIC')" class="arcade-pill-btn max-w-none flex items-center justify-between px-5 py-2.5 text-base">
                     <div class="text-left">
-                        <div class="leading-tight">🔵 基 礎 難 度 (攔截3球)</div>
-                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">★完賽 ｜ ★★≤55秒 ｜ ★★★≤35秒</div>
+                        <div class="leading-tight">🔵 中 等 難 度 (15種軌跡)</div>
+                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">攔截3球 ｜ ★完賽 ｜ ★★≤55秒 ｜ ★★★≤35秒</div>
                     </div>
                     <span id="stage-star-DRILL_DEFENSE_BASIC" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆</span>
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_DEFENSE', 'HARD')" class="arcade-pill-btn max-w-none flex items-center justify-between px-5 py-2.5 text-base">
                     <div class="text-left">
-                        <div class="leading-tight">🟠 困 難 難 度 (攔截3球)</div>
-                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">★完賽 ｜ ★★≤65秒 ｜ ★★★≤40秒</div>
+                        <div class="leading-tight">🟠 困 難 難 度 (無限軌跡)</div>
+                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">攔截3球 ｜ ★完賽 ｜ ★★≤65秒 ｜ ★★★≤40秒</div>
                     </div>
                     <span id="stage-star-DRILL_DEFENSE_HARD" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆</span>
                 </button>
                 <button type="button" onclick="window.ArcadeUI && window.ArcadeUI.quickStartDrill('DRILL_DEFENSE', 'BOSS')" class="arcade-pill-btn max-w-none flex items-center justify-between px-5 py-2.5 text-base">
                     <div class="text-left">
-                        <div class="leading-tight">🔴 魔 王 難 度 (攔截3球)</div>
-                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">★完賽 ｜ ★★≤75秒 ｜ ★★★≤48秒</div>
+                        <div class="leading-tight">🔴 地 獄 難 度 (極限變招)</div>
+                        <div class="text-[10px] font-bold text-amber-200 tracking-normal mt-0.5">攔截3球 ｜ ★完賽 ｜ ★★≤75秒 ｜ ★★★≤48秒</div>
                     </div>
                     <span id="stage-star-DRILL_DEFENSE_BOSS" class="text-xs font-black mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-600">☆☆☆</span>
                 </button>
@@ -4030,6 +4168,17 @@ button { cursor: pointer; }
                     </div>
                 </div>
 
+                <!-- 4.5 補位 AI 難度（3v3 / 1v1 空位由電腦補位時生效，預設中等） -->
+                <div id="create-ai-diff-section" class="space-y-1">
+                    <div class="text-xs font-black text-emerald-300">🤖 補位電腦 AI 難度（預設中等）：</div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" id="btn-create-diff-EASY" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateDifficulty('EASY')" class="mp-opt-btn" style="padding:6px 8px;">🟢 簡單</button>
+                        <button type="button" id="btn-create-diff-BASIC" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateDifficulty('BASIC')" class="mp-opt-btn active-sky" style="padding:6px 8px;">🔵 中等</button>
+                        <button type="button" id="btn-create-diff-HARD" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateDifficulty('HARD')" class="mp-opt-btn" style="padding:6px 8px;">🟠 困難</button>
+                        <button type="button" id="btn-create-diff-BOSS" onclick="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.setCreateDifficulty('BOSS')" class="mp-opt-btn" style="padding:6px 8px;">🔴 地獄</button>
+                    </div>
+                </div>
+
                 <!-- 5. 是否設定密碼 -->
                 <div class="space-y-1">
                     <div class="text-xs font-black text-sky-300">🔐 房間密碼設定：</div>
@@ -4074,6 +4223,7 @@ button { cursor: pointer; }
                             <span id="mp-room-tag-mode" class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">足球賽</span>
                             <span id="mp-room-tag-arena" class="px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/50">🏟️ 銀白專業競技場</span>
                             <span id="mp-room-tag-foul" class="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/50">無罰球</span>
+                            <span id="mp-room-tag-diff" class="px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/50">🤖 AI：中等</span>
                         </div>
                     </div>
                     <div class="text-right">
@@ -4082,16 +4232,27 @@ button { cursor: pointer; }
                     </div>
                 </div>
 
-                <!-- 房間場地選擇列（精簡下拉選單：房主可切換同步全房，背景場地即時更換） -->
+                <!-- 房間場地與補位 AI 難度選擇列（房主可切換同步全房） -->
                 <div id="mp-room-arena-bar" class="bg-slate-950/80 rounded-2xl px-3.5 py-2 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                        <label for="select-mp-room-arena" class="text-xs font-black text-sky-300 whitespace-nowrap">🏟️ 比賽場地：</label>
-                        <select id="select-mp-room-arena" onchange="window.ArenaSelectorUI && window.ArenaSelectorUI.selectMpRoomArena(this.value)" class="mp-arena-select" style="max-width: 240px; padding: 5px 12px; font-size: 0.85rem;">
-                            <option value="arena_silver">銀白專業競技場</option>
-                            <option value="arena_esports">電競極速競技場</option>
-                            <option value="arena_aerospace">航太科技基地</option>
-                            <option value="arena_championship">國際錦標賽競技場</option>
-                        </select>
+                    <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[200px]">
+                        <div class="flex items-center gap-1.5">
+                            <label for="select-mp-room-arena" class="text-xs font-black text-sky-300 whitespace-nowrap">🏟️ 比賽場地：</label>
+                            <select id="select-mp-room-arena" onchange="window.ArenaSelectorUI && window.ArenaSelectorUI.selectMpRoomArena(this.value)" class="mp-arena-select" style="max-width: 195px; padding: 5px 10px; font-size: 0.82rem;">
+                                <option value="arena_silver">銀白專業競技場</option>
+                                <option value="arena_esports">電競極速競技場</option>
+                                <option value="arena_aerospace">航太科技基地</option>
+                                <option value="arena_championship">國際錦標賽競技場</option>
+                            </select>
+                        </div>
+                        <div id="mp-room-diff-select-wrap" class="flex items-center gap-1.5">
+                            <label for="select-mp-room-diff" class="text-xs font-black text-emerald-300 whitespace-nowrap">🤖 補位 AI：</label>
+                            <select id="select-mp-room-diff" onchange="window.MultiplayerLobbyUI && window.MultiplayerLobbyUI.selectMpRoomDifficulty(this.value)" class="mp-arena-select" style="max-width: 130px; padding: 5px 10px; font-size: 0.82rem;">
+                                <option value="EASY">🟢 簡單</option>
+                                <option value="BASIC" selected>🔵 中等</option>
+                                <option value="HARD">🟠 困難</option>
+                                <option value="BOSS">🔴 地獄</option>
+                            </select>
+                        </div>
                     </div>
                     <span id="mp-room-arena-lock-hint" class="text-[11px] font-bold text-slate-400">👑 房主可切換</span>
                 </div>
@@ -12238,15 +12399,18 @@ button { cursor: pointer; }
             }
 
             const redCount = teamSize;
+            const isSingleDefRole = (mode === 'MATCH' && !(window.lanManager && window.lanManager.isLanMatch) && window.singleMatchPlayerRole === 'DEFENDER' && redCount >= 2);
             for (let i = 0; i < redCount; i++) {
                 const role = i === 0 ? 'STRIKER' : 'DEFENDER';
                 const zOffset = (i - (redCount - 1) / 2) * (currentSpec.ballDiameter * 1.45);
                 const pos = new THREE.Vector3(-startX, R, zOffset);
-                const isDefaultLocalPilot = (i === 0 && !(window.lanManager && window.lanManager.isLanMatch && window.lanManager.mySeat !== 'RED_0'));
+                const isDefaultLocalPilot = isSingleDefRole
+                    ? (i === 1)
+                    : (i === 0 && !(window.lanManager && window.lanManager.isLanMatch && window.lanManager.mySeat !== 'RED_0'));
                 const drone = new DroneBall(`RED_${i}`, 'RED', role, pos, currentSpec, isDefaultLocalPilot ? playerCustomAppearance : null);
                 drone.homeSpawnPos = pos.clone();
                 allDrones.push(drone);
-                if (i === 0) playerDrone = drone;
+                if (isSingleDefRole ? (i === 1) : (i === 0)) playerDrone = drone;
             }
 
             if (teamSize > 1) {
@@ -12531,6 +12695,7 @@ button { cursor: pointer; }
                         title: 'arcade-title-screen',
                         hub: 'arcade-main-hub',
                         single: 'arcade-sub-single',
+                        sp_match3v3: 'arcade-sub-sp-match3v3',
                         sp_campaign: 'arcade-sub-sp-campaign',
                         sp_exam: 'arcade-sub-sp-exam',
                         sp_striker: 'arcade-sub-sp-striker',
@@ -13891,76 +14056,163 @@ button { cursor: pointer; }
         }
 
         /**************************************************************************
-         * 10. 四階段循序漸進 AI 難度系統與專項訓練關卡管理器 (任務 2)
+         * 10. 四階段 AI 難度系統（簡單 / 中等 / 困難 / 地獄）與專項訓練關卡管理器
+         *     - 內部鍵值沿用 EASY / BASIC / HARD / BOSS 保持雲端星等與排行榜 100% 相容
+         *     - 攻擊手軌跡：簡單 10 種 / 中等 15 種 / 困難 無限制 / 地獄 無限制＋極限變招
+         *     - 實戰 3 分鐘目標進球（含防守干擾）：簡單 10~15 / 中等 15~25 / 困難 25~35 / 地獄 35+
+         *     - 防守員陣型：簡單(雙門前一前一後/一左一右) / 中等(+一守一阻) / 困難(+下緣蓄力伏擊上衝) / 地獄(+上緣下壓/鉗形夾擊/主動出擊/護衛開路)
          **************************************************************************/
         const AI_DIFFICULTIES = {
             EASY: {
                 key: 'EASY',
-                name: '簡單 (Easy — 新手陪練)',
-                badge: '🟢 簡單 45%',
+                shortName: '簡單',
+                name: '簡單 (10種軌跡)',
+                badge: '🟢 簡單',
                 badgeClass: 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50',
+                trajectoryLimit: 10,
                 speedMultiplier: 0.45,
-                reactionDelayMs: 650,
-                randomDriftRadius: 0.45,
-                randomDriftFreq: 1.4,
-                aimPauseDuration: 1.20,
+                reactionDelayMs: 520,
+                randomDriftRadius: 0.20,
+                randomDriftFreq: 1.15,
+                aimPauseDuration: 0.72,
+                reloadPause: 0.85,
                 predictLeadTime: 0.0,
+                // 3v3 / 1v1 競賽攻擊手參數（以 40cm 場地為基準，自動依雙規格實際航距與門環寬裕度校準至 20cm）
+                matchApproachSpd: 1.55,
+                matchChargeSpd: 2.10,
+                matchRetreatSpd: 1.75,
+                rimBumpChance: 0.74,
+                retryClipChance: 0.42,
+                aimJitter: 0.24,
+                maxRetries: 2,
+                retryAdjustSec: 1.05,
+                // 防守攔截模式（DRILL_DEFENSE）獨立調校：以進攻軌跡、速度與假動作區分難度
+                drillApproachSpd: 2.45,
+                drillChargeSpd: 3.35,
+                drillRetreatSpd: 4.40,
+                drillAimPause: 0.50,
+                // 防守員參數
+                defSpeedScale: 0.42,
+                defTacticsPool: ['DUAL_FRONT_BACK', 'DUAL_LEFT_RIGHT'],
                 dualEscortTactics: false,
                 curvedDiveShot: false,
                 activeHarassment: false,
+                allowAmbush: false,
+                allowTopAmbush: false,
+                allowPincer: false,
                 extremeClear: false,
-                desc: '速度 45% | 延遲 650ms | 攻方門前停頓 1.2 秒瞄準，防守不封死角'
+                desc: '10 種固定攻防軌跡｜3 分約 10~15 球｜攻手偶爾擦框再調整｜雙機門前（一前一後 / 一左一右）'
             },
             BASIC: {
                 key: 'BASIC',
-                name: '基礎 (Basic — 校隊標準)',
-                badge: '🔵 基礎 75%',
+                shortName: '中等',
+                name: '中等 (15種軌跡)',
+                badge: '🔵 中等',
                 badgeClass: 'bg-sky-500/25 text-sky-200 border border-sky-400/50',
-                speedMultiplier: 0.75,
-                reactionDelayMs: 300,
-                randomDriftRadius: 0.16,
-                randomDriftFreq: 0.9,
-                aimPauseDuration: 0.25,
-                predictLeadTime: 0.15,
+                trajectoryLimit: 15,
+                speedMultiplier: 0.72,
+                reactionDelayMs: 280,
+                randomDriftRadius: 0.10,
+                randomDriftFreq: 0.90,
+                aimPauseDuration: 0.40,
+                reloadPause: 0.62,
+                predictLeadTime: 0.16,
+                matchApproachSpd: 2.55,
+                matchChargeSpd: 3.35,
+                matchRetreatSpd: 2.90,
+                rimBumpChance: 0.52,
+                retryClipChance: 0.22,
+                aimJitter: 0.13,
+                maxRetries: 2,
+                retryAdjustSec: 0.72,
+                drillApproachSpd: 3.85,
+                drillChargeSpd: 5.05,
+                drillRetreatSpd: 5.50,
+                drillAimPause: 0.22,
+                defSpeedScale: 0.68,
+                defTacticsPool: ['DUAL_FRONT_BACK', 'DUAL_LEFT_RIGHT', 'ONE_GUARD_ONE_PRESS'],
                 dualEscortTactics: false,
                 curvedDiveShot: false,
                 activeHarassment: false,
+                allowAmbush: false,
+                allowTopAmbush: false,
+                allowPincer: false,
                 extremeClear: false,
-                desc: '速度 75% | 延遲 300ms | 守門員水平跟隨卡位與標準退回中線 Clear'
+                desc: '15 種攻防軌跡｜3 分約 15~25 球｜含雙門前與一守一阻（1 機守門 + 1 機阻擋攻擊手）'
             },
             HARD: {
                 key: 'HARD',
-                name: '困難 (Hard — 區域錦標賽)',
-                badge: '🟠 困難 105%',
+                shortName: '困難',
+                name: '困難 (無限軌跡)',
+                badge: '🟠 困難',
                 badgeClass: 'bg-amber-500/25 text-amber-200 border border-amber-400/50',
-                speedMultiplier: 1.05,
+                trajectoryLimit: Infinity,
+                speedMultiplier: 1.02,
                 reactionDelayMs: 120,
-                randomDriftRadius: 0.05,
-                randomDriftFreq: 0.5,
-                aimPauseDuration: 0.0,
-                predictLeadTime: 0.48,
-                dualEscortTactics: true,
-                curvedDiveShot: false,
+                randomDriftRadius: 0.04,
+                randomDriftFreq: 0.60,
+                aimPauseDuration: 0.08,
+                reloadPause: 0.26,
+                predictLeadTime: 0.38,
+                matchApproachSpd: 5.85,
+                matchChargeSpd: 7.75,
+                matchRetreatSpd: 7.10,
+                rimBumpChance: 0.12,
+                retryClipChance: 0.0,
+                aimJitter: 0.03,
+                maxRetries: 1,
+                retryAdjustSec: 0.32,
+                drillApproachSpd: 5.75,
+                drillChargeSpd: 7.35,
+                drillRetreatSpd: 7.00,
+                drillAimPause: 0.0,
+                defSpeedScale: 0.94,
+                defTacticsPool: ['DUAL_FRONT_BACK', 'DUAL_LEFT_RIGHT', 'ONE_GUARD_ONE_PRESS', 'UNDER_GOAL_AMBUSH'],
+                dualEscortTactics: false,
+                curvedDiveShot: true,
                 activeHarassment: true,
+                allowAmbush: true,
+                allowTopAmbush: false,
+                allowPincer: false,
                 extremeClear: false,
-                desc: '速度 105% | 延遲 120ms | 速度向量預判攔截 + 雙機掩護戰術'
+                desc: '無限制動態軌跡｜3 分約 25~35 球｜含門前下緣蓄力伏擊上衝撞飛攻擊手'
             },
             BOSS: {
                 key: 'BOSS',
-                name: '魔王 (Boss / Pro — FAI 世界盃)',
-                badge: '🔴 魔王 135%',
+                shortName: '地獄',
+                name: '地獄 (無限全戰術)',
+                badge: '🔴 地獄',
                 badgeClass: 'bg-rose-500/30 text-rose-200 border border-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.5)]',
+                trajectoryLimit: Infinity,
                 speedMultiplier: 1.35,
-                reactionDelayMs: 30,
+                reactionDelayMs: 35,
                 randomDriftRadius: 0.0,
                 randomDriftFreq: 0.0,
                 aimPauseDuration: 0.0,
-                predictLeadTime: 0.70,
+                reloadPause: 0.04,
+                predictLeadTime: 0.58,
+                matchApproachSpd: 8.40,
+                matchChargeSpd: 10.40,
+                matchRetreatSpd: 10.20,
+                rimBumpChance: 0.0,
+                retryClipChance: 0.0,
+                aimJitter: 0.005,
+                maxRetries: 1,
+                retryAdjustSec: 0.18,
+                drillApproachSpd: 7.80,
+                drillChargeSpd: 9.80,
+                drillRetreatSpd: 8.60,
+                drillAimPause: 0.0,
+                defSpeedScale: 1.18,
+                defTacticsPool: ['DUAL_FRONT_BACK', 'DUAL_LEFT_RIGHT', 'ONE_GUARD_ONE_PRESS', 'UNDER_GOAL_AMBUSH', 'TOP_DIVE_AMBUSH', 'PINCER_TRAP', 'AGGRESSIVE_RUSH', 'ESCORT_BLOCK'],
                 dualEscortTactics: true,
                 curvedDiveShot: true,
                 activeHarassment: true,
+                allowAmbush: true,
+                allowTopAmbush: true,
+                allowPincer: true,
                 extremeClear: true,
-                desc: '速度 135% | 延遲 30ms | 高速弧線切入射門、死角閃避與極限折返 Clear'
+                desc: '無限制極限變招｜3 分 35 球以上｜隨機全防守戰術（下緣伏擊/上緣下壓/鉗形夾擊/主動出擊/護衛開路）'
             }
         };
 
@@ -14119,25 +14371,25 @@ button { cursor: pointer; }
                 title: '防守攔截 (簡單難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: 'DRILL_DEFENSE', nextDiff: 'BASIC',
                 metricType: 'TIME', threeStarSec: 30, twoStarSec: 50,
                 criteriaText: '★完賽 ｜ ★★≤50秒 ｜ ★★★≤30秒',
-                star1Desc: '於門前成功攔截 3 次 AI 射門', star2Desc: '總耗時 ≤ 50 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 30 秒零失球完封攔截'
+                star1Desc: '於門前成功攔截 3 次簡單 AI 射門（10種軌跡）', star2Desc: '總耗時 ≤ 50 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 30 秒零失球完封攔截'
             },
             DRILL_DEFENSE_BASIC: {
-                title: '防守攔截 (基礎難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: 'DRILL_DEFENSE', nextDiff: 'HARD',
+                title: '防守攔截 (中等難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: 'DRILL_DEFENSE', nextDiff: 'HARD',
                 metricType: 'TIME', threeStarSec: 35, twoStarSec: 55,
                 criteriaText: '★完賽 ｜ ★★≤55秒 ｜ ★★★≤35秒',
-                star1Desc: '於門前成功攔截 3 次基礎 AI 射門', star2Desc: '總耗時 ≤ 55 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 35 秒主動預判攔截'
+                star1Desc: '於門前成功攔截 3 次中等 AI 射門（15種軌跡）', star2Desc: '總耗時 ≤ 55 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 35 秒主動預判攔截'
             },
             DRILL_DEFENSE_HARD: {
                 title: '防守攔截 (困難難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: 'DRILL_DEFENSE', nextDiff: 'BOSS',
                 metricType: 'TIME', threeStarSec: 40, twoStarSec: 65,
                 criteriaText: '★完賽 ｜ ★★≤65秒 ｜ ★★★≤40秒',
-                star1Desc: '於門前成功攔截 3 次困難 AI 射門', star2Desc: '總耗時 ≤ 65 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 40 秒封鎖變線射門'
+                star1Desc: '於門前成功攔截 3 次困難 AI 射門（無限制軌跡）', star2Desc: '總耗時 ≤ 65 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 40 秒封鎖變線射門'
             },
             DRILL_DEFENSE_BOSS: {
-                title: '防守攔截 (魔王難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: null,
+                title: '防守攔截 (地獄難度)', cat: 'DEFENDER', subScreen: 'sp_defender', nextMode: null,
                 metricType: 'TIME', threeStarSec: 48, twoStarSec: 75,
                 criteriaText: '★完賽 ｜ ★★≤75秒 ｜ ★★★≤48秒',
-                star1Desc: '於門前成功攔截 3 次魔王 AI 射門', star2Desc: '總耗時 ≤ 75 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 48 秒世界盃級守門神技'
+                star1Desc: '於門前成功攔截 3 次地獄 AI 射門（極限變招）', star2Desc: '總耗時 ≤ 75 秒完成 3 次攔截', star3Desc: '總耗時 ≤ 48 秒地獄級守門神技'
             }
         };
 
@@ -15311,7 +15563,15 @@ button { cursor: pointer; }
                 if (lobby) lobby.classList.remove('hidden');
                 document.body.classList.add('menu-open');
                 isLobbyOpen = true;
-                if (window.ArcadeUI) {
+                if (this.returnSubScreen === 'multi' && window.lanManager && window.lanManager.activeRoomId) {
+                    if (window.ArcadeUI) {
+                        window.ArcadeUI.currentSubScreen = 'multi';
+                        window.ArcadeUI._syncScreenVisibility();
+                    }
+                    if (window.MultiplayerLobbyUI) {
+                        window.MultiplayerLobbyUI.showRoomView();
+                    }
+                } else if (window.ArcadeUI) {
                     window.ArcadeUI.openSubScreen(this.returnSubScreen || 'single');
                 }
                 if (soundEngine && soundEngine.syncBGMForCurrentContext) {
@@ -16494,39 +16754,211 @@ button { cursor: pointer; }
         }
         const drillManager = new DrillAndAIManager(scene);
 
+        // =========================================================================
+        // 10.5 四階段攻防軌跡庫與動態戰術協調器 (簡單10種 / 中等15種 / 困難無限制 / 地獄無限制+全戰術)
+        // =========================================================================
+        const AI_STRIKER_PATTERNS_15 = [
+            // --- 簡單模式 10 種固定軌跡 (0~9) ---
+            { id: 0,  name: '中路平飛直線',     entryZ:  0.00, entryY:  0.00, midZ:  0.00, midY:  0.00, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ:  0.00, shotY:  0.00 },
+            { id: 1,  name: '左翼斜切入環',     entryZ: -0.32, entryY:  0.04, midZ: -0.18, midY:  0.02, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ: -0.18, shotY:  0.00 },
+            { id: 2,  name: '右翼斜切入環',     entryZ:  0.32, entryY:  0.04, midZ:  0.18, midY:  0.02, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ:  0.18, shotY:  0.00 },
+            { id: 3,  name: '高空平緩俯衝',     entryZ:  0.04, entryY:  0.52, midZ:  0.02, midY:  0.30, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ:  0.00, shotY:  0.22 },
+            { id: 4,  name: '低空緩升仰攻',     entryZ: -0.04, entryY: -0.55, midZ: -0.02, midY: -0.32, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ:  0.00, shotY: -0.22 },
+            { id: 5,  name: '左側大弧外切',     entryZ: -0.38, entryY:  0.12, midZ: -0.34, midY:  0.08, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ: -0.26, shotY:  0.06 },
+            { id: 6,  name: '右側大弧外切',     entryZ:  0.38, entryY:  0.12, midZ:  0.34, midY:  0.08, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ:  0.26, shotY:  0.06 },
+            { id: 7,  name: '緩慢S型單波擺動',  entryZ: -0.18, entryY:  0.00, midZ:  0.20, midY:  0.06, waveAmp: 0.16, waveFreq: 1.0, feint: 0,    pauseStep: false, shotZ:  0.12, shotY:  0.00 },
+            { id: 8,  name: '中路停頓二段加速', entryZ:  0.06, entryY: -0.10, midZ:  0.04, midY:  0.00, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: true,  shotZ:  0.00, shotY:  0.00 },
+            { id: 9,  name: '貼邊線90度橫切',   entryZ:  0.38, entryY: -0.18, midZ:  0.36, midY: -0.05, waveAmp: 0.00, waveFreq: 0.0, feint: 0,    pauseStep: false, shotZ: -0.14, shotY:  0.00 },
+            // --- 中等模式追加 5 種進階軌跡 (共 15 種：0~14) ---
+            { id: 10, name: '左晃右切死角',     entryZ: -0.34, entryY:  0.08, midZ: -0.28, midY:  0.05, waveAmp: 0.00, waveFreq: 0.0, feint:  1,   pauseStep: false, shotZ:  0.48, shotY:  0.12 },
+            { id: 11, name: '右晃左切死角',     entryZ:  0.34, entryY:  0.08, midZ:  0.28, midY:  0.05, waveAmp: 0.00, waveFreq: 0.0, feint: -1,   pauseStep: false, shotZ: -0.48, shotY:  0.12 },
+            { id: 12, name: '高轉低急墜偷襲',   entryZ: -0.16, entryY:  0.62, midZ:  0.12, midY:  0.44, waveAmp: 0.06, waveFreq: 1.0, feint:  1,   pauseStep: false, shotZ:  0.30, shotY: -0.36 },
+            { id: 13, name: '低轉高急升挑射',   entryZ:  0.16, entryY: -0.62, midZ: -0.12, midY: -0.42, waveAmp: 0.06, waveFreq: 1.0, feint: -1,   pauseStep: false, shotZ: -0.30, shotY:  0.36 },
+            { id: 14, name: '雙波S型蛇行切入',  entryZ: -0.24, entryY:  0.15, midZ:  0.26, midY: -0.15, waveAmp: 0.22, waveFreq: 2.0, feint:  1,   pauseStep: false, shotZ:  0.42, shotY: -0.15 }
+        ];
+
+        const AI_DEF_PATTERNS_15 = [
+            // --- 簡單模式 10 種雙門前防守軌跡 (一前一後 / 一左一右) ---
+            { id: 0,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.00, swayY: 0.00, freq: 0.0, spreadZ: 0.62, depthGap: 0.06, trackWeight: 0.15, swapSign:  1 },
+            { id: 1,  tactic: 'DUAL_FRONT_BACK',     swayZ: 0.00, swayY: 0.00, freq: 0.0, spreadZ: 0.14, depthGap: 0.42, trackWeight: 0.20, swapSign:  1 },
+            { id: 2,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.18, swayY: 0.00, freq: 1.1, spreadZ: 0.56, depthGap: 0.08, trackWeight: 0.20, swapSign:  1 },
+            { id: 3,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.22, swayY: 0.00, freq: 1.3, spreadZ: 0.48, depthGap: 0.05, trackWeight: 0.15, swapSign: -1 },
+            { id: 4,  tactic: 'DUAL_FRONT_BACK',     swayZ: 0.08, swayY: 0.16, freq: 1.0, spreadZ: 0.16, depthGap: 0.46, trackWeight: 0.22, swapSign:  1 },
+            { id: 5,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.10, swayY: 0.18, freq: 0.8, spreadZ: 0.58, depthGap: 0.10, trackWeight: 0.18, swapSign:  1, tiltY:  0.18 },
+            { id: 6,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.10, swayY: 0.18, freq: 0.8, spreadZ: 0.58, depthGap: 0.10, trackWeight: 0.18, swapSign: -1, tiltY: -0.18 },
+            { id: 7,  tactic: 'DUAL_FRONT_BACK',     swayZ: 0.14, swayY: 0.08, freq: 1.2, spreadZ: 0.20, depthGap: 0.52, trackWeight: 0.28, swapSign: -1 },
+            { id: 8,  tactic: 'DUAL_LEFT_RIGHT',     swayZ: 0.16, swayY: 0.14, freq: 1.4, spreadZ: 0.52, depthGap: 0.14, trackWeight: 0.24, swapSign:  1, orbit: true },
+            { id: 9,  tactic: 'DUAL_FRONT_BACK',     swayZ: 0.06, swayY: 0.06, freq: 0.9, spreadZ: 0.18, depthGap: 0.36, trackWeight: 0.42, swapSign:  1 },
+            // --- 中等模式追加 5 種「一守一阻」軌跡 (共 15 種：0~14) ---
+            { id: 10, tactic: 'ONE_GUARD_ONE_PRESS', swayZ: 0.08, swayY: 0.06, freq: 1.0, spreadZ: 0.25, depthGap: 0.30, trackWeight: 0.65, swapSign:  1, pressMode: 'FRONT_BLOCK' },
+            { id: 11, tactic: 'ONE_GUARD_ONE_PRESS', swayZ: 0.14, swayY: 0.08, freq: 1.2, spreadZ: 0.28, depthGap: 0.30, trackWeight: 0.70, swapSign:  1, pressMode: 'FLANK_CUT' },
+            { id: 12, tactic: 'ONE_GUARD_ONE_PRESS', swayZ: 0.06, swayY: 0.10, freq: 1.1, spreadZ: 0.22, depthGap: 0.28, trackWeight: 0.75, swapSign:  1, pressMode: 'SHADOW_CHASE' },
+            { id: 13, tactic: 'ONE_GUARD_ONE_PRESS', swayZ: 0.12, swayY: 0.14, freq: 1.3, spreadZ: 0.24, depthGap: 0.32, trackWeight: 0.68, swapSign: -1, pressMode: 'CORRIDOR_HOLD' },
+            { id: 14, tactic: 'ONE_GUARD_ONE_PRESS', swayZ: 0.10, swayY: 0.10, freq: 1.2, spreadZ: 0.26, depthGap: 0.26, trackWeight: 0.72, swapSign: -1, pressMode: 'SHADOW_CHASE' }
+        ];
+
+        const aiTeamTactics = {
+            RED:  { tactic: 'DUAL_LEFT_RIGHT', patternId: 0, nextSwitchAt: 0, roleSwap: false, procSeed: 0.5 },
+            BLUE: { tactic: 'DUAL_LEFT_RIGHT', patternId: 0, nextSwitchAt: 0, roleSwap: false, procSeed: 0.5 }
+        };
+
+        function createStrikerAttackPlan(d, diff, isDefenseDrill, L, W, H, goalY, innerR, outerR) {
+            const safeInnerR = Math.max(0.03, innerR - d.radius - 0.015);
+            const maxClimbUp = Math.max(0.25, (H - d.radius - 0.25) - goalY);
+            const maxDropDown = Math.max(0.35, goalY - (d.radius + 0.22));
+            const randRange = (a, b) => a + Math.random() * (b - a);
+
+            // 簡單(10種) 與 中等(15種)：從對應數量的固定軌跡庫抽樣（避免連續重複）
+            if (diff.key === 'EASY' || diff.key === 'BASIC') {
+                const limit = diff.key === 'EASY' ? 10 : 15;
+                let pick = Math.floor(Math.random() * limit);
+                if (typeof d.lastStrikerPatternId === 'number' && pick === d.lastStrikerPatternId) {
+                    pick = (pick + 1 + Math.floor(Math.random() * (limit - 1))) % limit;
+                }
+                d.lastStrikerPatternId = pick;
+                const tpl = AI_STRIKER_PATTERNS_15[pick];
+                const willClipRim = !isDefenseDrill && (Math.random() < (diff.rimBumpChance || 0));
+                const rimAngle = Math.random() * Math.PI * 2;
+                const jitterR = isDefenseDrill ? 0 : (diff.aimJitter || 0) * safeInnerR;
+                return {
+                    id: pick,
+                    name: tpl.name,
+                    unlimited: false,
+                    entryZ: tpl.entryZ * W,
+                    entryY: goalY + THREE.MathUtils.clamp(tpl.entryY, -maxDropDown, maxClimbUp),
+                    midZ: tpl.midZ * W,
+                    midY: goalY + THREE.MathUtils.clamp(tpl.midY, -maxDropDown, maxClimbUp),
+                    waveAmp: tpl.waveAmp * W,
+                    waveFreq: tpl.waveFreq,
+                    wavePhase: Math.random() * Math.PI * 2,
+                    feint: tpl.feint,
+                    pauseStep: !!tpl.pauseStep,
+                    pauseDone: false,
+                    pauseHold: 0,
+                    trick: 'NONE',
+                    shotOffsetZ: tpl.shotZ * safeInnerR + (Math.random() * 2 - 1) * jitterR,
+                    shotOffsetY: tpl.shotY * safeInnerR + (Math.random() * 2 - 1) * jitterR,
+                    willClipRim,
+                    rimAngle,
+                    startX: d.pos.x
+                };
+            }
+
+            // 困難 & 地獄：無限制連續參數化 3D 動態軌跡產生器
+            const isHell = (diff.key === 'BOSS');
+            const tricks = isHell
+                ? ['SNAP_JUKE', 'CORKSCREW', 'BAIT_AND_SWITCH', 'BLITZ_ANGLE', 'HIGH_DIVE', 'LOW_SCOOP']
+                : ['CURVE_ARC', 'FEINT_CUT', 'HIGH_DIVE', 'LOW_SCOOP', 'S_WEAVE'];
+            const trick = tricks[Math.floor(Math.random() * tricks.length)];
+            const sideSign = Math.random() > 0.5 ? 1 : -1;
+            const entryZ = sideSign * randRange(0.08, 0.42) * W;
+            const midZ = -sideSign * randRange(0.05, 0.36) * W;
+            const entryYOff = randRange(-Math.min(0.85, maxDropDown), Math.min(0.95, maxClimbUp));
+            const midYOff = randRange(-Math.min(0.60, maxDropDown), Math.min(0.65, maxClimbUp));
+            const willClipRim = !isDefenseDrill && (Math.random() < (diff.rimBumpChance || 0));
+            return {
+                id: 'PROC_' + Math.floor(Math.random() * 1e6),
+                name: trick,
+                unlimited: true,
+                entryZ,
+                entryY: goalY + entryYOff,
+                midZ,
+                midY: goalY + midYOff,
+                waveAmp: randRange(0.04, isHell ? 0.28 : 0.20) * W,
+                waveFreq: randRange(0.8, isHell ? 2.6 : 1.9),
+                wavePhase: Math.random() * Math.PI * 2,
+                feint: sideSign,
+                feintAt: randRange(0.45, 0.78),
+                pauseStep: false,
+                pauseDone: false,
+                pauseHold: 0,
+                trick,
+                corkRadius: Math.min(W * 0.20, 0.65),
+                baitTriggered: false,
+                shotOffsetZ: randRange(-0.72, 0.72) * safeInnerR,
+                shotOffsetY: randRange(-0.55, 0.55) * safeInnerR,
+                willClipRim,
+                rimAngle: Math.random() * Math.PI * 2,
+                startX: d.pos.x
+            };
+        }
+
+        function refreshTeamDefenseTactic(team, diff, nowSec, defCount) {
+            const st = aiTeamTactics[team];
+            if (!st) return;
+            if (nowSec < st.nextSwitchAt && st.diffKey === diff.key) return;
+            st.diffKey = diff.key;
+            st.roleSwap = Math.random() > 0.5;
+            st.procSeed = Math.random() * 100;
+
+            if (diff.key === 'EASY' || diff.key === 'BASIC') {
+                const limit = diff.key === 'EASY' ? 10 : 15;
+                let pick = Math.floor(Math.random() * limit);
+                if (pick === st.patternId) pick = (pick + 1 + Math.floor(Math.random() * (limit - 1))) % limit;
+                st.patternId = pick;
+                st.tactic = AI_DEF_PATTERNS_15[pick].tactic;
+                st.nextSwitchAt = nowSec + (diff.key === 'EASY' ? (4.8 + Math.random() * 2.8) : (4.2 + Math.random() * 2.6));
+                return;
+            }
+
+            // 困難 & 地獄：依權重從包含所有前置模式的戰術池中隨機抽換（確保下緣伏擊與高階模式高頻登場）
+            let pool = Array.isArray(diff.defTacticsPool) ? diff.defTacticsPool.slice() : ['DUAL_LEFT_RIGHT'];
+            if (defCount < 2) {
+                pool = pool.filter(t => t !== 'PINCER_TRAP' && t !== 'ESCORT_BLOCK');
+            }
+            if (diff.key === 'HARD') {
+                // 困難模式提高「下緣伏擊上衝」登場比重（約 38%），同時保留簡單與中等全部防守陣型
+                pool.push('UNDER_GOAL_AMBUSH', 'UNDER_GOAL_AMBUSH');
+            } else if (diff.key === 'BOSS') {
+                // 地獄模式涵蓋前面全部模式＋高頻隨機切換多種高壓戰術
+                pool.push('UNDER_GOAL_AMBUSH', 'TOP_DIVE_AMBUSH', 'PINCER_TRAP');
+            }
+            let chosen = pool[Math.floor(Math.random() * pool.length)];
+            if (chosen === st.tactic && pool.length > 1) {
+                chosen = pool[(pool.indexOf(chosen) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
+            }
+            st.tactic = chosen;
+            st.patternId = Math.floor(Math.random() * 15);
+            st.nextSwitchAt = nowSec + (diff.key === 'BOSS' ? (3.5 + Math.random() * 2.5) : (4.2 + Math.random() * 2.8));
+        }
+
         function updateAIDrones(dt) {
             if (drillManager.currentMode === 'DRILL_HOVER' || drillManager.currentMode === 'DRILL_FIGURE8' || drillManager.currentMode === 'FREE_FLIGHT' || drillManager.currentMode === 'DRILL_SHOOTING' || drillManager.currentMode === 'DRILL_TIMED_1MIN' || STAGE_DEFINITIONS[drillManager.currentMode]) {
                 return;
             }
-            const diff = drillManager.currentDifficulty;
+            const diff = drillManager.currentDifficulty || AI_DIFFICULTIES.BASIC;
             const nowSec = performance.now() / 1000;
             const L = currentSpec.length;
             const W = currentSpec.width;
+            const H = currentSpec.height;
             const goalY = currentSpec.goalBottomHeight + currentSpec.goalInnerDiameter / 2;
             const goalX = L / 2 - currentSpec.goalDistFromBack;
             const innerR = currentSpec.goalInnerDiameter / 2;
             const outerR = currentSpec.goalOuterDiameter / 2;
-            const spdScale = simParams.speedScale * diff.speedMultiplier;
+            const isDefenseDrill = (drillManager.currentMode === 'DRILL_DEFENSE');
+            // 球場尺度速度係數：依 20cm(6m, 寬裕度2.0x) 與 40cm(14m, 寬裕度1.5x) 雙規格精準校準，確保兩者 3 分鐘進球皆落入目標區間！
+            // 防守攔截模式 (DRILL_DEFENSE) 維持獨立流暢訓練速度尺度
+            const isClassAField = (currentSubclassKey === 'F9A-A' || L > 10);
+            const matchScale = isClassAField
+                ? 1.0
+                : (diff.key === 'EASY' ? 0.36 : (diff.key === 'BASIC' ? 0.34 : (diff.key === 'HARD' ? 0.20 : 0.21)));
+            const drillScale = Math.pow(L / 6.0, 0.72);
+            const defScale = Math.pow(L / 14.0, 0.55) * 1.35;
+            const spdScale = simParams.speedScale * (diff.defSpeedScale || diff.speedMultiplier || 0.75) * defScale;
 
             if (playerDrone) {
                 drillManager.perceptionQueue.record(nowSec, playerDrone);
             }
-            const delaySec = (diff.reactionDelayMs || 300) / 1000;
+            const delaySec = (diff.reactionDelayMs || 280) / 1000;
             const perceivedPlayer = drillManager.perceptionQueue.getPerceivedState(nowSec, delaySec);
-            const blueStriker = allDrones.find(d => d.team === 'BLUE' && d.role === 'STRIKER');
 
-            // 找出正在防守紅門的主要紅隊防守機 (用於讓藍隊 AI 攻擊機聰明避開防守員)
-            let redGoalGuard = playerDrone;
-            let minGuardDist = 999;
-            allDrones.forEach(rd => {
-                if (rd.team === 'RED') {
-                    const dToRedGoal = Math.hypot(rd.pos.x - (-goalX + 0.6), rd.pos.y - goalY, rd.pos.z);
-                    if (dToRedGoal < minGuardDist) {
-                        minGuardDist = dToRedGoal;
-                        redGoalGuard = rd;
-                    }
-                }
-            });
+            const redStriker = allDrones.find(d => d.team === 'RED' && d.role === 'STRIKER');
+            const blueStriker = allDrones.find(d => d.team === 'BLUE' && d.role === 'STRIKER');
+            const redDefenders = allDrones.filter(d => d.team === 'RED' && d.role === 'DEFENDER');
+            const blueDefenders = allDrones.filter(d => d.team === 'BLUE' && d.role === 'DEFENDER');
+
+            refreshTeamDefenseTactic('RED', diff, nowSec, redDefenders.length);
+            refreshTeamDefenseTactic('BLUE', diff, nowSec, blueDefenders.length);
 
             allDrones.forEach((d, idx) => {
                 if (d === playerDrone) return;
@@ -16542,16 +16974,14 @@ button { cursor: pointer; }
                 d.prevPos.copy(d.pos);
 
                 // ============================================================
-                // 0. AI 球機碰撞失控翻滾物理 (當 AI 被玩家或球門撞擊時，暫停導航並翻滾掉高)
+                // 0. AI 球機碰撞失控翻滾物理 (被撞或伏擊上頂時真實翻滾漂移)
                 // ============================================================
                 if (d.collisionStunTimer > 0) {
                     d.collisionStunTimer = Math.max(0, d.collisionStunTimer - dt);
-                    // 承受重力下墜與空氣阻力減速
                     d.vel.y -= GRAVITY * 0.68 * dt;
                     d.vel.multiplyScalar(Math.pow(0.42, dt));
                     d.pos.addScaledVector(d.vel, dt);
 
-                    // 積分三軸失控翻滾角速度 (Pitch / Roll / Yaw 劇烈旋轉)
                     d.euler.x = THREE.MathUtils.clamp(d.euler.x + d.angVel.x * dt, -Math.PI * 0.9, Math.PI * 0.9);
                     d.euler.z = THREE.MathUtils.clamp(d.euler.z + d.angVel.z * dt, -Math.PI * 0.9, Math.PI * 0.9);
                     d.euler.y += d.angVel.y * dt;
@@ -16559,14 +16989,16 @@ button { cursor: pointer; }
                     d.angVel.multiplyScalar(Math.pow(0.18, dt));
                     d.currentThrottle = 0.28;
 
-                    // 若仍處於強烈失控階段 (> 0.14s)，完全交由碰撞物理翻滾漂移，不執行 AI 導航覆寫！
                     if (d.collisionStunTimer > 0.14) {
                         return;
                     }
                 }
 
                 // ============================================================
-                // A. 攻擊機 (BLUE STRIKER 或 AI 代飛之 RED STRIKER) — 三階段智慧攻門狀態機
+                // A. 攻擊機 (BLUE STRIKER 或 AI 代飛之 RED STRIKER)
+                //    - 簡單 10 軌跡 / 中等 15 軌跡 / 困難無限制 / 地獄無限制+極限變招
+                //    - 競賽模式自然包含瞄準誤差、擦撞門框微卡後再調整重試 (ADJUST_RETRY)
+                //    - 防守攔截模式獨立調校：純以進攻模式、軌跡與速度拉開四階難度
                 // ============================================================
                 if (d.role === 'STRIKER') {
                     const isBlue = (d.team === 'BLUE');
@@ -16585,17 +17017,21 @@ button { cursor: pointer; }
                         d.aimTimer = 0;
                         d.chargeTimer = 0;
                         d.reloadTimer = 0;
+                        d.retryTimer = 0;
+                        d.retryCount = 0;
                         d.lockedSlotY = goalY;
                         d.lockedSlotZ = 0;
                         d.feintSign = Math.random() > 0.5 ? 1 : -1;
+                        d.aiPlan = createStrikerAttackPlan(d, diff, isDefenseDrill, L, W, H, goalY, innerR, outerR);
+                    }
+                    if (!d.aiPlan) {
+                        d.aiPlan = createStrikerAttackPlan(d, diff, isDefenseDrill, L, W, H, goalY, innerR, outerR);
                     }
 
-                    if (d.reloadTimer > 0) {
-                        d.reloadTimer -= dt;
-                    }
+                    if (d.reloadTimer > 0) d.reloadTimer -= dt;
 
-                    // 在防守練習模式 (DRILL_DEFENSE) 下，若藍隊得分，給予短暫回場時間後自動解除 blueNeedsClear 以持續發動下一波進攻
-                    if (drillManager.currentMode === 'DRILL_DEFENSE' && isBlue && matchState.blueNeedsClear) {
+                    // 防守攔截模式：藍隊得分後短距離回場即自動解除 blueNeedsClear，保持流暢訓練節奏
+                    if (isDefenseDrill && isBlue && matchState.blueNeedsClear) {
                         if (d.pos.x > 0.15) {
                             matchState.blueNeedsClear = false;
                         }
@@ -16606,31 +17042,45 @@ button { cursor: pointer; }
                         d.aiAttackState = 'RETREAT';
                     }
 
+                    const approachSpd = (isDefenseDrill ? diff.drillApproachSpd * drillScale : diff.matchApproachSpd * matchScale) * simParams.speedScale;
+                    const chargeSpd = (isDefenseDrill ? diff.drillChargeSpd * drillScale : diff.matchChargeSpd * matchScale) * simParams.speedScale;
+                    const retreatSpd = (isDefenseDrill ? diff.drillRetreatSpd * drillScale : diff.matchRetreatSpd * matchScale) * simParams.speedScale;
+                    const aimPauseDur = isDefenseDrill ? (diff.drillAimPause || 0) : (diff.aimPauseDuration || 0);
+
+                    // 取得敵方守門員列表（用於判斷空檔與主動閃避）
+                    const oppDefList = allDrones.filter(o => o.team !== d.team && (o.role === 'DEFENDER' || isDefenseDrill));
+                    let nearestOppGuard = null;
+                    let minGuardDist = 999;
+                    oppDefList.forEach(o => {
+                        const distG = Math.hypot(o.pos.x - (targetGoalX - attackSign * 0.65), o.pos.y - goalY, o.pos.z);
+                        if (distG < minGuardDist) {
+                            minGuardDist = distG;
+                            nearestOppGuard = o;
+                        }
+                    });
+
                     // --------------------------------------------------------
-                    // 階段 1：RETREAT (嚴格遵守 F9A 規則：穿過球門後先向外側繞開球門外框，再沿球門外側走廊飛回中線重整攻勢，絕不從球門後方逆向穿環)
+                    // 階段 1：RETREAT (嚴格從球門外側繞回中線 Clear，絕不逆向穿環)
                     // --------------------------------------------------------
                     if (d.aiAttackState === 'RETREAT') {
-                        const retreatMag = (drillManager.currentMode === 'DRILL_DEFENSE')
+                        const retreatMag = isDefenseDrill
                             ? (L * 0.20)
-                            : (diff.extremeClear ? 0.16 : L * 0.18);
+                            : (diff.extremeClear ? Math.max(0.18, L * 0.045) : (diff.key === 'HARD' ? L * 0.10 : L * 0.16));
                         const finalRetreatX = -attackSign * retreatMag;
 
-                        // 安全繞過球門外框的側向半徑 (球門外半徑 outerR + 球機半徑 d.radius + 安全裕度 0.42m)
-                        const safeDetourR = outerR + d.radius + 0.42;
-                        const maxSafeZ = Math.max(safeDetourR, (W * 0.5) - d.radius - 0.22);
-                        const detourAbsZ = Math.min(maxSafeZ, safeDetourR + 0.15);
+                        const safeDetourR = outerR + d.radius + (diff.extremeClear ? 0.28 : 0.40);
+                        const maxSafeZ = Math.max(safeDetourR, (W * 0.5) - d.radius - 0.18);
+                        const detourAbsZ = Math.min(maxSafeZ, safeDetourR + 0.14);
 
-                        // 固定本次回場的繞行側別 (左翼或右翼)，避免在球門後方左右搖擺
                         if (!d.retreatSideSign) {
                             d.retreatSideSign = (Math.abs(d.pos.z) > 0.06)
                                 ? Math.sign(d.pos.z)
                                 : (d.feintSign || (Math.random() > 0.5 ? 1 : -1));
                         }
 
-                        // 判斷球機是否仍處於敵方球門平面後方或球門附近區域
                         const isBehindOrAtGoalX = isBlue
-                            ? (d.pos.x < -goalX + d.radius + 0.38)
-                            : (d.pos.x > goalX - d.radius - 0.38);
+                            ? (d.pos.x < -goalX + d.radius + 0.36)
+                            : (d.pos.x > goalX - d.radius - 0.36);
                         const radialFromGoalCenter = Math.hypot(d.pos.y - goalY, d.pos.z);
 
                         let retreatX = finalRetreatX;
@@ -16638,154 +17088,238 @@ button { cursor: pointer; }
                         let retreatZ = 0.0;
 
                         if (isBehindOrAtGoalX && radialFromGoalCenter < safeDetourR) {
-                            // 子階段 1A：球機剛穿過球門還在球門正後方投影圓內 -> 鎖定 X 留在球門後方，優先橫向飛出球門外框外側！
                             retreatX = isBlue
                                 ? Math.min(d.pos.x, -goalX - d.radius - 0.12)
                                 : Math.max(d.pos.x, goalX + d.radius + 0.12);
                             retreatZ = d.retreatSideSign * detourAbsZ;
-                            retreatY = goalY;
                         } else if (isBehindOrAtGoalX) {
-                            // 子階段 1B：已橫向脫離球門外框半徑 -> 保持在球門外側走廊 (detourAbsZ) 越過球門平面往中線飛行
                             retreatX = finalRetreatX;
                             retreatZ = d.retreatSideSign * detourAbsZ;
-                            retreatY = goalY;
                         } else {
-                            // 子階段 1C：已安全越過球門正面回到場內 -> 平滑收斂回中線待命位置
                             retreatX = finalRetreatX;
                             retreatZ = d.retreatSideSign * (detourAbsZ * 0.35);
-                            retreatY = goalY;
                         }
 
                         const retreatTarget = new THREE.Vector3(retreatX, retreatY, retreatZ);
                         const toRetreat = retreatTarget.sub(d.pos);
-                        const retreatSpeed = (diff.key === 'BOSS' ? 8.5 : (diff.key === 'HARD' ? 6.8 : 5.2)) * simParams.speedScale;
-                        const desiredVel = toRetreat.clone().normalize().multiplyScalar(Math.min(retreatSpeed, toRetreat.length() * 4.0));
+                        const desiredVel = toRetreat.lengthSq() > 1e-6
+                            ? toRetreat.clone().normalize().multiplyScalar(Math.min(retreatSpd, Math.max(1.2, toRetreat.length() * 4.2)))
+                            : new THREE.Vector3();
 
-                        d.vel.lerp(desiredVel, Math.min(1, dt * 8.5));
+                        d.vel.lerp(desiredVel, Math.min(1, dt * (diff.extremeClear ? 11.5 : 8.5)));
                         d.pos.addScaledVector(d.vel, dt);
 
-                        // 雙重物理保險：若球機在 RETREAT 狀態下因慣性逼近球門背面且仍處於門環半徑內，強制阻擋其逆向穿過球門平面並推向外側
+                        // 雙重保險：禁止從球門背面逆穿
                         const crossedFromBack = isBlue
                             ? (d.prevPos.x < -goalX && d.pos.x >= -goalX - 0.05)
                             : (d.prevPos.x > goalX && d.pos.x <= goalX + 0.05);
                         if (crossedFromBack && Math.hypot(d.pos.y - goalY, d.pos.z) < outerR + d.radius * 0.9) {
                             d.pos.x = isBlue ? (-goalX - 0.10) : (goalX + 0.10);
                             d.vel.x = 0;
-                            d.vel.z = d.retreatSideSign * retreatSpeed;
+                            d.vel.z = d.retreatSideSign * retreatSpd;
                         }
 
-                        const reachedRetreat = isBlue ? (d.pos.x >= finalRetreatX - 0.25) : (d.pos.x <= finalRetreatX + 0.25);
+                        const reachedRetreat = isBlue ? (d.pos.x >= finalRetreatX - 0.22) : (d.pos.x <= finalRetreatX + 0.22);
                         if (reachedRetreat && !needsClear && d.reloadTimer <= 0) {
                             d.aiAttackState = 'APPROACH';
                             d.aimTimer = 0;
                             d.chargeTimer = 0;
+                            d.retryTimer = 0;
+                            d.retryCount = 0;
                             d.retreatSideSign = 0;
                             d.feintSign = Math.random() > 0.5 ? 1 : -1;
+                            d.aiPlan = createStrikerAttackPlan(d, diff, isDefenseDrill, L, W, H, goalY, innerR, outerR);
                         }
                     }
                     // --------------------------------------------------------
-                    // 階段 2：APPROACH (戰術切入、假動作引誘、尋找球門空隙對位)
+                    // 階段 2：APPROACH (依 10 / 15 / 無限制 3D 軌跡曲線切入對位)
                     // --------------------------------------------------------
                     else if (d.aiAttackState === 'APPROACH') {
+                        const plan = d.aiPlan;
                         const isClassA = (currentSubclassKey === 'F9A-A');
-                        const lineupDist = isClassA ? 1.25 : 0.78;
+                        const lineupDist = isClassA ? (diff.key === 'BOSS' ? 1.38 : 1.18) : (diff.key === 'BOSS' ? 0.68 : 0.72);
                         const lineupX = targetGoalX - attackSign * lineupDist;
+                        const safeInnerR = Math.max(0.03, innerR - d.radius - 0.015);
 
-                        // 分析敵方守門員位置，計算球門內最空曠的射門點 (slotY, slotZ)
-                        const oppGuard = isBlue ? redGoalGuard : allDrones.find(bd => bd.team === 'BLUE' && bd.role === 'DEFENDER');
-                        const guardZ = oppGuard ? (oppGuard.pos.z + (oppGuard.vel ? oppGuard.vel.z * (diff.predictLeadTime || 0) : 0)) : 0;
-                        const guardY = oppGuard ? oppGuard.pos.y : goalY;
-                        const safeInnerR = Math.max(0.04, innerR - d.radius * 0.45);
+                        // 計算目標射門點 (slotY, slotZ)
+                        let slotZ = plan.shotOffsetZ || 0;
+                        let slotY = goalY + (plan.shotOffsetY || 0);
 
-                        let slotZ = 0;
-                        let slotY = goalY;
-
-                        if (diff.key === 'EASY') {
-                            slotZ = 0;
-                            slotY = goalY;
-                        } else if (diff.key === 'BASIC') {
-                            const openSignZ = guardZ >= 0 ? -1 : 1;
-                            slotZ = openSignZ * safeInnerR * 0.45;
-                            slotY = goalY;
-                        } else if (diff.key === 'HARD') {
-                            const openSignZ = guardZ >= 0 ? -1 : 1;
-                            const openSignY = (guardY - goalY) >= 0 ? -1 : 1;
-                            slotZ = openSignZ * safeInnerR * 0.58;
-                            slotY = goalY + openSignY * safeInnerR * 0.35;
-                        } else {
-                            const openSignZ = guardZ >= 0 ? -1 : 1;
-                            const openSignY = (guardY - goalY) >= 0 ? -1 : 1;
-                            slotZ = openSignZ * safeInnerR * 0.65;
-                            slotY = goalY + openSignY * safeInnerR * 0.42;
-                        }
-
-                        d.lockedSlotY = slotY;
-                        d.lockedSlotZ = slotZ;
-
-                        let approachZ = slotZ;
-                        let approachY = goalY;
-                        const distToLineupX = Math.abs(d.pos.x - lineupX);
-
-                        if (diff.key === 'HARD' && distToLineupX > 0.55) {
-                            approachZ = -slotZ + d.feintSign * (W * 0.18);
-                        } else if (diff.key === 'BOSS' && distToLineupX > 0.45) {
-                            approachZ = d.feintSign * (W * 0.25) * Math.min(1, distToLineupX / 1.8);
-                            approachY = goalY + 0.36 * Math.min(1, distToLineupX / 1.5);
-                        } else {
-                            approachY = slotY;
-                        }
-
-                        const lineupTarget = new THREE.Vector3(lineupX, approachY, approachZ);
-                        const toLineup = lineupTarget.sub(d.pos);
-
-                        const approachSpeed = (diff.key === 'EASY' ? 2.6 : (diff.key === 'BASIC' ? 4.4 : (diff.key === 'HARD' ? 6.5 : 8.8))) * simParams.speedScale;
-                        const desiredVel = toLineup.clone().normalize().multiplyScalar(Math.min(approachSpeed, Math.max(1.2, toLineup.length() * 3.5)));
-
-                        if ((diff.key === 'HARD' || diff.key === 'BOSS') && oppGuard) {
-                            const distToGuard = d.pos.distanceTo(oppGuard.pos);
-                            if (distToGuard < currentSpec.ballDiameter * 2.4) {
-                                const dodgeSign = (d.pos.z >= oppGuard.pos.z) ? 1 : -1;
-                                desiredVel.z += dodgeSign * approachSpeed * 0.65;
+                        if (diff.key !== 'EASY' && nearestOppGuard) {
+                            const lead = diff.predictLeadTime || 0;
+                            const gz = nearestOppGuard.pos.z + (nearestOppGuard.vel ? nearestOppGuard.vel.z * lead * 0.6 : 0);
+                            const gy = nearestOppGuard.pos.y + (nearestOppGuard.vel ? nearestOppGuard.vel.y * lead * 0.4 : 0);
+                            const openSignZ = gz >= 0 ? -1 : 1;
+                            const openSignY = (gy - goalY) >= 0 ? -1 : 1;
+                            if (diff.key === 'BASIC') {
+                                slotZ = THREE.MathUtils.lerp(slotZ, openSignZ * safeInnerR * 0.52, 0.55);
+                            } else if (diff.key === 'HARD') {
+                                slotZ = openSignZ * safeInnerR * 0.64;
+                                slotY = goalY + openSignY * safeInnerR * 0.38;
+                            } else {
+                                slotZ = openSignZ * safeInnerR * 0.72;
+                                slotY = goalY + openSignY * safeInnerR * 0.46;
                             }
                         }
 
-                        d.vel.lerp(desiredVel, Math.min(1, dt * 8.0));
+                        // 若本波自然觸發「擦框偏位」（僅競賽模式，模擬新手／中階飛手未一次精準進環）
+                        if (plan.willClipRim && d.retryCount === 0) {
+                            const rimR = innerR + d.radius * 0.22;
+                            slotZ = Math.cos(plan.rimAngle) * rimR;
+                            slotY = goalY + Math.sin(plan.rimAngle) * rimR;
+                        }
+
+                        d.lockedSlotY = THREE.MathUtils.clamp(slotY, d.radius + 0.15, H - d.radius - 0.15);
+                        d.lockedSlotZ = THREE.MathUtils.clamp(slotZ, -(W * 0.45), W * 0.45);
+
+                        // 計算目前推進進度 p ∈ [0, 1]（從起點到 lineupX）
+                        const totalSpan = Math.max(0.5, Math.abs(lineupX - (plan.startX || 0)));
+                        const remainingX = Math.max(0, (lineupX - d.pos.x) * attackSign);
+                        const p = THREE.MathUtils.clamp(1.0 - remainingX / totalSpan, 0, 1);
+
+                        // 二次貝茲曲線計算 3D 軌跡目標點
+                        const invP = 1 - p;
+                        let curveZ = (invP * invP) * plan.entryZ + 2 * invP * p * plan.midZ + (p * p) * d.lockedSlotZ;
+                        let curveY = (invP * invP) * plan.entryY + 2 * invP * p * plan.midY + (p * p) * d.lockedSlotY;
+
+                        if (plan.waveAmp > 0.001 && plan.waveFreq > 0) {
+                            const env = Math.sin(p * Math.PI);
+                            curveZ += Math.sin(p * Math.PI * 2 * plan.waveFreq + plan.wavePhase) * plan.waveAmp * env;
+                        }
+                        if (plan.feint && p > 0.25 && p < 0.72) {
+                            curveZ += (-plan.feint) * W * 0.14 * Math.sin(((p - 0.25) / 0.47) * Math.PI);
+                        }
+
+                        // 地獄模式額外極限變招（於門前對位前完成變向，確保進環瞬間如雷射般精準）
+                        if (plan.unlimited && diff.key === 'BOSS') {
+                            if (plan.trick === 'CORKSCREW' && p < 0.72) {
+                                const ang = p * Math.PI * 3.0 + plan.wavePhase;
+                                const env = (0.72 - p) / 0.72;
+                                curveZ += Math.cos(ang) * plan.corkRadius * env;
+                                curveY += Math.sin(ang) * Math.min(0.45, plan.corkRadius * 0.7) * env;
+                            } else if (plan.trick === 'SNAP_JUKE' && p > 0.45 && p < 0.72) {
+                                curveZ += plan.feint * W * 0.20;
+                            } else if (plan.trick === 'BAIT_AND_SWITCH' && p > 0.38 && p < 0.68) {
+                                // 先壓低中路誘騙下緣伏擊機起跳，再拉高側切！
+                                curveY = goalY - 0.25;
+                            }
+                        }
+
+                        // 簡單第 8 號軌跡「中路停頓二段加速」
+                        let speedFactor = 1.0;
+                        if (plan.pauseStep && !plan.pauseDone && p > 0.42 && p < 0.65) {
+                            plan.pauseHold += dt;
+                            speedFactor = 0.22;
+                            if (plan.pauseHold >= 0.48) plan.pauseDone = true;
+                        }
+
+                        curveZ = THREE.MathUtils.clamp(curveZ, -W * 0.44, W * 0.44);
+                        curveY = THREE.MathUtils.clamp(curveY, d.radius + 0.22, H - d.radius - 0.22);
+
+                        const stepAheadX = d.pos.x + attackSign * Math.min(Math.max(0.35, remainingX), L * 0.16);
+                        const nextX = attackSign > 0 ? Math.min(lineupX, stepAheadX) : Math.max(lineupX, stepAheadX);
+                        const lineupTarget = new THREE.Vector3(nextX, curveY, curveZ);
+                        const toLineup = lineupTarget.sub(d.pos);
+
+                        const desiredVel = toLineup.lengthSq() > 1e-6
+                            ? toLineup.clone().normalize().multiplyScalar(Math.min(approachSpd * speedFactor, Math.max(1.0, toLineup.length() * 4.2)))
+                            : new THREE.Vector3(attackSign * approachSpd * 0.5, 0, 0);
+
+                        // 困難 & 地獄：即時主動閃避敵方防守員（包含偵測下緣伏擊上衝時急拉閃開）
+                        if ((diff.key === 'HARD' || diff.key === 'BOSS') && oppDefList.length > 0) {
+                            for (let k = 0; k < oppDefList.length; k++) {
+                                const og = oppDefList[k];
+                                const distToGuard = d.pos.distanceTo(og.pos);
+                                const dodgeRange = currentSpec.ballDiameter * (diff.key === 'BOSS' ? 3.0 : 2.3);
+                                if (distToGuard < dodgeRange) {
+                                    const dodgeZ = (d.pos.z >= og.pos.z) ? 1 : -1;
+                                    const dodgeY = (og.vel && og.vel.y > 2.2) ? -1 : ((d.pos.y >= og.pos.y) ? 1 : -1);
+                                    desiredVel.z += dodgeZ * approachSpd * (diff.key === 'BOSS' ? 0.85 : 0.58);
+                                    desiredVel.y += dodgeY * approachSpd * 0.35;
+                                }
+                            }
+                        }
+
+                        d.vel.lerp(desiredVel, Math.min(1, dt * (diff.key === 'BOSS' ? 11.0 : 8.0)));
                         d.pos.addScaledVector(d.vel, dt);
 
-                        const closeToLineup = toLineup.length() < (isClassA ? 0.42 : 0.30) ||
-                            (isBlue ? (d.pos.x <= lineupX + 0.15) : (d.pos.x >= lineupX - 0.15));
+                        const closeToLineup = remainingX <= 0.14 ||
+                            Math.hypot(lineupX - d.pos.x, d.lockedSlotY - d.pos.y, d.lockedSlotZ - d.pos.z) < (isClassA ? 0.44 : 0.30);
                         if (closeToLineup) {
                             d.aimTimer += dt;
-                            if (d.aimTimer >= (diff.aimPauseDuration || 0)) {
+                            if (d.aimTimer >= aimPauseDur) {
                                 d.aiAttackState = 'CHARGE';
                                 d.chargeTimer = 0;
+                                d.chargeStartAt = nowSec;
                             }
                         }
                     }
                     // --------------------------------------------------------
-                    // 階段 3：CHARGE (鎖定球門內徑空檔、全油門高速直線穿環射門！)
+                    // 階段 3：CHARGE (鎖定球門空檔高速穿環；若擦框卡住則自然進入 ADJUST_RETRY)
                     // --------------------------------------------------------
                     else if (d.aiAttackState === 'CHARGE') {
                         d.chargeTimer += dt;
-                        const chargeSpeed = (diff.key === 'EASY' ? 3.5 : (diff.key === 'BASIC' ? 5.5 : (diff.key === 'HARD' ? 7.8 : 10.4))) * simParams.speedScale;
-
                         const errY = d.lockedSlotY - d.pos.y;
                         const errZ = d.lockedSlotZ - d.pos.z;
-                        const alignGain = diff.key === 'BOSS' ? 14.0 : (diff.key === 'HARD' ? 11.5 : 9.0);
+                        const alignGain = diff.key === 'BOSS' ? 18.0 : (diff.key === 'HARD' ? 11.5 : (diff.key === 'BASIC' ? 8.5 : 6.2));
 
                         const targetVel = new THREE.Vector3(
-                            attackSign * chargeSpeed,
-                            THREE.MathUtils.clamp(errY * alignGain, -chargeSpeed * 0.7, chargeSpeed * 0.7),
-                            THREE.MathUtils.clamp(errZ * alignGain, -chargeSpeed * 0.7, chargeSpeed * 0.7)
+                            attackSign * chargeSpd,
+                            THREE.MathUtils.clamp(errY * alignGain, -chargeSpd * 0.78, chargeSpd * 0.78),
+                            THREE.MathUtils.clamp(errZ * alignGain, -chargeSpd * 0.78, chargeSpd * 0.78)
                         );
 
-                        d.vel.lerp(targetVel, Math.min(1, dt * 12.0));
+                        d.vel.lerp(targetVel, Math.min(1, dt * (diff.key === 'BOSS' ? 16.5 : 11.5)));
                         d.pos.addScaledVector(d.vel, dt);
 
-                        const crossedGoal = isBlue ? (d.pos.x <= -goalX - 0.12) : (d.pos.x >= goalX + 0.12);
-                        if (crossedGoal || d.chargeTimer > 1.55) {
+                        const crossedGoal = isBlue ? (d.pos.x <= -goalX - 0.10) : (d.pos.x >= goalX + 0.10);
+                        const hitRimRecently = !isDefenseDrill && d._lastGoalRimHitAt && (d._lastGoalRimHitAt >= (d.chargeStartAt || 0));
+                        const stalledFront = !crossedGoal && d.chargeTimer > (diff.key === 'EASY' ? 0.85 : 0.72);
+
+                        if (crossedGoal) {
                             d.aiAttackState = 'RETREAT';
-                            d.reloadTimer = 0.45;
+                            d.reloadTimer = isDefenseDrill ? 0.25 : (diff.reloadPause || 0.25);
+                        } else if ((hitRimRecently || stalledFront) && !isDefenseDrill && d.retryCount < (diff.maxRetries || 0)) {
+                            // 真實球賽體感：撞到球門框卡一下／偏掉 -> 拉回半步重新對準再攻！
+                            d.retryCount++;
+                            d.aiAttackState = 'ADJUST_RETRY';
+                            d.retryTimer = 0;
+                            const safeInnerR = Math.max(0.03, innerR - d.radius - 0.015);
+                            const clipAgain = Math.random() < (diff.retryClipChance || 0);
+                            if (clipAgain) {
+                                const ang2 = Math.random() * Math.PI * 2;
+                                const rimR = innerR + d.radius * 0.18;
+                                d.lockedSlotZ = Math.cos(ang2) * rimR;
+                                d.lockedSlotY = goalY + Math.sin(ang2) * rimR;
+                            } else {
+                                const retryJitter = (diff.aimJitter || 0) * safeInnerR * 0.35;
+                                d.lockedSlotZ = THREE.MathUtils.clamp((Math.random() * 2 - 1) * retryJitter, -safeInnerR * 0.7, safeInnerR * 0.7);
+                                d.lockedSlotY = goalY + THREE.MathUtils.clamp((Math.random() * 2 - 1) * retryJitter, -safeInnerR * 0.5, safeInnerR * 0.5);
+                            }
+                        } else if (d.chargeTimer > 1.45) {
+                            d.aiAttackState = 'RETREAT';
+                            d.reloadTimer = isDefenseDrill ? 0.25 : (diff.reloadPause || 0.25);
+                        }
+                    }
+                    // --------------------------------------------------------
+                    // 階段 4：ADJUST_RETRY (撞框或受阻後小幅後撤微調姿態，重新瞄準進攻！)
+                    // --------------------------------------------------------
+                    else if (d.aiAttackState === 'ADJUST_RETRY') {
+                        d.retryTimer += dt;
+                        const backDist = (currentSubclassKey === 'F9A-A') ? 0.82 : 0.52;
+                        const retryTarget = new THREE.Vector3(targetGoalX - attackSign * backDist, d.lockedSlotY, d.lockedSlotZ);
+                        const toRetry = retryTarget.sub(d.pos);
+                        const adjustSpd = approachSpd * 0.82;
+                        const desiredVel = toRetry.lengthSq() > 1e-6
+                            ? toRetry.clone().normalize().multiplyScalar(Math.min(adjustSpd, toRetry.length() * 3.8))
+                            : new THREE.Vector3();
+                        d.vel.lerp(desiredVel, Math.min(1, dt * 8.0));
+                        d.pos.addScaledVector(d.vel, dt);
+
+                        if (d.retryTimer >= (diff.retryAdjustSec || 0.45)) {
+                            d.aiAttackState = 'CHARGE';
+                            d.chargeTimer = 0;
+                            d.chargeStartAt = nowSec;
                         }
                     }
 
@@ -16799,88 +17333,321 @@ button { cursor: pointer; }
                 }
 
                 // ============================================================
-                // B. 紅隊 AI 隊友與藍隊 AI 防守員 / 掩護機
+                // B. 紅隊與藍隊 AI 防守員（方案 A：紅藍對稱套用 4 級戰術與軌跡引擎）
+                //    - 簡單(10軌跡)：雙門前（一前一後 / 一左一右）
+                //    - 中等(15軌跡)：包含簡單 ＋ 一守一阻（1門前、1主動阻擋對方攻擊手）
+                //    - 困難(無限軌跡)：包含前面 ＋ 球門下緣蓄力前兆伏擊上衝撞飛攻擊手
+                //    - 地獄(無限軌跡)：包含前面 ＋ 隨機追加上緣俯衝下壓 / 雙機鉗形夾擊 / 主動出擊 / 護衛開路
                 // ============================================================
+                const isRed = (d.team === 'RED');
+                const ownSign = isRed ? -1 : 1; // 紅門在 -goalX (ownSign=-1)，藍門在 +goalX (ownSign=+1)
+                const ownGoalX = ownSign * goalX;
+                const safeGap = Math.max(0.42, currentSpec.goalThickness * 0.5 + d.radius + 0.16);
+                const frontDir = -ownSign; // 面向場中央方向 (紅隊 +1，藍隊 -1)
+
+                const myNeedsClear = isRed ? matchState.redNeedsClear : matchState.blueNeedsClear;
+                const myStriker = isRed ? redStriker : blueStriker;
+                const oppStrikerRaw = isRed ? blueStriker : redStriker;
+                const oppStriker = (oppStrikerRaw === playerDrone)
+                    ? { pos: perceivedPlayer.pos, vel: perceivedPlayer.vel }
+                    : (oppStrikerRaw ? { pos: oppStrikerRaw.pos, vel: oppStrikerRaw.vel || new THREE.Vector3() } : { pos: new THREE.Vector3(0, goalY, 0), vel: new THREE.Vector3() });
+
+                const teamDefList = isRed ? redDefenders : blueDefenders;
+                const rawSlot = Math.max(0, teamDefList.indexOf(d));
+                const teamTactic = aiTeamTactics[d.team] || { tactic: 'DUAL_LEFT_RIGHT', patternId: 0, roleSwap: false, procSeed: 1 };
+                const defSlot = (teamDefList.length >= 2 && teamTactic.roleSwap) ? (1 - rawSlot) : rawSlot; // 0 = 主力門將位, 1 = 副守／攔截／伏擊位
+                const pat = AI_DEF_PATTERNS_15[teamTactic.patternId % 15] || AI_DEF_PATTERNS_15[0];
+
+                if (!d.aiAmbush) {
+                    d.aiAmbush = { state: 'IDLE', timer: 0, launchTarget: new THREE.Vector3(), mode: 'UNDER' };
+                }
+
                 let target = new THREE.Vector3();
                 let localMult = 1.0;
+                let isTelegraphing = false;
+                let isLaunchingAmbush = false;
 
-                const driftRadius = diff.randomDriftRadius || 0;
-                let driftX = 0, driftY = 0, driftZ = 0;
-                if (driftRadius > 0.001) {
-                    const freq = diff.randomDriftFreq || 1.0;
-                    driftX = Math.sin(nowSec * freq + idx * 1.5) * driftRadius;
-                    driftY = Math.cos(nowSec * freq * 0.8 + idx) * (driftRadius * 0.4);
-                    driftZ = Math.cos(nowSec * freq * 1.2 + idx * 2.0) * driftRadius;
-                }
-
-                if (d.team === 'RED') {
-                    if (matchState.redNeedsClear) {
-                        target.set(-L * 0.22, goalY * 0.85, (idx - 1.5) * 0.85);
-                        localMult = 1.25;
-                    } else {
-                        // 紅隊 AI 防守員：守在紅門前協助玩家攔截藍隊 Striker
-                        const guardZ = blueStriker ? THREE.MathUtils.clamp(blueStriker.pos.z, -innerR * 0.8, innerR * 0.8) : 0;
-                        target.set(-goalX + 0.65 + (idx % 2) * 0.35, goalY, guardZ + (idx % 2 === 0 ? 0.18 : -0.18));
-                    }
+                // 若己方剛剛進球且需全隊回中線 Clear，優先全速回撤至己方半場中線後方
+                if (myNeedsClear && (d.pos.x * ownSign < 0.08)) {
+                    target.set(ownSign * Math.max(0.45, L * 0.14), goalY * 0.90, (defSlot === 0 ? -0.35 : 0.35) * W * 0.35);
+                    localMult = 1.32;
+                    d.aiAmbush.state = 'IDLE';
                 } else {
-                    const isMainGoalkeeper = (idx === allDrones.findIndex(x => x.team === 'BLUE' && x.role === 'DEFENDER'));
-                    if (diff.dualEscortTactics && !isMainGoalkeeper && blueStriker && !matchState.blueNeedsClear) {
-                        // Hard & Boss: 雙機掩護戰術 (護衛機衝在藍隊 Striker 前方撞開紅隊守門員/玩家)
-                        const targetGuard = redGoalGuard || perceivedPlayer;
-                        target.set(Math.max(-goalX + 0.35, blueStriker.pos.x - 0.85), targetGuard.pos.y, targetGuard.pos.z);
-                        localMult = 1.25;
-                    } else {
-                        // 藍隊主力守門員：速度向量預判攔截 (Velocity Lead Prediction)
-                        let interceptZ = perceivedPlayer.pos.z + perceivedPlayer.vel.z * (diff.predictLeadTime || 0);
-                        const maxGuardZ = currentSpec.goalInnerDiameter * 0.85;
-                        interceptZ = THREE.MathUtils.clamp(interceptZ, -maxGuardZ, maxGuardZ);
-                        let interceptY = goalY;
-                        if (diff.predictLeadTime > 0.1) {
-                            interceptY = THREE.MathUtils.clamp(
-                                perceivedPlayer.pos.y + perceivedPlayer.vel.y * diff.predictLeadTime * 0.5,
-                                goalY - currentSpec.goalInnerDiameter * 0.45,
-                                goalY + currentSpec.goalInnerDiameter * 0.45
+                    const tactic = teamTactic.tactic;
+                    const lead = diff.predictLeadTime || 0;
+                    const predZ = oppStriker.pos.z + oppStriker.vel.z * lead;
+                    const predY = oppStriker.pos.y + oppStriker.vel.y * lead * 0.55;
+                    const maxGuardZ = currentSpec.goalInnerDiameter * (diff.key === 'EASY' ? 0.72 : 0.90);
+                    const clampZ = THREE.MathUtils.clamp(predZ, -maxGuardZ, maxGuardZ);
+                    const clampY = THREE.MathUtils.clamp(predY, goalY - innerR * 0.75, goalY + innerR * 0.75);
+                    const oppDistToOwnGoal = Math.hypot(oppStriker.pos.x - ownGoalX, oppStriker.pos.y - goalY, oppStriker.pos.z);
+                    const oppAdvancing = (oppStriker.vel.x * ownSign) > 0.15 || oppDistToOwnGoal < L * 0.32;
+
+                    // 計算簡單 / 中等固定軌跡擺動
+                    const phase = nowSec * (pat.freq || 1.0) + defSlot * Math.PI * (pat.swapSign < 0 ? 1 : 0.35);
+                    const patSwayZ = Math.sin(phase) * (pat.swayZ || 0) * currentSpec.goalInnerDiameter;
+                    const patSwayY = (pat.orbit ? Math.cos(phase) : Math.sin(phase * 0.85)) * (pat.swayY || 0) * currentSpec.goalInnerDiameter;
+
+                    // --- 戰術 1 & 2：雙門前防守（一前一後 / 一左一右） ---
+                    if (tactic === 'DUAL_LEFT_RIGHT' || tactic === 'DUAL_FRONT_BACK') {
+                        const trackW = (diff.key === 'HARD' || diff.key === 'BOSS') ? 0.82 : (pat.trackWeight || 0.25);
+                        if (tactic === 'DUAL_LEFT_RIGHT') {
+                            const side = (defSlot === 0) ? -1 : 1;
+                            const baseZ = side * innerR * (pat.spreadZ || 0.58) * (pat.swapSign || 1);
+                            const tiltY = (pat.tiltY || 0) * innerR * side;
+                            target.set(
+                                ownGoalX + frontDir * (safeGap + 0.08 + defSlot * (pat.depthGap || 0.08)),
+                                goalY + tiltY + patSwayY + (clampY - goalY) * trackW * 0.45,
+                                baseZ * (1 - trackW * 0.45) + clampZ * trackW + patSwayZ
+                            );
+                        } else {
+                            // 一前一後縱深防線
+                            const frontOffset = (defSlot === 0) ? 0.05 : Math.max(0.38, (pat.depthGap || 0.42) * (L / 6.0) * 0.65);
+                            const offsetZ = (defSlot === 0 ? -0.14 : 0.14) * innerR;
+                            target.set(
+                                ownGoalX + frontDir * (safeGap + frontOffset),
+                                goalY + patSwayY + (clampY - goalY) * trackW * 0.55,
+                                offsetZ + clampZ * trackW + patSwayZ
                             );
                         }
-                        target.set(goalX - 0.45 - (idx % 2) * 0.38, interceptY, interceptZ + (idx % 2 === 0 ? 0.14 : -0.14));
-
-                        // Boss: 當玩家逼近藍門前時主動出擊衝撞
-                        if (diff.activeHarassment && perceivedPlayer.pos.x > goalX - 2.4) {
-                            target.set(perceivedPlayer.pos.x + 0.10, perceivedPlayer.pos.y, perceivedPlayer.pos.z);
-                            localMult = 1.30;
+                    }
+                    // --- 戰術 3：一守一阻（中等以上：1 顆門前守門 ＋ 1 顆主動阻擋對方攻擊手） ---
+                    else if (tactic === 'ONE_GUARD_ONE_PRESS') {
+                        if (defSlot === 0 && teamDefList.length >= 2) {
+                            // 主力守門員：門前精準跟隨卡位
+                            target.set(
+                                ownGoalX + frontDir * (safeGap + 0.08),
+                                THREE.MathUtils.lerp(goalY, clampY, 0.72) + patSwayY * 0.4,
+                                clampZ * 0.85 + patSwayZ * 0.35
+                            );
+                        } else {
+                            // 壓迫攔截機：主動上前切入對方攻擊手與己方球門之間阻擋撞擊
+                            const pMode = pat.pressMode || 'FRONT_BLOCK';
+                            const interceptRatio = (pMode === 'SHADOW_CHASE') ? 0.88 : (pMode === 'CORRIDOR_HOLD' ? 0.58 : 0.72);
+                            const pressXRaw = THREE.MathUtils.lerp(ownGoalX + frontDir * (safeGap + 0.30), oppStriker.pos.x + frontDir * 0.10, interceptRatio);
+                            // 限制在己方半場或中線附近積極攔截
+                            const midCap = ownSign * (-L * 0.08);
+                            const pressX = isRed ? Math.min(midCap, pressXRaw) : Math.max(midCap, pressXRaw);
+                            const flankOff = (pMode === 'FLANK_CUT') ? Math.sin(nowSec * 2.2) * 0.25 : 0;
+                            target.set(
+                                pressX,
+                                THREE.MathUtils.clamp(oppStriker.pos.y + oppStriker.vel.y * lead * 0.4, d.radius + 0.20, H - d.radius - 0.25),
+                                THREE.MathUtils.clamp(oppStriker.pos.z + oppStriker.vel.z * lead * 0.65 + flankOff, -W * 0.42, W * 0.42)
+                            );
+                            localMult = 1.16;
                         }
                     }
-                }
+                    // --- 戰術 4 & 5：困難「下緣伏擊上衝撞飛」 & 地獄「上緣盲區俯衝下壓」（含蓄力前兆博弈感！） ---
+                    else if (tactic === 'UNDER_GOAL_AMBUSH' || tactic === 'TOP_DIVE_AMBUSH') {
+                        const isAmbushUnit = (teamDefList.length === 1) || (defSlot === 1);
+                        if (!isAmbushUnit) {
+                            // 另一位防守員負責協防補位（留出誘餌空隙或卡側邊）
+                            target.set(
+                                ownGoalX + frontDir * (safeGap + 0.34),
+                                THREE.MathUtils.lerp(goalY, clampY, 0.75),
+                                clampZ * 0.75 + (Math.sin(nowSec * 1.8 + teamTactic.procSeed) * innerR * 0.32)
+                            );
+                        } else {
+                            const amb = d.aiAmbush;
+                            const isUnder = (tactic === 'UNDER_GOAL_AMBUSH');
+                            amb.mode = isUnder ? 'UNDER' : 'TOP';
+                            const triggerDist = (currentSubclassKey === 'F9A-A') ? 3.25 : 1.65;
+                            const telegraphDur = (diff.key === 'BOSS') ? 0.22 : 0.28;
+                            const launchDur = 0.42;
+                            const recoverDur = (diff.key === 'BOSS') ? 0.56 : 0.78;
+                            const crouchY = isUnder
+                                ? Math.max(d.radius + 0.14, goalY - innerR - d.radius - 0.18)
+                                : Math.min(H - d.radius - 0.16, goalY + innerR + d.radius + 0.18);
+                            const ambushX = ownGoalX + frontDir * (safeGap + 0.12);
 
-                target.x += driftX;
-                target.y += driftY;
-                target.z += driftZ;
-
-                // FAI F9A.8.4 / F9A.9.1 安全護欄：確保 AI 防守員停留在己方球門前方合理距離，不會誤入球門環內造成無謂犯規
-                if (d.role === 'DEFENDER') {
-                    const safeGap = Math.max(0.42, currentSpec.goalThickness * 0.5 + d.radius + 0.16);
-                    if (d.team === 'RED') {
-                        target.x = Math.max(-goalX + safeGap, target.x);
+                            if (amb.state === 'IDLE' || amb.state === 'WAIT') {
+                                amb.state = 'WAIT';
+                                target.set(
+                                    ambushX,
+                                    crouchY,
+                                    THREE.MathUtils.clamp(predZ * 0.65, -innerR * 0.85, innerR * 0.85)
+                                );
+                                localMult = 1.05;
+                                // 對方逼近球門射門熱區且朝己方前進 -> 進入蓄力前兆 (TELEGRAPH)！
+                                if (oppDistToOwnGoal < triggerDist && oppAdvancing && Math.abs(d.pos.y - crouchY) < 0.48) {
+                                    amb.state = 'TELEGRAPH';
+                                    amb.timer = 0;
+                                }
+                            } else if (amb.state === 'TELEGRAPH') {
+                                // 蓄力前兆（0.22~0.28s）：微微下沉／蓄力震動與滿油門聲勢，給予高手預判與假動作騙跳的博弈空間！
+                                amb.timer += dt;
+                                isTelegraphing = true;
+                                const crouchDip = isUnder ? -0.07 : 0.07;
+                                target.set(
+                                    ambushX,
+                                    THREE.MathUtils.clamp(crouchY + crouchDip, d.radius + 0.08, H - d.radius - 0.08),
+                                    THREE.MathUtils.clamp(predZ * 0.85, -innerR * 0.95, innerR * 0.95)
+                                );
+                                if (amb.timer >= telegraphDur) {
+                                    amb.state = 'LAUNCH';
+                                    amb.timer = 0;
+                                    const hitX = ownSign > 0
+                                        ? Math.min(ownGoalX - safeGap, Math.max(ownGoalX - 1.15, oppStriker.pos.x + oppStriker.vel.x * 0.16))
+                                        : Math.max(ownGoalX + safeGap, Math.min(ownGoalX + 1.15, oppStriker.pos.x + oppStriker.vel.x * 0.16));
+                                    const burstY = isUnder
+                                        ? Math.min(H - d.radius - 0.15, Math.max(goalY + innerR * 0.85, oppStriker.pos.y + 0.25))
+                                        : Math.max(d.radius + 0.15, Math.min(goalY - innerR * 0.85, oppStriker.pos.y - 0.25));
+                                    amb.launchTarget.set(
+                                        hitX,
+                                        burstY,
+                                        THREE.MathUtils.clamp(oppStriker.pos.z + oppStriker.vel.z * 0.18, -W * 0.42, W * 0.42)
+                                    );
+                                }
+                            } else if (amb.state === 'LAUNCH') {
+                                // 全油門垂直上衝（或俯衝下壓）把對方攻擊手猛力撞飛！
+                                amb.timer += dt;
+                                isLaunchingAmbush = true;
+                                // 追蹤中微幅修正 Z 軸對準敵方攻擊手
+                                amb.launchTarget.z = THREE.MathUtils.lerp(
+                                    amb.launchTarget.z,
+                                    THREE.MathUtils.clamp(oppStriker.pos.z, -W * 0.42, W * 0.42),
+                                    Math.min(1, dt * 6.5)
+                                );
+                                target.copy(amb.launchTarget);
+                                localMult = 2.05;
+                                if (amb.timer >= launchDur) {
+                                    amb.state = 'RECOVER';
+                                    amb.timer = 0;
+                                }
+                            } else {
+                                // RECOVER：起跳落空後的回落冷卻空窗（玩家騙跳成功即可趁此時破門！）
+                                amb.timer += dt;
+                                target.set(ambushX, crouchY, 0);
+                                localMult = 0.78;
+                                if (amb.timer >= recoverDur) {
+                                    amb.state = 'WAIT';
+                                    amb.timer = 0;
+                                }
+                            }
+                        }
+                    }
+                    // --- 戰術 6：地獄專屬「雙機鉗形包夾 (PINCER_TRAP)」 ---
+                    else if (tactic === 'PINCER_TRAP') {
+                        const side = (defSlot === 0) ? -1 : 1;
+                        const hotZone = oppDistToOwnGoal < (currentSpec.length * 0.34);
+                        if (hotZone) {
+                            // 對方進入射門熱區：雙機同時向攻擊手位置高速收口夾撞！
+                            target.set(
+                                ownSign > 0 ? Math.min(ownGoalX - safeGap, oppStriker.pos.x + 0.08) : Math.max(ownGoalX + safeGap, oppStriker.pos.x - 0.08),
+                                clampY,
+                                THREE.MathUtils.clamp(predZ + side * d.radius * 0.45, -W * 0.42, W * 0.42)
+                            );
+                            localMult = 1.45;
+                        } else {
+                            // 尚未進熱區：左右拉開口袋等待包夾
+                            target.set(
+                                ownGoalX + frontDir * (safeGap + 0.45),
+                                goalY,
+                                side * Math.min(W * 0.34, outerR + 0.55)
+                            );
+                            localMult = 1.05;
+                        }
+                    }
+                    // --- 戰術 7：地獄專屬「主動出擊重撞 (AGGRESSIVE_RUSH)」 ---
+                    else if (tactic === 'AGGRESSIVE_RUSH') {
+                        if (defSlot === 0 && teamDefList.length >= 2) {
+                            target.set(ownGoalX + frontDir * (safeGap + 0.06), clampY, clampZ);
+                            localMult = 1.25;
+                        } else {
+                            const rushXRaw = oppStriker.pos.x + oppStriker.vel.x * 0.14;
+                            const midLimit = ownSign * (-L * 0.18);
+                            const rushX = isRed ? Math.min(midLimit, rushXRaw) : Math.max(midLimit, rushXRaw);
+                            target.set(rushX, oppStriker.pos.y, oppStriker.pos.z + oppStriker.vel.z * 0.15);
+                            localMult = 1.40;
+                        }
+                    }
+                    // --- 戰術 8：地獄專屬「護衛開路掩護 (ESCORT_BLOCK)」 ---
+                    else if (tactic === 'ESCORT_BLOCK') {
+                        if (defSlot === 1 && myStriker && !myNeedsClear && (myStriker.pos.x * frontDir > -L * 0.10)) {
+                            const oppKeeper = allDrones.find(o => o.team !== d.team && o.role === 'DEFENDER');
+                            const escortTarget = oppKeeper || oppStriker;
+                            const escortX = isRed
+                                ? Math.min(goalX - safeGap - 0.1, myStriker.pos.x + 0.65)
+                                : Math.max(-goalX + safeGap + 0.1, myStriker.pos.x - 0.65);
+                            target.set(escortX, escortTarget.pos.y, escortTarget.pos.z);
+                            localMult = 1.38;
+                        } else {
+                            target.set(ownGoalX + frontDir * (safeGap + 0.08), clampY, clampZ);
+                            localMult = 1.22;
+                        }
                     } else {
-                        target.x = Math.min(goalX - safeGap, target.x);
+                        target.set(ownGoalX + frontDir * (safeGap + 0.12), clampY, clampZ);
                     }
                 }
+
+                // 困難／地獄無限制動態偏移；簡單／中等自然微漂移
+                const driftRadius = diff.randomDriftRadius || 0;
+                if (driftRadius > 0.001 && !isTelegraphing && !isLaunchingAmbush) {
+                    const freq = diff.randomDriftFreq || 1.0;
+                    target.x += Math.sin(nowSec * freq + idx * 1.5) * driftRadius * 0.65;
+                    target.y += Math.cos(nowSec * freq * 0.8 + idx) * (driftRadius * 0.45);
+                    target.z += Math.cos(nowSec * freq * 1.2 + idx * 2.0) * driftRadius;
+                } else if ((diff.key === 'HARD' || diff.key === 'BOSS') && !isTelegraphing && !isLaunchingAmbush) {
+                    target.y += Math.sin(nowSec * 2.3 + teamTactic.procSeed + idx) * 0.08;
+                    target.z += Math.cos(nowSec * 1.9 + teamTactic.procSeed + idx * 1.7) * 0.10;
+                }
+
+                // FAI F9A.8.4 / F9A.9.1 嚴格安全護欄：
+                // 1) 起飛或被撞至己方球門後方時，從球門外側繞回門前，絕不穿過己方門環犯規！
+                const ownPlaneDist = (d.pos.x - ownGoalX) * frontDir;
+                if (ownPlaneDist < safeGap * 0.85) {
+                    const radToOwn = Math.hypot(d.pos.y - goalY, d.pos.z);
+                    const detourSide = (Math.abs(d.pos.z) > 0.05) ? Math.sign(d.pos.z) : (defSlot === 0 ? -1 : 1);
+                    if (radToOwn < outerR + d.radius + 0.25) {
+                        target.z = detourSide * Math.min(W * 0.45, outerR + d.radius + 0.32);
+                        target.y = Math.min(goalY - outerR * 0.65, d.pos.y + 0.2);
+                    }
+                    target.x = ownGoalX + frontDir * (safeGap + 0.18);
+                }
+                if (isRed) {
+                    target.x = Math.max(-goalX + safeGap + 0.08, Math.min(goalX - safeGap - 0.08, target.x));
+                } else {
+                    target.x = Math.min(goalX - safeGap - 0.08, Math.max(-goalX + safeGap + 0.08, target.x));
+                }
+                target.y = THREE.MathUtils.clamp(target.y, d.radius + 0.08, H - d.radius - 0.16);
+                target.z = THREE.MathUtils.clamp(target.z, -W * 0.5 + d.radius + 0.12, W * 0.5 - d.radius - 0.12);
 
                 const effScale = spdScale * localMult;
                 const toTarget = target.sub(d.pos);
-                const maxAcc = 10.5 * effScale;
-                const desiredAcc = toTarget.multiplyScalar(3.4 * effScale).clampLength(0, maxAcc);
+                if (isLaunchingAmbush) {
+                    // 伏擊爆發期：直接給予高響應衝刺速度，確保能紮實將對方攻擊手頂開！
+                    const burstSpd = (diff.key === 'BOSS' ? 8.2 : 6.6) * defScale * simParams.speedScale;
+                    const desiredBurst = toTarget.lengthSq() > 1e-6
+                        ? toTarget.clone().normalize().multiplyScalar(burstSpd)
+                        : new THREE.Vector3(0, burstSpd, 0);
+                    d.vel.lerp(desiredBurst, Math.min(1, dt * 15.0));
+                    d.pos.addScaledVector(d.vel, dt);
+                } else {
+                    const maxAcc = 10.8 * effScale;
+                    const desiredAcc = toTarget.multiplyScalar(3.6 * effScale).clampLength(0, maxAcc);
+                    d.vel.addScaledVector(desiredAcc, dt);
+                    d.vel.multiplyScalar(Math.pow(0.22, dt));
+                    d.pos.addScaledVector(d.vel, dt);
+                }
 
-                d.vel.addScaledVector(desiredAcc, dt);
-                d.vel.multiplyScalar(Math.pow(0.22, dt));
-                d.pos.addScaledVector(d.vel, dt);
+                // 物理防呆：防守員絕不會因慣性或碰撞滑入己方球門環內徑造成無謂犯規
+                const postOwnDist = Math.abs(d.pos.x - ownGoalX);
+                if (postOwnDist < safeGap * 0.92 && Math.hypot(d.pos.y - goalY, d.pos.z) < innerR + d.radius * 0.85) {
+                    d.pos.x = ownGoalX + frontDir * (safeGap * 0.96);
+                    if (d.vel.x * ownSign > 0) d.vel.x = frontDir * Math.max(0.6, Math.abs(d.vel.x) * 0.35);
+                }
 
-                const defEulerZ = THREE.MathUtils.clamp(-d.vel.x * 0.08, -0.5, 0.5);
-                const defEulerX = THREE.MathUtils.clamp(d.vel.z * 0.08, -0.5, 0.5);
-                d.euler.z = THREE.MathUtils.lerp(d.euler.z, defEulerZ, Math.min(1, dt * 10));
-                d.euler.x = THREE.MathUtils.lerp(d.euler.x, defEulerX, Math.min(1, dt * 10));
+                let defEulerZ = THREE.MathUtils.clamp(-d.vel.x * 0.08, -0.5, 0.5);
+                let defEulerX = THREE.MathUtils.clamp(d.vel.z * 0.08, -0.5, 0.5);
+                if (isTelegraphing) {
+                    // 蓄力前兆可視微震動，讓玩家能識破並用假動作反制！
+                    defEulerZ += Math.sin(nowSec * 58) * 0.16;
+                    defEulerX += Math.cos(nowSec * 52) * 0.16;
+                }
+                d.euler.z = THREE.MathUtils.lerp(d.euler.z, defEulerZ, Math.min(1, dt * 12));
+                d.euler.x = THREE.MathUtils.lerp(d.euler.x, defEulerX, Math.min(1, dt * 12));
                 d.quat.setFromEuler(d.euler);
-                d.currentThrottle = Math.min(0.95, 0.52 * effScale);
+                d.currentThrottle = isTelegraphing || isLaunchingAmbush ? 0.98 : Math.min(0.95, 0.48 + d.vel.length() * 0.06);
             });
         }
 
@@ -17144,6 +17911,7 @@ button { cursor: pointer; }
                         // 僅在球機確實朝向門框接近 (vn < 0) 時才施加反彈衝量，完全依照接近速度比例計算
                         if (vn < 0) {
                             const closingSpd = -vn;
+                            d._lastGoalRimHitAt = performance.now() / 1000;
                             const reboundImpulse = (1 + e * 0.65) * closingSpd;
                             d.vel.x += reboundImpulse * nx;
                             d.vel.y += reboundImpulse * ny;
@@ -19795,8 +20563,17 @@ button { cursor: pointer; }
                 subclass: 'F9A-B',
                 mpMode: 'MATCH',
                 foulMode: 'PENALTY_SHOOTOUT',
+                difficulty: 'BASIC',
                 arenaId: getSavedSoloArenaId(),
                 hasPassword: false
+            },
+
+            formatDifficultyShort(diffKey) {
+                const k = String(diffKey || 'BASIC').toUpperCase();
+                if (k === 'EASY') return '🟢 簡單';
+                if (k === 'HARD') return '🟠 困難';
+                if (k === 'BOSS') return '🔴 地獄';
+                return '🔵 中等';
             },
 
             formatModeShort(mpMode) {
@@ -19844,6 +20621,7 @@ button { cursor: pointer; }
                 this.setCreateSubclass(this.createConfig.subclass || 'F9A-B');
                 this.setCreateMode(this.createConfig.mpMode || 'MATCH');
                 this.setCreateFoulMode(this.createConfig.foulMode || 'PENALTY_SHOOTOUT');
+                this.setCreateDifficulty(this.createConfig.difficulty || 'BASIC');
                 this.setCreateArena(this.createConfig.arenaId || getSavedSoloArenaId());
                 this.setCreateHasPassword(!!this.createConfig.hasPassword);
                 this._switchView('create');
@@ -19873,6 +20651,38 @@ button { cursor: pointer; }
                 if (bDuel) bDuel.className = 'mp-opt-btn' + (this.createConfig.mpMode === 'MP_1V1_DUEL' ? ' active-emerald' : '');
                 const foulSec = document.getElementById('create-foul-mode-section');
                 if (foulSec) foulSec.classList.toggle('hidden', this.createConfig.mpMode !== 'MATCH');
+                const aiDiffSec = document.getElementById('create-ai-diff-section');
+                if (aiDiffSec) aiDiffSec.classList.toggle('hidden', this.createConfig.mpMode === 'MP_TIMED_SHOOTING');
+            },
+
+            setCreateDifficulty(diffKey) {
+                const valid = ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(diffKey) ? diffKey : 'BASIC';
+                this.createConfig.difficulty = valid;
+                const activeCls = { EASY: 'active-emerald', BASIC: 'active-sky', HARD: 'active-amber', BOSS: 'active-rose' };
+                ['EASY', 'BASIC', 'HARD', 'BOSS'].forEach(k => {
+                    const b = document.getElementById(`btn-create-diff-${k}`);
+                    if (b) b.className = 'mp-opt-btn' + (valid === k ? ' ' + activeCls[k] : '');
+                });
+            },
+
+            selectMpRoomDifficulty(diffKey) {
+                if (window.lanManager && window.lanManager.isConnected && !window.lanManager.isHost()) {
+                    const sel = document.getElementById('select-mp-room-diff');
+                    if (sel) sel.value = (window.lanManager.activeRoomDifficulty || 'BASIC');
+                    return;
+                }
+                const valid = ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(diffKey) ? diffKey : 'BASIC';
+                if (window.lanManager) {
+                    window.lanManager.activeRoomDifficulty = valid;
+                    if (window.lanManager.isConnected) {
+                        window.lanManager.send({ type: 'room_config', difficulty: valid });
+                    }
+                }
+                if (typeof drillManager !== 'undefined' && drillManager) {
+                    drillManager.setDifficulty(valid);
+                }
+                const tag = document.getElementById('mp-room-tag-diff');
+                if (tag) tag.textContent = `🤖 AI：${this.formatDifficultyShort(valid)}`;
             },
 
             setCreateFoulMode(foulKey) {
@@ -19929,6 +20739,7 @@ button { cursor: pointer; }
                         subclass: this.createConfig.subclass,
                         mpMode: this.createConfig.mpMode,
                         foulMode: this.createConfig.foulMode,
+                        difficulty: this.createConfig.difficulty || 'BASIC',
                         arenaId: normalizeArenaId(this.createConfig.arenaId),
                         hasPassword: this.createConfig.hasPassword,
                         password
@@ -19969,6 +20780,9 @@ button { cursor: pointer; }
                     const modeLabel = this.formatModeShort(r.mpMode);
                     const foulLabel = this.formatFoulShort(r.foulMode, r.mpMode);
                     const arenaLabel = window.ArenaSelectorUI ? window.ArenaSelectorUI.formatArenaShort(r.arenaId) : '🏟️ 銀白專業';
+                    const diffChip = (r.mpMode !== 'MP_TIMED_SHOOTING')
+                        ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-200">🤖 ${this.formatDifficultyShort(r.difficulty || 'BASIC')}</span>`
+                        : '';
                     const lockBadge = r.hasPassword ? '<span class="text-amber-300 text-xs font-black px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50">🔒 需密碼</span>' : '<span class="text-emerald-300 text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40">🔓 公開</span>';
                     const statusBadge = r.matchActive ? '<span class="text-rose-300 text-xs font-black px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50">🔥 對戰中</span>' : '<span class="text-sky-200 text-xs font-black px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40">等待中</span>';
                     const isFull = (r.playerCount >= r.maxPlayers);
@@ -19989,6 +20803,7 @@ button { cursor: pointer; }
                                     <span class="px-2 py-0.5 rounded bg-slate-800 text-sky-300">${clsLabel}${modeLabel}</span>
                                     <span class="px-2 py-0.5 rounded bg-slate-800 text-indigo-200">${escapeHtml(arenaLabel)}</span>
                                     <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-200">${foulLabel}</span>
+                                    ${diffChip}
                                 </div>
                                 <span class="text-[11px] text-slate-400">${r.hostName ? '房主：' + escapeHtml(r.hostName) : ''}</span>
                             </div>
@@ -20156,6 +20971,20 @@ button { cursor: pointer; }
                 if (modeTag) modeTag.textContent = this.formatModeShort(mpMode);
                 if (arenaTag && window.ArenaSelectorUI) arenaTag.textContent = window.ArenaSelectorUI.formatArenaLabel(aId);
                 if (foulTag) foulTag.textContent = this.formatFoulShort(fMode, mpMode);
+                const diffKey = (roomState && roomState.difficulty) || (window.lanManager && window.lanManager.activeRoomDifficulty) || 'BASIC';
+                const diffTag = document.getElementById('mp-room-tag-diff');
+                if (diffTag) {
+                    diffTag.classList.toggle('hidden', mpMode === 'MP_TIMED_SHOOTING');
+                    diffTag.textContent = `🤖 AI：${this.formatDifficultyShort(diffKey)}`;
+                }
+                const diffSelWrap = document.getElementById('mp-room-diff-select-wrap');
+                const diffSel = document.getElementById('select-mp-room-diff');
+                if (diffSelWrap) diffSelWrap.classList.toggle('hidden', mpMode === 'MP_TIMED_SHOOTING');
+                if (diffSel) {
+                    diffSel.value = ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(diffKey) ? diffKey : 'BASIC';
+                    diffSel.disabled = !isHostNow;
+                    diffSel.style.opacity = isHostNow ? '1' : '0.65';
+                }
                 if (window.ArenaSelectorUI) window.ArenaSelectorUI.renderMpRoomSelector();
             },
 
@@ -20526,9 +21355,17 @@ button { cursor: pointer; }
                 this.customWsEndpoint = '';
                 try {
                     const urlParams = new URLSearchParams(window.location.search);
-                    const wsParam = urlParams.get('ws') || localStorage.getItem('fai_f9a_custom_ws_endpoint') || '';
+                    const urlWs = urlParams.get('ws') || '';
+                    const storedWs = localStorage.getItem('fai_f9a_custom_ws_endpoint') || '';
+                    const wsParam = (urlWs || storedWs).trim();
                     if (wsParam) {
-                        this.customWsEndpoint = wsParam.trim();
+                        const isHttpsPage = window.location.protocol === 'https:';
+                        const isPrivateLanEp = /^(ws:\/\/|http:\/\/)?(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|localhost|127\.)/i.test(wsParam);
+                        if (isHttpsPage && !urlWs && isPrivateLanEp) {
+                            localStorage.removeItem('fai_f9a_custom_ws_endpoint');
+                        } else {
+                            this.customWsEndpoint = wsParam;
+                        }
                     }
                 } catch (_) {}
 
@@ -20638,6 +21475,7 @@ button { cursor: pointer; }
                     subclass: cfg.subclass || 'F9A-B',
                     mpMode: cfg.mpMode || 'MATCH',
                     foulMode: cfg.foulMode || 'PENALTY_SHOOTOUT',
+                    difficulty: ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(cfg.difficulty) ? cfg.difficulty : 'BASIC',
                     arenaId: normalizeArenaId(cfg.arenaId || getSavedSoloArenaId()),
                     hasPassword: !!cfg.hasPassword,
                     password: cfg.password || '',
@@ -20650,10 +21488,21 @@ button { cursor: pointer; }
                     hasGamepad: this.checkHasGamepad()
                 };
                 this.activeRoomArenaId = payload.arenaId;
+                this.activeRoomDifficulty = payload.difficulty;
+                if (typeof drillManager !== 'undefined' && drillManager) {
+                    drillManager.setDifficulty(payload.difficulty);
+                }
                 if (this.transportMode === 'WS' && this.ws && this.ws.readyState === WebSocket.OPEN) {
                     this.send(payload);
+                } else if (this.isDedicatedServerOrigin()) {
+                    // 專用伺服器模式（Render 或教室伺服器）：絕不建立別人看不見的本機假房間 RM_LOCAL，排入佇列並立刻連線建房！
+                    this._pendingWsAction = payload;
+                    showRefereeBanner('⏳ 正在連線多人伺服器並建立房間，請稍候...');
+                    if (!this.ws || this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING) {
+                        this.connectWebSocket();
+                    }
                 } else {
-                    // 若尚未連上伺服器（例如離線/GitHub Pages），先同步本機並送出待執行動作
+                    // 若為純靜態託管 / 離線單檔 (file:// / GitHub Pages)，改走雲端中繼備援
                     this._pendingWsAction = payload;
                     if (this.transportMode === 'CLOUD_RELAY' || !this.ws) {
                         this.activeRoomId = 'RM_LOCAL';
@@ -21040,6 +21889,20 @@ button { cursor: pointer; }
                 }
             }
 
+            isDedicatedServerOrigin() {
+                if (this.customWsEndpoint) return true;
+                const proto = window.location.protocol;
+                if (proto !== 'http:' && proto !== 'https:') return false;
+                const hostLower = (window.location.hostname || '').toLowerCase();
+                if (!hostLower) return false;
+                const isStaticOnly =
+                    hostLower.endsWith('github.io') ||
+                    hostLower.endsWith('netlify.app') ||
+                    hostLower.endsWith('vercel.app') ||
+                    hostLower.endsWith('pages.dev');
+                return !isStaticOnly;
+            }
+
             connectWebSocket() {
                 // 若有待執行的重連計時器或喚醒探測計時器，先清除
                 if (this.wsReconnectTimer) {
@@ -21113,9 +21976,11 @@ button { cursor: pointer; }
                     return;
                 }
 
-                // 若曾連上專用 WS 伺服器或正在房間/比賽中，絕不降級到不相容的 MQTT，改以重試等待手機 Wi-Fi/4G 恢復！
-                const shouldStayOnWs = !!(this._everConnectedWs || this.activeRoomId || this.isLanMatch || this.customWsEndpoint);
-                const connectTimeoutMs = shouldStayOnWs ? 5500 : 2200;
+                // 若目前由專用伺服器提供頁面（Render 線上版或教室 LAN 伺服器）、曾連上 WS、或正在房間/比賽中，
+                // 絕不靜默降級到不相容的 MQTT（否則會與其他在 WS 伺服器上的玩家完全互相看不到房間！），改採加長逾時並持續重連！
+                const isDedicated = this.isDedicatedServerOrigin();
+                const shouldStayOnWs = !!(isDedicated || this._everConnectedWs || this.activeRoomId || this.isLanMatch || this.customWsEndpoint);
+                const connectTimeoutMs = shouldStayOnWs ? 8000 : 2500;
                 const fallbackTimer = setTimeout(() => {
                     if (!wsOpened && this.ws === wsInstance) {
                         wsInstance.onclose = null;
@@ -21123,11 +21988,13 @@ button { cursor: pointer; }
                         this.ws = null;
                         if (shouldStayOnWs) {
                             this.isConnected = false;
-                            this.updateConnectionUI(false, '📡 網路恢復中，正在持續重新連線回原房間...');
+                            this.updateConnectionUI(false, this.activeRoomId
+                                ? '📡 網路恢復中，正在持續重新連線回原房間...'
+                                : '⏳ 正在喚醒並連線多人伺服器（約需數秒，自動重試中）...');
                             if (this.isInMultiplayerRoom || this.isLanMatch) {
                                 this.wsReconnectTimer = setTimeout(() => {
                                     if (this.isInMultiplayerRoom || this.isLanMatch) this.connectWebSocket();
-                                }, 1200);
+                                }, 1500);
                             }
                         } else {
                             this.connectCloudRelayFallback();
@@ -21188,6 +22055,7 @@ button { cursor: pointer; }
                         });
                     }
                     if (this.wsKeepAliveTimer) clearInterval(this.wsKeepAliveTimer);
+                    this._lobbyRefreshTick = 0;
                     this.wsKeepAliveTimer = setInterval(() => {
                         if (this.ws !== wsInstance || wsInstance.readyState !== WebSocket.OPEN) return;
                         // 若超過 9.5 秒未收到任何伺服器封包 (含 pong)，代表處於手機黑屏後的半開殭屍連線 -> 立即強制重連
@@ -21196,6 +22064,11 @@ button { cursor: pointer; }
                             return;
                         }
                         try { wsInstance.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (_) {}
+                        // 大廳畫面每 6 秒自動靜默刷新房間列表，避免手機喚醒或瞬間掉包遺漏最新創房廣播
+                        this._lobbyRefreshTick = (this._lobbyRefreshTick + 1) % 2;
+                        if (this._lobbyRefreshTick === 0 && this.isInMultiplayerRoom && !this.isLanMatch && !this.activeRoomId) {
+                            try { wsInstance.send(JSON.stringify({ type: 'list_rooms', deviceId: this.deviceId, name: this.playerName })); } catch (_) {}
+                        }
                     }, 3000);
                 };
 
@@ -21276,6 +22149,9 @@ button { cursor: pointer; }
                 const probeAt = Date.now();
                 try {
                     this.ws.send(JSON.stringify({ type: 'ping', t: probeAt }));
+                    if (this.isInMultiplayerRoom && !this.isLanMatch && !this.activeRoomId) {
+                        this.ws.send(JSON.stringify({ type: 'list_rooms', deviceId: this.deviceId, name: this.playerName }));
+                    }
                 } catch (_) {
                     this.forceReconnectNow('📡 偵測到連線失效，正在自動重新連線回原比賽...');
                     return;
@@ -21734,6 +22610,12 @@ button { cursor: pointer; }
                         window._suppressLanConfigSync = true;
                         try { setMultiplayerFoulMode(msg.foulMode, true); } finally { window._suppressLanConfigSync = false; }
                     }
+                    if (msg.difficulty && ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(msg.difficulty)) {
+                        this.activeRoomDifficulty = msg.difficulty;
+                        if (typeof drillManager !== 'undefined' && drillManager && drillManager.currentDifficulty && drillManager.currentDifficulty.key !== msg.difficulty) {
+                            drillManager.setDifficulty(msg.difficulty);
+                        }
+                    }
                     if (msg.arenaId) {
                         const syncedArena = normalizeArenaId(msg.arenaId);
                         const prevRoomArena = this.activeRoomArenaId;
@@ -22190,6 +23072,12 @@ button { cursor: pointer; }
                         window._suppressLanConfigSync = true;
                         try { setMultiplayerFoulMode(msg.foulMode, true); } finally { window._suppressLanConfigSync = false; }
                     }
+                    if (msg.difficulty && ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(msg.difficulty)) {
+                        this.activeRoomDifficulty = msg.difficulty;
+                        if (typeof drillManager !== 'undefined' && drillManager && drillManager.currentDifficulty && drillManager.currentDifficulty.key !== msg.difficulty) {
+                            drillManager.setDifficulty(msg.difficulty);
+                        }
+                    }
                     if (msg.arenaId) {
                         const syncedArena = normalizeArenaId(msg.arenaId);
                         const prevRoomArena = this.activeRoomArenaId;
@@ -22242,6 +23130,33 @@ button { cursor: pointer; }
                     resetAllDronesToStart();
                     if (window.TimedRankingUI) {
                         window.TimedRankingUI.open(msg);
+                    }
+                    return;
+                }
+
+                if (msg.type === 'duel_finished') {
+                    const dr = msg.duelResult || {};
+                    stopCountdownOverlay();
+                    if (this.matchHumanSeats) this.matchHumanSeats.clear();
+                    allDrones.forEach(d => { d.parkedForPenalty = false; d.isDisconnectedFrozen = false; });
+                    matchState.isPaused = false;
+                    matchState.phase = 'STANDBY_ON_START_AREA';
+                    matchState.hasTakenOff = false;
+                    if (typeof dr.r1Goals === 'number') {
+                        duelState.r1RedAttackerGoals = dr.r1Goals;
+                        matchState.redScore = dr.r1Goals;
+                    }
+                    if (typeof dr.r2Goals === 'number') {
+                        duelState.r2BlueAttackerGoals = dr.r2Goals;
+                        matchState.blueScore = dr.r2Goals;
+                    }
+                    if (dr.redPilotName) duelState.redPilotName = dr.redPilotName;
+                    if (dr.bluePilotName) duelState.bluePilotName = dr.bluePilotName;
+                    duelState.round = 2;
+                    resetAllDronesToStart();
+                    showRefereeBanner('🏁 1 vs 1 雙局攻守交換賽結束！已同步雙局總結算！');
+                    if (window.StageResultUI && !window.StageResultUI.isOpen) {
+                        window.StageResultUI.openForTimeExpired('MP_1V1_DUEL');
                     }
                     return;
                 }
@@ -22517,6 +23432,40 @@ button { cursor: pointer; }
                         startNextPostMatchPenaltyShot(true);
                     } else if (ev.kind === 'MATCH_SUMMARY' && ev.summary) {
                         finishOfficial3v3Match('REMOTE_SUMMARY', ev.summary);
+                    } else if (ev.kind === 'DUEL_ROUND2_START') {
+                        duelState.active = true;
+                        duelState.round = 2;
+                        if (typeof ev.r1RedAttackerGoals === 'number') {
+                            duelState.r1RedAttackerGoals = ev.r1RedAttackerGoals;
+                            matchState.redScore = ev.r1RedAttackerGoals;
+                        }
+                        if (ev.redPilotName) duelState.redPilotName = ev.redPilotName;
+                        if (ev.bluePilotName) duelState.bluePilotName = ev.bluePilotName;
+                        matchState.blueScore = 0;
+                        const sr = document.getElementById('score-red');
+                        const sb = document.getElementById('score-blue');
+                        if (sr) sr.textContent = matchState.redScore;
+                        if (sb) sb.textContent = '0';
+                        showRefereeBanner(`🔄 第一場結束 (紅方攻入 ${duelState.r1RedAttackerGoals} 球)！第二場：攻守互換 (藍方進攻 vs 紅方防守) 即將開始！`, false);
+                        startOfficialMatchCountdown(true, true);
+                    } else if (ev.kind === 'DUEL_FINISHED' && ev.duelResult) {
+                        const dr = ev.duelResult;
+                        if (typeof dr.r1Goals === 'number') {
+                            duelState.r1RedAttackerGoals = dr.r1Goals;
+                            matchState.redScore = dr.r1Goals;
+                        }
+                        if (typeof dr.r2Goals === 'number') {
+                            duelState.r2BlueAttackerGoals = dr.r2Goals;
+                            matchState.blueScore = dr.r2Goals;
+                        }
+                        if (dr.redPilotName) duelState.redPilotName = dr.redPilotName;
+                        if (dr.bluePilotName) duelState.bluePilotName = dr.bluePilotName;
+                        duelState.round = 2;
+                        resetAllDronesToStart();
+                        showRefereeBanner('🏁 1 vs 1 雙局攻守交換賽結束！已同步雙局總結算！');
+                        if (window.StageResultUI && !window.StageResultUI.isOpen) {
+                            window.StageResultUI.openForTimeExpired('MP_1V1_DUEL');
+                        }
                     } else if (ev.kind === 'RESTART_COUNTDOWN') {
                         startOfficialMatchCountdown(true);
                     }
@@ -23435,6 +24384,11 @@ button { cursor: pointer; }
                     }
                     if (subKey === 'controller') {
                         this.rescanGamepad();
+                    } else if (subKey === 'sp_match3v3') {
+                        this.setSingle3v3Role(this.single3v3Role || 'STRIKER');
+                        this.setSingle3v3Diff(this.single3v3Diff || 'BASIC');
+                    } else if (subKey === 'sp_striker') {
+                        this.setStrikerAiDiff(this.strikerAiDiff || 'BASIC');
                     } else if (subKey === 'garage') {
                         syncDroneCustomUIFromState();
                     } else if (subKey === 'settings') {
@@ -23451,6 +24405,7 @@ button { cursor: pointer; }
                     title: 'arcade-title-screen',
                     hub: 'arcade-main-hub',
                     single: 'arcade-sub-single',
+                    sp_match3v3: 'arcade-sub-sp-match3v3',
                     sp_campaign: 'arcade-sub-sp-campaign',
                     sp_exam: 'arcade-sub-sp-exam',
                     sp_striker: 'arcade-sub-sp-striker',
@@ -23502,6 +24457,7 @@ button { cursor: pointer; }
                     title: 'arcade-title-screen',
                     hub: 'arcade-main-hub',
                     single: 'arcade-sub-single',
+                    sp_match3v3: 'arcade-sub-sp-match3v3',
                     sp_campaign: 'arcade-sub-sp-campaign',
                     sp_exam: 'arcade-sub-sp-exam',
                     sp_striker: 'arcade-sub-sp-striker',
@@ -23579,6 +24535,53 @@ button { cursor: pointer; }
                 launchFromLobby();
             },
 
+            single3v3Role: 'STRIKER',
+            single3v3Diff: 'BASIC',
+            strikerAiDiff: 'BASIC',
+
+            setSingle3v3Role(roleKey) {
+                const valid = (roleKey === 'DEFENDER') ? 'DEFENDER' : 'STRIKER';
+                this.single3v3Role = valid;
+                window.singleMatchPlayerRole = valid;
+                const bAtk = document.getElementById('btn-sp3v3-role-striker');
+                const bDef = document.getElementById('btn-sp3v3-role-defender');
+                if (bAtk) bAtk.className = 'mp-opt-btn py-2 px-3 text-sm' + (valid === 'STRIKER' ? ' active-emerald' : '');
+                if (bDef) bDef.className = 'mp-opt-btn py-2 px-3 text-sm' + (valid === 'DEFENDER' ? ' active-sky' : '');
+            },
+
+            setSingle3v3Diff(diffKey) {
+                const valid = ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(diffKey) ? diffKey : 'BASIC';
+                this.single3v3Diff = valid;
+                const activeCls = { EASY: 'active-emerald', BASIC: 'active-sky', HARD: 'active-amber', BOSS: 'active-rose' };
+                document.querySelectorAll('.sp3v3-diff-btn').forEach(btn => {
+                    const k = btn.getAttribute('data-sp3v3-diff');
+                    btn.className = 'sp3v3-diff-btn mp-opt-btn py-2 px-2 flex flex-col items-center' + (k === valid ? ' ' + activeCls[k] : '');
+                });
+                const descEl = document.getElementById('sp3v3-diff-desc');
+                const meta = AI_DIFFICULTIES[valid];
+                if (descEl && meta) descEl.textContent = meta.desc;
+            },
+
+            setStrikerAiDiff(diffKey) {
+                const valid = ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(diffKey) ? diffKey : 'BASIC';
+                this.strikerAiDiff = valid;
+                const styles = {
+                    EASY: 'border-2 border-emerald-400 bg-emerald-500/30 text-white',
+                    BASIC: 'border-2 border-sky-400 bg-sky-500/30 text-white',
+                    HARD: 'border-2 border-amber-400 bg-amber-500/30 text-white',
+                    BOSS: 'border-2 border-rose-400 bg-rose-500/30 text-white'
+                };
+                document.querySelectorAll('.striker-diff-btn').forEach(btn => {
+                    const k = btn.getAttribute('data-striker-diff');
+                    btn.className = 'striker-diff-btn py-1 px-2 rounded-full font-black text-xs transition ' +
+                        (k === valid ? styles[k] : 'border border-slate-600 bg-slate-900 text-slate-300');
+                });
+            },
+
+            getStrikerAiDiff() {
+                return ['EASY', 'BASIC', 'HARD', 'BOSS'].includes(this.strikerAiDiff) ? this.strikerAiDiff : 'BASIC';
+            },
+
             quickStartSingle3v3() {
                 if (window.SystemControlUI && !window.SystemControlUI.canOpenSubScreen('match3v3')) {
                     soundEngine.init();
@@ -23588,6 +24591,11 @@ button { cursor: pointer; }
                 }
                 soundEngine.init();
                 soundEngine.playBeep(880, 0.1);
+                window.singleMatchPlayerRole = this.single3v3Role || 'STRIKER';
+                const targetDiff = this.single3v3Diff || 'BASIC';
+                if (typeof drillManager !== 'undefined' && drillManager) {
+                    drillManager.setDifficulty(targetDiff);
+                }
                 selectedLobbyCategory = 'MATCH';
                 const sel = document.getElementById('select-team-size');
                 if (sel) sel.value = '3';
@@ -24000,7 +25008,7 @@ button { cursor: pointer; }
             matchState.penaltyQueue = [];
             allDrones.forEach(d => { d.parkedForPenalty = false; });
 
-            if (!fromNetwork && window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected) {
+            if (!fromNetwork && !isDuelRound2Transition && window.lanManager && window.lanManager.isLanMatch && window.lanManager.isConnected) {
                 window.lanManager.sendMatchEvent({ kind: 'RESTART_COUNTDOWN' });
             }
             const curMode = (typeof drillManager !== 'undefined' && drillManager) ? drillManager.currentMode : 'MATCH';
@@ -24440,7 +25448,10 @@ button { cursor: pointer; }
                     document.getElementById('match-timer').textContent = `${mins}:${secs}`;
                     const examTimerEl = document.getElementById('hud-exam-timer');
                     if (examTimerEl) examTimerEl.textContent = `${mins}:${secs}`;
-                } else {
+                    // 若倒數尚未歸零，結束本次 tick；若剛倒數至 00:00，立即進入結算不再卡頓 1 秒！
+                    if (matchState.timeRemaining > 0) return;
+                }
+                {
                     soundEngine.playBeep(660, 0.7);
                     // (0) 多人 1 分鐘穿環競賽 (MP_TIMED_SHOOTING)：各自獨立球場時間到 -> 上傳成績給伺服器並呈現全房最終排名！
                     if (curMode === 'MP_TIMED_SHOOTING') {
@@ -24486,14 +25497,46 @@ button { cursor: pointer; }
                         finishActivePenaltyShot(false, matchState.activePenalty.shooterTeam);
                         return;
                     }
-                    // (2) 若為「1 vs 1 雙局攻守交換競賽 (MP_1V1_DUEL)」且剛結束第 1 場，立即自動執行攻守互換並展開第 2 場 (60秒)！
+                    // (2) 若為「1 vs 1 雙局攻守交換競賽 (MP_1V1_DUEL)」：
+                    //     - 第 1 場結束 -> 廣播 DUEL_ROUND2_START 同步攻守互換並展開第 2 場 (60秒)！
+                    //     - 第 2 場結束 -> 廣播 end_match (duelResult) 同步雙方總結算，徹底杜絕防守員卡在 0 秒畫面！
                     if (curMode === 'MP_1V1_DUEL' && duelState.round === 1) {
                         duelState.r1RedAttackerGoals = matchState.redScore || 0;
                         duelState.round = 2;
                         matchState.blueScore = 0;
                         document.getElementById('score-blue').textContent = '0';
                         showRefereeBanner(`🔄 第一場結束 (紅方攻入 ${duelState.r1RedAttackerGoals} 球)！第二場：攻守互換 (藍方進攻 vs 紅方防守) 即將開始！`, false);
+                        if (isLanNow && window.lanManager) {
+                            window.lanManager.sendMatchEvent({
+                                kind: 'DUEL_ROUND2_START',
+                                r1RedAttackerGoals: duelState.r1RedAttackerGoals,
+                                redPilotName: duelState.redPilotName,
+                                bluePilotName: duelState.bluePilotName
+                            });
+                        }
                         startOfficialMatchCountdown(false, true);
+                        return;
+                    }
+                    if (curMode === 'MP_1V1_DUEL') {
+                        duelState.r2BlueAttackerGoals = matchState.blueScore || 0;
+                        const duelResult = {
+                            r1Goals: duelState.r1RedAttackerGoals || 0,
+                            r2Goals: duelState.r2BlueAttackerGoals || 0,
+                            redPilotName: duelState.redPilotName || '紅方選手',
+                            bluePilotName: duelState.bluePilotName || '藍方選手'
+                        };
+                        if (isLanNow && window.lanManager) {
+                            if (window.lanManager.transportMode === 'WS') {
+                                window.lanManager.send({ type: 'end_match', duelResult });
+                            } else {
+                                window.lanManager.sendMatchEvent({ kind: 'DUEL_FINISHED', duelResult });
+                            }
+                        }
+                        resetAllDronesToStart();
+                        showRefereeBanner('🏁 1 vs 1 雙局攻守交換賽結束！已產生最終雙局總結算！', false);
+                        if (window.StageResultUI && !window.StageResultUI.isOpen) {
+                            window.StageResultUI.openForTimeExpired('MP_1V1_DUEL');
+                        }
                         return;
                     }
                     // (3) 3v3 正規賽時間終了：若選擇「紀錄犯規後罰球 (FAI F9A.9.1)」且雙方有犯規紀錄 -> 自動啟動賽後 10 秒 1v1 罰球大戰！
@@ -27061,6 +28104,35 @@ button { cursor: pointer; }
                 }
             }
 
+            function compareSeatNo(a, b) {
+                const sa = String(a || '').trim();
+                const sb = String(b || '').trim();
+                const na = /^\d+$/.test(sa) ? parseInt(sa, 10) : NaN;
+                const nb = /^\d+$/.test(sb) ? parseInt(sb, 10) : NaN;
+                if (!Number.isNaN(na) && !Number.isNaN(nb)) {
+                    if (na !== nb) return na - nb;
+                    return sa.localeCompare(sb);
+                }
+                if (!Number.isNaN(na)) return -1;
+                if (!Number.isNaN(nb)) return 1;
+                return sa.localeCompare(sb, 'zh-Hant');
+            }
+
+            function normalizeSeatNoInput(v) {
+                const s = String(v === undefined || v === null ? '' : v).trim().slice(0, 8);
+                return /^\d+$/.test(s) ? s.padStart(2, '0') : s;
+            }
+
+            function isPendingStudent(s) {
+                if (!s) return true;
+                const nick = String(s.nickname || '').trim();
+                const placeholderNick = !nick || /^序號\S+_尚未報到$/.test(nick) || /^\d+號選手$/.test(nick);
+                const hasLogin = !!String(s.lastLoginAt || '').trim();
+                const hasStars = Number(s.totalStars || 0) > 0;
+                const hasGoogle = !!String(s.googleEmail || '').trim();
+                return placeholderNick && !hasLogin && !hasStars && !hasGoogle;
+            }
+
             function renderClassPills() {
                 const wrap = document.getElementById('tp-class-pills');
                 if (!wrap) return;
@@ -27074,8 +28146,9 @@ button { cursor: pointer; }
                         ? 'px-4 py-2 rounded-full font-black text-xs text-slate-950 shadow-lg border-2 border-white transition'
                         : 'px-4 py-2 rounded-full font-black text-xs text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-600 transition';
                     const bg = active ? 'style="background:linear-gradient(90deg,#38bdf8,#10b981);"' : '';
+                    const countSuffix = (typeof c.studentCount === 'number') ? ` · ${c.studentCount}人` : '';
                     return `<button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.selectClass('${esc(c.classCode)}')" class="${cls}" ${bg}>
-                        📘 ${esc(c.className)} <span class="mono opacity-90">(${esc(c.classCode)})</span>
+                        📘 ${esc(c.className)} <span class="mono opacity-90">(${esc(c.classCode)}${countSuffix})</span>
                     </button>`;
                 }).join('');
             }
@@ -27116,12 +28189,263 @@ button { cursor: pointer; }
                     if (container) container.innerHTML = `<div class="text-center py-6 text-rose-400 font-bold">⚠️ ${esc(data.error || '無法載入班級資料')}</div>`;
                     return;
                 }
+                if (Array.isArray(data.students)) {
+                    data.students.sort((a, b) => compareSeatNo(a.seatNo, b.seatNo));
+                }
                 st.detail = data;
+                const totalStudents = Array.isArray(data.students) ? data.students.length : 0;
+                const clsItem = st.classes.find(c => c.classCode === st.selectedCode);
+                if (clsItem) clsItem.studentCount = totalStudents;
+                renderClassPills();
                 const tEl = document.getElementById('tp-selected-class-title');
                 const cEl = document.getElementById('tp-selected-class-code');
+                const cntEl = document.getElementById('tp-selected-class-count');
                 if (tEl) tEl.textContent = data.classInfo.className;
                 if (cEl) cEl.textContent = `代碼：${data.classInfo.classCode}`;
+                if (cntEl) cntEl.textContent = `👥 ${totalStudents} 人`;
+                updateRosterPreview();
                 switchDataTab(st.activeTab);
+            }
+
+            function toggleRosterManageBox(force) {
+                const box = document.getElementById('tp-roster-manage-box');
+                if (!box) return;
+                const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
+                box.classList.toggle('hidden', !show);
+                if (show) {
+                    if (st.activeTab !== 'students') switchDataTab('students');
+                    updateRosterPreview();
+                }
+            }
+
+            function quickSetRosterCount(kind, val) {
+                const id = kind === 'remove' ? 'tp-remove-stu-count' : 'tp-add-stu-count';
+                const inp = document.getElementById(id);
+                if (inp) {
+                    inp.value = String(val);
+                    if (kind === 'add') {
+                        const seatInp = document.getElementById('tp-add-stu-seat');
+                        if (seatInp) seatInp.value = '';
+                    }
+                }
+                updateRosterPreview();
+            }
+
+            function computeTrimCandidates(trimCount, onlyPending) {
+                const list = (st.detail && Array.isArray(st.detail.students)) ? st.detail.students.slice() : [];
+                list.sort((a, b) => compareSeatNo(b.seatNo, a.seatNo));
+                const filtered = onlyPending ? list.filter(isPendingStudent) : list;
+                return filtered.slice(0, Math.max(0, trimCount));
+            }
+
+            function updateRosterPreview() {
+                const students = (st.detail && Array.isArray(st.detail.students)) ? st.detail.students : [];
+                const total = students.length;
+                const pendingCount = students.filter(isPendingStudent).length;
+                const activeCount = total - pendingCount;
+
+                const sumEl = document.getElementById('tp-roster-summary-badge');
+                if (sumEl) {
+                    sumEl.textContent = `目前共 ${total} 人（已報到 ${activeCount} ／ 尚未報到 ${pendingCount}）`;
+                }
+
+                // 新增預覽
+                const addPrev = document.getElementById('tp-add-stu-preview');
+                if (addPrev) {
+                    const existingSet = new Set(students.map(s => normalizeSeatNoInput(s.seatNo)));
+                    const specificRaw = String((document.getElementById('tp-add-stu-seat') || {}).value || '').trim();
+                    if (specificRaw) {
+                        const sn = normalizeSeatNoInput(specificRaw);
+                        if (!/^[A-Za-z0-9_-]{1,8}$/.test(specificRaw)) {
+                            addPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                            addPrev.textContent = '⚠️ 指定序號限 1～8 碼英數字（如 05、31）';
+                        } else if (existingSet.has(sn)) {
+                            addPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                            addPrev.textContent = `⚠️ 序號 ${sn} 已存在於此班級！`;
+                        } else if (total >= 100) {
+                            addPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                            addPrev.textContent = '⚠️ 單一班級已達 100 人上限！';
+                        } else {
+                            addPrev.className = 'text-[11px] font-bold text-emerald-300 leading-snug';
+                            addPrev.textContent = `將補建指定序號：${sn}（共 1 位）並自動產生 4 碼登入碼`;
+                        }
+                    } else {
+                        const cnt = Math.max(0, parseInt((document.getElementById('tp-add-stu-count') || {}).value, 10) || 0);
+                        if (cnt < 1 || cnt > 60) {
+                            addPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                            addPrev.textContent = '⚠️ 新增人數請輸入 1～60 之間的正整數';
+                        } else if (total + cnt > 100) {
+                            addPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                            addPrev.textContent = `⚠️ 超過單班 100 人上限（目前最多還可新增 ${Math.max(0, 100 - total)} 位）`;
+                        } else {
+                            let maxNum = 0;
+                            students.forEach(s => {
+                                const sn = String(s.seatNo || '').trim();
+                                if (/^\d+$/.test(sn)) {
+                                    const v = parseInt(sn, 10);
+                                    if (v > maxNum) maxNum = v;
+                                }
+                            });
+                            const previewSeats = [];
+                            let cur = maxNum + 1;
+                            for (let i = 0; i < cnt; i++) {
+                                while (existingSet.has(String(cur).padStart(2, '0'))) cur++;
+                                previewSeats.push(String(cur).padStart(2, '0'));
+                                cur++;
+                            }
+                            const rangeText = previewSeats.length <= 4
+                                ? previewSeats.join('、')
+                                : `${previewSeats[0]} ～ ${previewSeats[previewSeats.length - 1]}`;
+                            addPrev.className = 'text-[11px] font-bold text-emerald-300 leading-snug';
+                            addPrev.textContent = `將接續新增序號：${rangeText}（共 ${cnt} 位，新增後全班 ${total + cnt} 人）`;
+                        }
+                    }
+                }
+
+                // 刪減預覽
+                const remPrev = document.getElementById('tp-remove-stu-preview');
+                if (remPrev) {
+                    const cnt = Math.max(0, parseInt((document.getElementById('tp-remove-stu-count') || {}).value, 10) || 0);
+                    const onlyPending = !!(document.getElementById('tp-remove-only-pending') || {}).checked;
+                    if (total === 0) {
+                        remPrev.className = 'text-[11px] font-bold text-slate-400 leading-snug';
+                        remPrev.textContent = '目前班級人數為 0，無可刪減序號。';
+                    } else if (cnt < 1) {
+                        remPrev.className = 'text-[11px] font-bold text-rose-300 leading-snug';
+                        remPrev.textContent = '⚠️ 刪減人數至少需為 1 位';
+                    } else {
+                        const targets = computeTrimCandidates(cnt, onlyPending);
+                        if (targets.length === 0) {
+                            remPrev.className = 'text-[11px] font-bold text-amber-300 leading-snug';
+                            remPrev.textContent = '🛡️ 目前沒有「尚未報到」的序號可安全刪減（取消勾選保護或點名單右側「🗑️ 刪除」）。';
+                        } else {
+                            const sortedAsc = targets.slice().sort((a, b) => compareSeatNo(a.seatNo, b.seatNo));
+                            const seatsStr = sortedAsc.length <= 5
+                                ? sortedAsc.map(s => s.seatNo).join('、')
+                                : `${sortedAsc[0].seatNo} ～ ${sortedAsc[sortedAsc.length - 1].seatNo}`;
+                            const activeHit = sortedAsc.filter(s => !isPendingStudent(s)).length;
+                            if (activeHit > 0) {
+                                remPrev.className = 'text-[11px] font-black text-rose-300 leading-snug';
+                                remPrev.textContent = `⚠️ 將移除序號：${seatsStr}（共 ${sortedAsc.length} 位，內含 ${activeHit} 位已報到學生！刪後剩 ${total - sortedAsc.length} 人）`;
+                            } else {
+                                remPrev.className = 'text-[11px] font-bold text-amber-200 leading-snug';
+                                remPrev.textContent = `將移除未報到序號：${seatsStr}（共 ${sortedAsc.length} 位，刪後剩 ${total - sortedAsc.length} 人）`;
+                            }
+                        }
+                    }
+                }
+            }
+
+            async function submitAddStudents() {
+                if (!st.selectedCode) return;
+                const count = parseInt((document.getElementById('tp-add-stu-count') || {}).value, 10) || 0;
+                const specificSeatNo = String((document.getElementById('tp-add-stu-seat') || {}).value || '').trim();
+                const btn = document.getElementById('btn-tp-add-students');
+                if (btn) btn.disabled = true;
+                setDashToast('⏳ 正在新增班級人數與產生 4 碼登入碼...', true);
+                try {
+                    const { status, data } = await apiFetch('/api/teacher/classes/students/add', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            classCode: st.selectedCode,
+                            count: specificSeatNo ? 1 : count,
+                            specificSeatNo
+                        })
+                    });
+                    if (status !== 200 || !data.ok) {
+                        setDashToast(`⚠️ ${data.error || '新增人數失敗'}`, false);
+                        return;
+                    }
+                    const seatInp = document.getElementById('tp-add-stu-seat');
+                    if (seatInp) seatInp.value = '';
+                    const addedList = Array.isArray(data.added) ? data.added : [];
+                    const detailMsg = addedList.length === 1
+                        ? `序號 ${addedList[0].seatNo}（登入碼：${addedList[0].pin}）`
+                        : (addedList.length > 1
+                            ? `序號 ${addedList[0].seatNo}～${addedList[addedList.length - 1].seatNo}（共 ${addedList.length} 位）`
+                            : `共 ${data.addedCount || 0} 位`);
+                    st.activeTab = 'students';
+                    await selectClass(st.selectedCode);
+                    setDashToast(`✅ 已成功新增 ${detailMsg}！目前全班共 ${data.totalCount} 人。`, true);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            async function submitTrimStudents() {
+                if (!st.selectedCode || !st.detail) return;
+                const trimCount = parseInt((document.getElementById('tp-remove-stu-count') || {}).value, 10) || 0;
+                const onlyPending = !!(document.getElementById('tp-remove-only-pending') || {}).checked;
+                if (trimCount < 1) {
+                    setDashToast('⚠️ 請輸入至少 1 位的刪減人數！', false);
+                    return;
+                }
+                const targets = computeTrimCandidates(trimCount, onlyPending);
+                if (targets.length === 0) {
+                    setDashToast(onlyPending
+                        ? '⚠️ 目前沒有「尚未報到」的序號可刪減！若要刪除已報到學生，請取消勾選「僅刪尚未報到」或點名單右側「🗑️ 刪除」。'
+                        : '⚠️ 此班級目前沒有可刪減的學生序號！', false);
+                    return;
+                }
+                const sortedAsc = targets.slice().sort((a, b) => compareSeatNo(a.seatNo, b.seatNo));
+                const seatsLabel = sortedAsc.map(s => s.seatNo).join('、');
+                const activeTargets = sortedAsc.filter(s => !isPendingStudent(s));
+                const className = (st.detail.classInfo && st.detail.classInfo.className) || st.selectedCode;
+                let confirmMsg = `確定要從【${className}】刪減以下 ${sortedAsc.length} 個序號嗎？\n\n將移除序號：${seatsLabel}`;
+                if (activeTargets.length > 0) {
+                    const activeSummary = activeTargets.slice(0, 6).map(s => `・序號 ${s.seatNo}：${s.nickname}（⭐ ${s.totalStars || 0}）`).join('\n');
+                    confirmMsg = `⚠️ 警告：本次刪減包含 ${activeTargets.length} 位「已報到／有進度」的學生！\n\n${activeSummary}${activeTargets.length > 6 ? '\n…等共 ' + activeTargets.length + ' 位' : ''}\n\n刪除後將移除這些序號的登入資格、雲端進度並解除 Google 綁定，且無法復原！確定要刪減嗎？`;
+                }
+                if (!window.confirm(confirmMsg)) return;
+
+                const btn = document.getElementById('btn-tp-remove-students');
+                if (btn) btn.disabled = true;
+                setDashToast('⏳ 正在刪減班級人數...', true);
+                try {
+                    const { status, data } = await apiFetch('/api/teacher/classes/students/remove', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            classCode: st.selectedCode,
+                            trimCount,
+                            onlyPending
+                        })
+                    });
+                    if (status !== 200 || !data.ok) {
+                        setDashToast(`⚠️ ${data.error || '刪減人數失敗'}`, false);
+                        return;
+                    }
+                    const remSeats = Array.isArray(data.removedSeatNos) ? data.removedSeatNos : [];
+                    const remText = remSeats.length <= 5 ? remSeats.join('、') : `${remSeats[0]}～${remSeats[remSeats.length - 1]}`;
+                    st.activeTab = 'students';
+                    await selectClass(st.selectedCode);
+                    setDashToast(`✅ 已成功刪減 ${data.removedCount} 位（序號：${remText}），目前全班共 ${data.totalCount} 人。`, true);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            async function deleteStudent(seatNo) {
+                if (!st.selectedCode || !st.detail) return;
+                const sn = normalizeSeatNoInput(seatNo);
+                const stu = (st.detail.students || []).find(s => normalizeSeatNoInput(s.seatNo) === sn);
+                const className = (st.detail.classInfo && st.detail.classInfo.className) || st.selectedCode;
+                const pending = isPendingStudent(stu);
+                const confirmMsg = pending
+                    ? `確定要從【${className}】刪除尚未報到的序號 ${sn} 嗎？`
+                    : `⚠️ 注意：序號 ${sn}（${stu.nickname || '已報到學生'}）已有報到紀錄（累計 ⭐ ${stu.totalStars || 0} 顆星${stu.googleEmail ? '、已綁定 Google：' + stu.googleEmail : ''}）！\n\n刪除後將移除該序號登入資格、雲端存檔並解除 Google 綁定，確定要刪除嗎？`;
+                if (!window.confirm(confirmMsg)) return;
+
+                setDashToast(`⏳ 正在刪除序號 ${sn}...`, true);
+                const { status, data } = await apiFetch('/api/teacher/classes/students/remove', {
+                    method: 'POST',
+                    body: JSON.stringify({ classCode: st.selectedCode, seatNos: [sn] })
+                });
+                if (status === 200 && data.ok) {
+                    await selectClass(st.selectedCode);
+                    setDashToast(`🗑️ 已刪除序號 ${sn}，目前全班共 ${data.totalCount} 人。`, true);
+                } else {
+                    setDashToast(`⚠️ ${data.error || '刪除失敗'}`, false);
+                }
             }
 
             function refreshSelectedClass() {
@@ -27224,7 +28548,10 @@ button { cursor: pointer; }
                 };
                 const students = (st.detail.students || []).filter(matchSearch);
                 if (students.length === 0) {
-                    container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">${searchQuery ? '查無符合搜尋條件的學生名單' : '目前尚無預建序號（此班級若已開放自助報到，學生掃碼登入後會自動出現在此清單！）'}</div>`;
+                    container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold space-y-2.5">
+                        <div>${searchQuery ? '查無符合搜尋條件的學生名單' : '目前尚無預建序號（可點下方按鈕立即新增學生人數，或由學生掃碼自助報到！）'}</div>
+                        ${searchQuery ? '' : `<div><button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.toggleRosterManageBox(true)" class="px-4 py-1.5 rounded-full font-black text-xs text-slate-950 shadow" style="background:linear-gradient(90deg,#34d399,#38bdf8);">➕ 立即新增班級人數</button></div>`}
+                    </div>`;
                     return;
                 }
                 container.innerHTML = `<table class="w-full text-left border-collapse">
@@ -27254,6 +28581,9 @@ button { cursor: pointer; }
                             <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.resetPin('${esc(s.seatNo)}')" class="px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/50 font-black text-[11px] transition">
                                 🔑 重設登入碼
                             </button>${unbindBtn}
+                            <button type="button" onclick="window.TeacherPortalUI && window.TeacherPortalUI.deleteStudent('${esc(s.seatNo)}')" class="ml-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-rose-600 hover:text-white text-rose-300 border border-rose-400/50 font-black text-[11px] transition" title="刪除此學生序號">
+                                🗑️ 刪除
+                            </button>
                         </td>
                     </tr>`;
                     }).join('')}</tbody></table>`;
@@ -27367,6 +28697,12 @@ button { cursor: pointer; }
                 submitCreateClass,
                 selectClass,
                 refreshSelectedClass,
+                toggleRosterManageBox,
+                quickSetRosterCount,
+                updateRosterPreview,
+                submitAddStudents,
+                submitTrimStudents,
+                deleteStudent,
                 switchDataTab,
                 renderCurrentTab,
                 resetPin,
@@ -27552,7 +28888,7 @@ button { cursor: pointer; }
 
             function canOpenSubScreen(subKey) {
                 if (subKey === 'multi') return publicSettings.allowMultiplayer !== false;
-                if (subKey === 'match3v3') return publicSettings.allowedSingleModes.match3v3 !== false;
+                if (subKey === 'match3v3' || subKey === 'sp_match3v3') return publicSettings.allowedSingleModes.match3v3 !== false;
                 if (subKey === 'sp_campaign') return publicSettings.allowedSingleModes.campaign !== false;
                 if (subKey === 'sp_exam') return publicSettings.allowedSingleModes.exam !== false;
                 if (subKey === 'sp_striker') return publicSettings.allowedSingleModes.striker !== false;
@@ -27564,6 +28900,7 @@ button { cursor: pointer; }
                 const nameMap = {
                     multi: '多人連線對戰',
                     match3v3: '單機 3v3 足球比賽',
+                    sp_match3v3: '單機 3v3 足球比賽',
                     sp_campaign: '闖關模式',
                     sp_exam: '無人機考照練習',
                     sp_striker: '個人穿環模式',
